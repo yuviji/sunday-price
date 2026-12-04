@@ -15,6 +15,7 @@ import os
 import shutil
 import struct
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -25,7 +26,7 @@ from pathlib import Path
 from urllib.parse import parse_qsl, quote, urlencode, urlsplit
 from zoneinfo import ZoneInfo
 
-VERSION = "0.1"
+VERSION = "0.2"
 HERE = Path(__file__).resolve().parent
 ET, PT = ZoneInfo("America/New_York"), ZoneInfo("America/Los_Angeles")
 
@@ -52,8 +53,17 @@ MAX_RETRIES = 4
 
 REFERENCE_LABEL = "Reference at Friday's regular-session close"
 REFERENCE_MISSING = "Last close unavailable"
-# Jupiter's stock price must be dated this close to the bell, or the label above would be false.
-REFERENCE_WINDOW = (timedelta(minutes=-5), timedelta(minutes=15))
+# The reference must have been fetched in the last five minutes before the bell, and never after it.
+REFERENCE_WINDOW = timedelta(minutes=5)
+
+DEEP_PICK, THIN_FALLBACK = "NVDAx", "AAPLx"
+DEPTH_MIN_USD = {"total_reserve_in_usd": 1000, "volume_usd_h24": 1000}
+DEPTH_RULE = (
+    "All six names are ranked from deepest to thinnest by GeckoTerminal total_reserve_in_usd. Equal reserves are ordered "
+    "by 24h volume, higher first. A name is excluded if its reserve or 24h volume is missing or below the threshold, or if "
+    f"Jupiter gives no route for a $100 sale. The deep pick is always {DEEP_PICK}, whatever its live rank. The thin pick is "
+    f"the eligible name with the smallest reserve, other than {DEEP_PICK}. {THIN_FALLBACK} is the fallback only while it is "
+    "eligible itself, so it never replaces a thinner eligible name. With no eligible name the thin pick is null.")
 
 FORMULAS = {
     "units": "Every *_pct field is in percent (1.5 means 1.5%). Dollars are USD; USDC is counted at face value.",
@@ -206,10 +216,18 @@ class Client:
 def load_reference(friday_dir, run_stamp, day, symbol, mint, unknowns):
     """Friday's reference from our own snapshot files. Never filled from live data or another date."""
     bell = datetime.combine(day, clock(16), ET).astimezone(PT)
-    cutoff = bell + timedelta(seconds=59)
+    opens = bell - REFERENCE_WINDOW
+    window = f"fetched_at_pt from {opens:%H:%M:%S} through {bell:%H:%M:%S} PT inclusive on {day}"
+    rule = f"--reference-run {run_stamp}, allowed only with {window}" if run_stamp else f"last usable run with {window}"
     index = friday_dir / "index.jsonl"
-    out = {"label": REFERENCE_LABEL, "status": REFERENCE_MISSING, "reference_price": None, "close_date": day.isoformat(),
-           "bell_pt": bell.isoformat(), "index_file": str(index), "selected_by": None, "first_run_after_close": None}
+    out = {"label": REFERENCE_LABEL, "status": REFERENCE_MISSING, "reason": None, "reference_price": None,
+           "close_date": day.isoformat(), "bell_pt": bell.isoformat(), "index_file": str(index), "selected_by": rule,
+           "first_run_after_close": None}
+
+    def unavailable(reason):
+        out["reason"] = reason
+        unknowns.add("friday_reference", f"{REFERENCE_MISSING}: {reason}")
+        return out
 
     def raw_value(row, *path):
         """The value as it stands in the saved response body, so an edited index cannot pass."""
@@ -218,20 +236,28 @@ def load_reference(friday_dir, run_stamp, day, symbol, mint, unknowns):
         except (OSError, ValueError, TypeError, KeyError):
             return None
 
+    def fetched_at(row):
+        """The actual fetch time. Not the scheduled minute, and not Jupiter's stockData.updatedAt."""
+        at = datetime.fromisoformat(row["fetched_at_pt"])
+        return at.astimezone(PT) if at.tzinfo else at.replace(tzinfo=PT)
+
     def usable(row):
-        if row.get("source") != "jupiter-price-v3" or row.get("status") != "ok" or not num(row.get("stock_price")):
-            return False
-        offset = datetime.fromisoformat(row.get("stock_updated_at") or "1970-01-01T00:00:00Z") - bell
-        return (REFERENCE_WINDOW[0] <= offset <= REFERENCE_WINDOW[1]
-                and raw_value(row, mint, "stockData", "price") == row["stock_price"])
+        """Everything except the time window."""
+        price = row.get("stock_price")
+        return (row.get("source") == "jupiter-price-v3" and row.get("status") == "ok"
+                and type(price) in (int, float) and math.isfinite(price) and price > 0
+                and raw_value(row, mint, "stockData", "price") == price
+                and not any(part.startswith("_test") for part in (friday_dir.resolve() / row["raw_file"]).parts))
 
     def describe(row):
         quote_row = next((r for r in rows if r["run"] == row["run"] and r["source"] == "xstocks-price-data"), {})
         xstocks = quote_row.get("quote") if quote_row.get("status") == "ok" else None
-        updated = datetime.fromisoformat(row["stock_updated_at"])
+        try:
+            drift = round((datetime.fromisoformat(row["stock_updated_at"]) - bell).total_seconds(), 1)
+        except (KeyError, TypeError, ValueError):
+            drift = None
         return {"reference_price": row["stock_price"], "source": "Jupiter Price v3 stockData.price",
-                "stock_updated_at": row["stock_updated_at"],
-                "stock_updated_seconds_after_bell": round((updated - bell).total_seconds(), 1),
+                "stock_updated_at": row.get("stock_updated_at"), "stock_updated_seconds_after_bell": drift,
                 "fetched_at_utc": row["fetched_at_utc"], "fetched_at_pt": row["fetched_at_pt"],
                 "xstocks_quote": xstocks if xstocks == raw_value(quote_row, "quote") else None,
                 "xstocks_fetched_at_utc": quote_row.get("fetched_at_utc"), "run": row["run"],
@@ -240,32 +266,34 @@ def load_reference(friday_dir, run_stamp, day, symbol, mint, unknowns):
     try:
         rows = [json.loads(line) for line in index.read_text(encoding="utf-8").splitlines() if line.strip()]
         rows = [r for r in rows if r["ticker"] == symbol]
-        runs = sorted(((datetime.fromisoformat(r["fetched_at_pt"]), r) for r in rows if usable(r)), key=lambda x: x[0])
+        runs = sorted(((fetched_at(r), r) for r in rows if usable(r)), key=lambda x: x[0])
     except (OSError, ValueError, TypeError, KeyError) as exc:
-        unknowns.add("friday_reference", f"{REFERENCE_MISSING}: cannot read the snapshot index: {exc!r}")
-        return out
-    after = [r for at, r in runs if at > cutoff]
+        return unavailable(f"cannot read the snapshot index: {exc!r}")
+    after = [r for at, r in runs if at > bell and at.date() == day]
     if after:
-        out["first_run_after_close"] = {"note": "Context, so a person can choose.", **describe(after[0])}
+        out["first_run_after_close"] = {"note": "Context only. Never the reference.", **describe(after[0])}
     if run_stamp:
-        chosen, rule = [r for _, r in runs if r["run"] == run_stamp], f"--reference-run {run_stamp}"
-    else:
-        chosen = [r for at, r in runs if at <= cutoff]
-        rule = f"last run fetched at or before {cutoff:%H:%M:%S} PT on {day}"
+        runs = [(at, r) for at, r in runs if r["run"] == run_stamp]
+    chosen = [r for at, r in runs if opens <= at <= bell]
     if not chosen:
-        unknowns.add("friday_reference", f"{REFERENCE_MISSING}: no usable snapshot for {symbol} ({rule}; status ok, price "
-                                         "confirmed by its raw file, dated from 5 minutes before to 15 after the bell)")
-        return out
-    out.update(describe(chosen[-1]), status="ok", selected_by=rule)
-    unknowns.check("friday_reference", out, ["xstocks_quote"], "no xStocks quote confirmed by a raw file in this run")
+        refused = f"run {run_stamp} refused, it was fetched at {runs[-1][0].isoformat()}" if run_stamp and runs else \
+            f"no usable snapshot for {symbol}"
+        return unavailable(f"{refused} ({rule})")
+    out.update(describe(chosen[-1]), status="ok")
+    unknowns.check("friday_reference", out, ["xstocks_quote", "stock_updated_at"], "not confirmed in this run's files")
     return out
 
 
-def capture_underlying(client, symbol, mint, unknowns):
+def jupiter_prices(client, label, mints):
     for host in JUP_HOSTS:
-        j = client.fetch(f"{symbol}-jup-price", f"{host}/price/v3?ids={mint}")
-        if j.ok and dig(j.json, mint):
+        r = client.fetch(label, f"{host}/price/v3?ids={','.join(mints)}")
+        if r.ok and any(dig(r.json, mint) for mint in mints):
             break
+    return r
+
+
+def capture_underlying(client, symbol, mint, unknowns):
+    j = jupiter_prices(client, f"{symbol}-jup-price", [mint])
     asset = client.fetch(f"{symbol}-xstocks-asset", f"{XSTOCKS}/{symbol}")
     price = client.fetch(f"{symbol}-xstocks-price", f"{XSTOCKS}/{symbol}/price-data")
     token, trading = dig(j.json, mint) or {}, dig(asset.json, "trading") or {}
@@ -283,12 +311,8 @@ def capture_underlying(client, symbol, mint, unknowns):
     return out
 
 
-def capture_mint(client, symbol, mint, unknowns):
-    result, error, source = client.rpc(f"{symbol}-mint", "getAccountInfo", [mint, {"encoding": "jsonParsed"}])
-    info = dig(result, "value", "data", "parsed", "info")
-    if not info:
-        unknowns.add("token2022", error or "mint account not found or not parsed by the RPC")
-        return {"effective_multiplier": None, "decimals": None, "mint_matches_symbol": None, "source": source}
+def scaled_ui_amount(info):
+    """Returns (extensions by name, config, unix time checked, multiplier in force, which field applies)."""
     ext = {e["extension"]: e.get("state") or {} for e in info.get("extensions") or []}
     scaled, now, effective, applies = ext.get("scaledUiAmountConfig"), int(time.time()), None, None
     if scaled:
@@ -296,6 +320,16 @@ def capture_mint(client, symbol, mint, unknowns):
         effective = num(scaled[applies])
     elif ext:  # The extension list was read and does not contain it.
         scaled, effective, applies = "absent", 1.0, "1, because the mint verifiably has no scaledUiAmountConfig"
+    return ext, scaled, now, effective, applies
+
+
+def capture_mint(client, symbol, mint, unknowns):
+    result, error, source = client.rpc(f"{symbol}-mint", "getAccountInfo", [mint, {"encoding": "jsonParsed"}])
+    info = dig(result, "value", "data", "parsed", "info")
+    if not info:
+        unknowns.add("token2022", error or "mint account not found or not parsed by the RPC")
+        return {"effective_multiplier": None, "decimals": None, "mint_matches_symbol": None, "source": source}
+    ext, scaled, now, effective, applies = scaled_ui_amount(info)
     name, on_chain_symbol = (dig(ext, "tokenMetadata", k) for k in ("name", "symbol"))
     raw_supply, decimals, owner = info["supply"], info["decimals"], result["value"]["owner"]
     out = {"owner_program": owner, "is_token_2022": owner == TOKEN_2022, "decimals": decimals, "name": name,
@@ -598,6 +632,65 @@ def capture_token(client, args, symbol, rec):
     rec["sanity"] = sanity_flags(rec)
 
 
+def rank_depth(rows):
+    """Adds rank, excluded and reason to each row. Returns (rows deepest first with excluded ones last, thin pick)."""
+    for row in rows:
+        reasons = [f"{key} is unknown" if row[key] is None else f"{key} is ${row[key]:,.2f}, under ${low:,}"
+                   for key, low in DEPTH_MIN_USD.items() if row[key] is None or row[key] < low]
+        if not row["jupiter_route_100"]["ok"]:
+            reasons.append(f"no route: {row['jupiter_route_100']['reason']}")
+        row.update(rank=None, excluded=bool(reasons), reason="; ".join(reasons) or None, tie_note=None)
+    rows = sorted(rows, key=lambda r: (r["excluded"], *(-(r[key] or 0) for key in DEPTH_MIN_USD)))
+    eligible = [r for r in rows if not r["excluded"]]
+    for rank, row in enumerate(eligible, 1):
+        row["rank"] = rank
+        if sum(r["total_reserve_in_usd"] == row["total_reserve_in_usd"] for r in eligible) > 1:
+            row["tie_note"] = "reserve ties with another name, so 24h volume decides the order"
+    return rows, next((r["symbol"] for r in reversed(eligible) if r["symbol"] != DEEP_PICK), None)
+
+
+def capture_depth(client):
+    """Scores every registry token, whatever --tokens says, so the thin name can be picked from live numbers."""
+    print("Ranking depth for all six ...", file=sys.stderr)
+    at, mints = stamp(), [mint for _, mint in TOKENS.values()]
+    gt = client.fetch("depth-gt-tokens", f"{GT}/tokens/multi/{','.join(mints)}")
+    totals = {dig(t, "attributes", "address"): dig(t, "attributes") for t in dig(gt.json, "data") or []}
+    jup = jupiter_prices(client, "depth-jup-price", mints)
+    accounts, rpc_error, rpc_source = client.rpc("depth-mints", "getMultipleAccounts", [mints, {"encoding": "jsonParsed"}])
+    cg = client.fetch("depth-cg-price", f"{CG}/simple/price?ids={','.join(i for i, _ in TOKENS.values())}"
+                                        "&vs_currencies=usd&precision=full")
+    rows = []
+    for i, (symbol, (cg_id, mint)) in enumerate(TOKENS.items()):
+        route = {"ok": False, "raw_in": None, "out_usdc": None, "reason": None, "source": None}
+        try:
+            mid, info = num(dig(cg.json, cg_id, "usd")), dig(accounts, "value", i, "data", "parsed", "info")
+            mult = scaled_ui_amount(info)[3] if info else None
+            if mid and mult:
+                raw_in = math.floor(100 / mid / mult * 10 ** info["decimals"])
+                q = jupiter_quote(client, f"{symbol}-depth-jup-100", mint, raw_in)
+                route.update(ok=q["ok"], raw_in=str(raw_in), out_usdc=q["out_usdc"], source=q["source"],
+                             reason=None if q["ok"] else json.dumps(q["error"]))
+            else:
+                route["reason"] = "cannot size $100, " + (f"no CoinGecko price: {cg.why()}" if not mid else
+                                                          f"no on-chain multiplier: {rpc_error or 'not in the mint account'}")
+        except Exception as exc:  # One odd mint must not lose the ranking.
+            route["reason"] = f"route check stopped early: {type(exc).__name__}: {exc}"
+        total = totals.get(mint)
+        rows.append({"symbol": symbol, "mint": mint, "total_reserve_in_usd": num(dig(total, "total_reserve_in_usd")),
+                     "volume_usd_h24": num(dig(total, "volume_usd", "h24")),
+                     "jupiter_liquidity_usd": num(dig(jup.json, mint, "liquidity")), "jupiter_route_100": route})
+    ranked, thin = rank_depth(rows)
+    errors = {"geckoterminal": None if gt.ok else gt.why(), "jupiter_price": None if jup.ok else jup.why(),
+              "coingecko": None if cg.ok else cg.why(), "mints": rpc_error}
+    return {**at, "rule": DEPTH_RULE, "deep_pick": DEEP_PICK, "thin_pick": thin, "thin_pick_fallback": THIN_FALLBACK,
+            "thin_pick_reason": "smallest reserve among the eligible names" if thin else
+            f"no eligible name other than {DEEP_PICK}, and {THIN_FALLBACK} is excluded too",
+            "thresholds": {**DEPTH_MIN_USD, "note": "USD. A value below this counts as near-zero. $1,000 is our judgement: "
+                                                    "ten times a $100 sale."},
+            "ranked": ranked, "errors": errors,
+            "sources": {"geckoterminal": gt.source, "jupiter_price": jup.source, "coingecko": cg.source, "mints": rpc_source}}
+
+
 def print_table(out):
     def usd(value):
         return "unknown" if value is None else f"${value:,.2f}"
@@ -609,8 +702,9 @@ def print_table(out):
     for t in out["tokens"]:
         ref, pool, live = t.get("friday_reference") or {}, t.get("pool_used") or {}, t.get("underlying_live")
         print(f"\n{t['symbol']}{'' if dig(t, 'token2022', 'mint_matches_symbol') else '  MINT NOT VERIFIED'}")
-        print(f"  {REFERENCE_LABEL}: " + (f"{usd(ref['reference_price'])}, dated {ref['stock_updated_at']}"
-                                          if ref.get("reference_price") else REFERENCE_MISSING))
+        print(f"  {REFERENCE_LABEL}: " + (
+            f"{usd(ref['reference_price'])}, fetched {ref['fetched_at_pt']}, dated {ref['stock_updated_at']}"
+            if ref.get("reference_price") else REFERENCE_MISSING))
         print(f"  Live stock {usd(dig(live, 'jupiter', 'stock_price'))} ({dig(live, 'xstocks', 'current_period')}), CoinGecko "
               f"{usd(dig(t, 'coingecko', 'mid_usd_per_ui_token'))}, multiplier {dig(t, 'token2022', 'effective_multiplier')}")
         fee = "unknown" if pool.get("pool_fee_pct") is None else f"{pool['pool_fee_pct']:g}% ({pool['fee_kind']})"
@@ -625,7 +719,64 @@ def print_table(out):
                   f"{pct(friday['weekend_vs_friday_pct']):>10} {usd(friday['friday_100_after_weekend_sale']):>12}")
         for u in t["unknowns"]:
             print(f"  unknown: {u['field']}: {u['reason'][:140]}")
+    depth = out["depth_ranking"]
+    print(f"\nDepth ranking, deepest first, {depth['captured_at_pt_label']}")
+    print(f"  {'Rank':>4} {'Name':<6} {'GT reserve':>15} {'24h volume':>15} {'Jup liquidity':>15} {'$100 route':>11}")
+    for r in depth["ranked"]:
+        print(f"  {r['rank'] or '-':>4} {r['symbol']:<6} {usd(r['total_reserve_in_usd']):>15} {usd(r['volume_usd_h24']):>15} "
+              f"{usd(r['jupiter_liquidity_usd']):>15} {'yes' if r['jupiter_route_100']['ok'] else 'no route':>11}"
+              + (f"  excluded: {r['reason'][:140]}" if r["excluded"] else ""))
+    print(f"  Deep pick {depth['deep_pick']}, thin pick {depth['thin_pick'] or 'none'} ({depth['thin_pick_reason']})")
     print("\n" + ". ".join(out["attributions"]) + ".")
+
+
+def self_test():
+    """Offline check of the Friday window and the depth picks, on made-up rows in a temporary folder."""
+    day, mint = date(2026, 12, 4), TOKENS["NVDAx"][1]
+
+    def pick(*times, run=None, folder="snap", **changes):
+        with tempfile.TemporaryDirectory() as tmp:
+            snap, lines = Path(tmp, folder), []
+            snap.mkdir()
+            for i, at in enumerate(times):
+                # The stock clock is an hour early on purpose: it must not decide anything.
+                lines.append(json.dumps({
+                    "ticker": "NVDAx", "source": "jupiter-price-v3", "status": "ok", "run": at, "raw_file": f"{i}.json",
+                    "stock_price": 100.0 + i, "stock_updated_at": "2026-12-04T20:00:00Z", "fetched_at_utc": None,
+                    "fetched_at_pt": f"2026-12-04T{at}-08:00", **changes}))
+                (snap / f"{i}.json").write_text(json.dumps({mint: {"stockData": {"price": 100.0 + i}}}), encoding="utf-8")
+            (snap / "index.jsonl").write_text("\n".join(lines), encoding="utf-8")
+            ref = load_reference(snap, run, day, "NVDAx", mint, Unknowns())
+            return ref["status"] if ref["reference_price"] is None else ref["run"], dig(ref, "first_run_after_close", "run")
+
+    def thin(**reserves):
+        ranked, name = rank_depth([{"symbol": s, "total_reserve_in_usd": r, "volume_usd_h24": 5e4,
+                                    "jupiter_route_100": {"ok": True}} for s, r in reserves.items()])
+        return name, [r["symbol"] for r in ranked]
+
+    every, gone = ["12:54:59", "12:55:00", "12:59:03", "13:00:00", "13:00:01"], REFERENCE_MISSING
+    cases = [
+        ("all five rows", pick(*every), ("13:00:00", "13:00:01")),
+        ("without 13:00:00", pick(*every[:3], every[4]), ("12:59:03", "13:00:01")),
+        ("only 12:55:00 inside", pick(*every[:2], every[4]), ("12:55:00", "13:00:01")),
+        ("only 12:54:59 and 13:00:01", pick(every[0], every[4]), (gone, "13:00:01")),
+        ("a fraction past 13:00:00", pick("13:00:00.001"), (gone, "13:00:00.001")),
+        ("--reference-run inside", pick(*every, run="12:55:00"), ("12:55:00", "13:00:01")),
+        ("--reference-run after the close", pick(*every, run="13:00:01"), (gone, "13:00:01")),
+        ("--reference-run too early", pick(*every, run="12:54:59"), (gone, "13:00:01")),
+        ("price differs from the raw file", pick("12:59:03", stock_price=1.0), (gone, None)),
+        ("status not ok", pick("12:59:03", status=gone), (gone, None)),
+        ("no stock_updated_at", pick("12:59:03", stock_updated_at=None), ("12:59:03", None)),
+        ("another date", pick("12:59:03", fetched_at_pt="2026-12-03T12:59:03-08:00"), (gone, None)),
+        ("_test folder", pick("12:59:03", folder="_test-x"), (gone, None)),
+        ("thinnest eligible beats AAPLx", thin(NVDAx=9e6, AAPLx=4e5, CRCLx=3e5), ("CRCLx", ["NVDAx", "AAPLx", "CRCLx"])),
+        ("dead names cannot be thin", thin(NVDAx=9e6, CRCLx=999.0, QQQx=None, AAPLx=4e5),
+         ("AAPLx", ["NVDAx", "AAPLx", "CRCLx", "QQQx"])),
+        ("NVDAx is never the thin pick", thin(SPYx=9e6, NVDAx=4e5), ("SPYx", ["SPYx", "NVDAx"])),
+        ("nothing eligible", thin(NVDAx=9e6, AAPLx=0.0), (None, ["NVDAx", "AAPLx"]))]
+    for name, got, want in cases:
+        print(f"{'ok  ' if got == want else 'FAIL'} {name}: {got}" + ("" if got == want else f", expected {want}"))
+    return int(any(got != want for _, got, want in cases))
 
 
 def parse_args():
@@ -655,6 +806,7 @@ def parse_args():
     p.add_argument("--reference-run", help="snapshot run stamp, or path to its run-*.json")
     p.add_argument("--friday-dir", type=Path, default=HERE.parent / "friday-snapshot")
     p.add_argument("--out-dir", type=Path, default=HERE / "captures")
+    p.add_argument("--self-test", action="store_true", help="check the Friday window and depth picks offline, then exit")
     args = p.parse_args()
     if args.reference_run:
         run = Path(args.reference_run)
@@ -668,6 +820,8 @@ def parse_args():
 
 def main():
     args, started = parse_args(), datetime.now(timezone.utc)
+    if args.self_test:
+        return self_test()
     run_id = started.strftime("%Y%m%dT%H%M%SZ")
     raw_dir = args.out_dir / f"{run_id}-raw"
     raw_dir.mkdir(parents=True)
@@ -684,6 +838,7 @@ def main():
         except Exception as exc:  # One token's surprise must not lose the other token's capture.
             rec["unknowns"].add("*", f"capture stopped early: {type(exc).__name__}: {exc}")
         out["quote_time"] = out["quote_time"] or rec["quote_time"]
+    out["depth_ranking"] = capture_depth(client)
 
     path = args.out_dir / f"{run_id}.json"
     path.write_text(client.scrub(json.dumps(out, indent=2, allow_nan=False)) + "\n", encoding="utf-8")
