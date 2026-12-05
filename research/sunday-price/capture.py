@@ -545,14 +545,15 @@ def jupiter_quote(client, label, mint, raw_in, dex=None):
             hops = [{"percent": h.get("percent"), "label": dig(h, "swapInfo", "label"),
                      "amm_key": dig(h, "swapInfo", "ammKey"), "input_mint": dig(h, "swapInfo", "inputMint"),
                      "output_mint": dig(h, "swapInfo", "outputMint")} for h in q.get("routePlan") or []]
-            return {"ok": True, "out_usdc_raw": q["outAmount"], "out_usdc": int(q["outAmount"]) / 10 ** USDC_DECIMALS,
+            return {"ok": True, "in_amount_raw": q.get("inAmount"), "out_usdc_raw": q["outAmount"],
+                    "out_usdc": int(q["outAmount"]) / 10 ** USDC_DECIMALS,
                     "price_impact_pct": None if impact is None else impact * 100, "route": hops,
                     "context_slot": q.get("contextSlot"), "swap_usd_value": num(q.get("swapUsdValue")),
                     "dexes_constraint": dex, "error": None, "source": r.source}
         errors.append({"http_status": r.status, "body": r.text[:2000], "error": r.error})
         if r.status == 400:  # Jupiter's answer about this route, not an outage: the other host adds nothing.
             break
-    return {"ok": False, "out_usdc_raw": None, "out_usdc": None, "price_impact_pct": None, "route": [],
+    return {"ok": False, "in_amount_raw": None, "out_usdc_raw": None, "out_usdc": None, "price_impact_pct": None, "route": [],
             "swap_usd_value": None, "dexes_constraint": dex, "error": errors, "source": r.source}
 
 
