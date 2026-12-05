@@ -26,8 +26,9 @@ from pathlib import Path
 from urllib.parse import parse_qsl, quote, urlencode, urlsplit
 from zoneinfo import ZoneInfo
 
-VERSION = "0.2"
+VERSION = "0.3"
 HERE = Path(__file__).resolve().parent
+REPO = HERE.parent.parent
 ET, PT = ZoneInfo("America/New_York"), ZoneInfo("America/Los_Angeles")
 
 TOKENS = {  # symbol: (CoinGecko id, mint)
@@ -51,10 +52,24 @@ PUBLIC_RPC = "https://api.mainnet-beta.solana.com"
 HOST_GAP_S = {"api.geckoterminal.com": 2.5, "api.coingecko.com": 2.5, "lite-api.jup.ag": 1.1, "api.jup.ag": 1.1}
 MAX_RETRIES = 4
 
-REFERENCE_LABEL = "Reference at Friday's regular-session close"
+REFERENCE_LABEL = "Reference at Friday's regular-session close"  # Jupiter snapshot path only (--reference-source snapshot)
 REFERENCE_MISSING = "Last close unavailable"
 # The reference must have been fetched in the last five minutes before the bell, and never after it.
 REFERENCE_WINDOW = timedelta(minutes=5)
+# Default since Dec 5 (the option a): a GeckoTerminal 1-minute candle. Never call this number a close.
+ONCHAIN_LABEL = "Friday · 1:00 PM PT · on-chain price"
+ONCHAIN_DEFAULT = REPO / "data" / "friday-backfill" / "reference.json"
+ONCHAIN_SOURCE = "GeckoTerminal 1-minute OHLCV, deepest USDC pool, empty minutes skipped"
+ONCHAIN_RULE = (
+    "Last traded 1-minute candle that closes at or before 13:00:00 PT on the Friday, from the deepest USDC pool, with "
+    "empty minutes skipped. Its open must be 12:55:00 through 12:59:00 PT. The UI price is the raw close divided by the "
+    "scaledUiAmount multiplier. The time shown is the candle's, never a fetch time. No in-window trade means "
+    f"'{REFERENCE_MISSING}'. A second pool does not have to trade in the same minute.")
+REFUSED_FOLDERS = ("_test", "_late")  # trial runs, and the 1:36 PM PT after-window snapshot (07be5d3)
+PYTH_HERMES = "https://hermes.pyth.network/v2/price_feeds"
+PYTH_SESSION_FEED = ("NVDA", "b1073854ed24cbc755dc527418f52b7d271f6cc967bbf8d8129112b18860a593")
+CREDIT = "Data by CoinGecko API · Jupiter · xStocks"
+GT_CREDIT = "On-chain data by GeckoTerminal"
 
 DEEP_PICK, THIN_FALLBACK = "NVDAx", "AAPLx"
 DEPTH_MIN_USD = {"total_reserve_in_usd": 1000, "volume_usd_h24": 1000}
@@ -78,12 +93,14 @@ FORMULAS = {
     "spread_and_other_pct": "pct_lost - price_impact_pct - fee_pct, only when both are known. It can be negative: "
                             "Jupiter measures impact against its own reference price, not CoinGecko's.",
     "crosscheck_diff_pct": "(best_route_out - pool_route_out) / pool_route_out * 100",
-    "friday_close": f"reference_price, the '{REFERENCE_LABEL}'. Indicative, not an exchange closing print.",
-    "friday_value_of_same_shares": "shares_ui * friday_close: what the same shares were worth on Friday",
+    "friday_reference_price": f"friday_reference.reference_price, labelled '{ONCHAIN_LABEL}' by default: the raw "
+                              "close of the chosen GeckoTerminal candle / multiplier_used. The token's own on-chain "
+                              "price, not the stock's, and not an exchange closing print.",
+    "friday_value_of_same_shares": "shares_ui * friday_reference_price: what the same shares were worth on Friday",
     "weekend_vs_friday_pct": "(exact proceeds / friday_value_of_same_shares - 1) * 100",
-    "shares_per_100_at_friday_close": "100 / friday_close",
-    "friday_100_after_weekend_sale": "(100 / friday_close) * (exact proceeds / shares_ui): what $100 of shares on "
-                                     "Friday sells for now, at this quote's realised price per share",
+    "shares_per_100_at_friday_reference": "100 / friday_reference_price",
+    "friday_100_after_weekend_sale": "(100 / friday_reference_price) * (exact proceeds / shares_ui): what $100 of "
+                                     "shares on Friday sells for now, at this quote's realised price per share",
 }
 
 
@@ -187,7 +204,7 @@ class Client:
                 error = self.scrub(f"{type(exc).__name__}: {exc}")
             self.last_call[host] = time.monotonic()
             text = self.scrub(raw.decode("utf-8", errors="replace"))
-            name = f"{len(self.index) + 1:03d}-{label}.json" if status else None
+            name = f"{len(self.index) + 1:03d}-{label}.json" if status and self.raw_dir else None
             if name:
                 (self.raw_dir / name).write_text(text, encoding="utf-8")
             source = {"url": self.scrub(shown_url or url), "http_status": status, "raw_file": name, **stamp()}
@@ -213,8 +230,135 @@ class Client:
         return result, error, {**r.source, "rpc_method": method}
 
 
+def refused_path(path):
+    return any(part.startswith(REFUSED_FOLDERS) for part in Path(path).parts)
+
+
+def bell_pt(day):
+    return datetime.combine(day, clock(16), ET).astimezone(PT)
+
+
+def onchain_row(row):
+    """A reference.json row as is, or an onchain-reference/v1 ticker mapped onto the same fields."""
+    if not isinstance(row, dict) or "candle" not in row:
+        return row
+    candle, candle_start, one_minute = row.get("candle") or {}, None, False
+    try:
+        start, end = (datetime.fromisoformat(candle[k]) for k in ("start_pt", "end_pt"))
+        candle_start = start.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") if start.tzinfo else None
+        one_minute = end - start == timedelta(minutes=1)
+    except (KeyError, TypeError, ValueError):
+        pass
+    status = ("forward_filled is not false" if candle.get("forward_filled") is not False else
+              "not a 1-minute candle" if not one_minute else "ok" if row.get("pass") is True else "not passed in the v1 file")
+    return {"status": status, "pool": dig(row, "pool", "address"), "candle_open_pt": candle.get("start_pt"), "candle_open_utc": candle_start,
+            "close": candle.get("close_usd_per_raw_token"), "volume_usd": candle.get("volume_usd"),
+            "multiplier_used": dig(row, "scaled_ui_amount", "multiplier_used"),
+            "multiplier_effective_utc": dig(row, "scaled_ui_amount", "effective_utc"),
+            "price_usd_per_ui_share": row.get("price_usd_per_ui_share")}
+
+
+def evaluate_onchain(row, day):
+    """Returns (reason it fails the adopted rule, or None if it passes; parsed candle open)."""
+    bell = bell_pt(day)
+    if not isinstance(row, dict):
+        return "no row for this name in the reference file", None
+    if row.get("status") != "ok":
+        return f"the reference file marks this name {row.get('status')!r}, not ok", None
+    try:
+        opened = datetime.fromisoformat(row["candle_open_pt"])
+        opened_utc = datetime.fromisoformat(row["candle_open_utc"].replace("Z", "+00:00"))
+    except (KeyError, TypeError, ValueError, AttributeError):
+        return "candle_open_pt or candle_open_utc is missing or unreadable", None
+    if opened.tzinfo is None or opened != opened_utc:
+        return "candle_open_pt has no UTC offset or disagrees with candle_open_utc", None
+    if opened.second or opened.microsecond:
+        return "the candle does not open on a whole minute", None
+    if not bell - REFERENCE_WINDOW <= opened <= bell - timedelta(minutes=1):
+        return (f"the candle opens at {opened.astimezone(PT):%Y-%m-%d %H:%M:%S} PT, outside the window: it must open "
+                f"{bell - REFERENCE_WINDOW:%H:%M} through {bell - timedelta(minutes=1):%H:%M} PT on {day} so it "
+                f"closes by {bell:%H:%M:%S} PT"), None
+    close, mult, ui, volume = (num(row.get(k)) for k in ("close", "multiplier_used", "price_usd_per_ui_share", "volume_usd"))
+    if not close or close <= 0:
+        return "the candle has no close", None
+    if row.get("price_used") is not None and num(row["price_used"]) != close:
+        return "price_used differs from the candle close", None
+    if not volume or volume <= 0:
+        return "no volume in that minute, so it is an empty interval", None
+    if not mult or mult <= 0:
+        return "no multiplier_used, so the raw price cannot become a per-share price", None
+    if ui is None or abs(ui - close / mult) > 1e-12 * close / mult:
+        return "price_usd_per_ui_share is not close / multiplier_used", None
+    if not row.get("pool"):
+        return "no pool address", None
+    return None, opened
+
+
+def check_saved_candles(ref_path, symbol, row, opened, day):
+    """Re-reads the saved GeckoTerminal response, so an edited reference file cannot pass.
+    Returns (reason it fails or None, note)."""
+    body, url = (ref_path.parent / "raw" / f"{symbol}__gt-ohlcv-minute-nofill.{ext}" for ext in ("json", "url"))
+    if not body.is_file():
+        return None, f"no saved response at {body}; values not re-checked"
+    try:
+        candles = json.loads(body.read_text(encoding="utf-8"))["data"]["attributes"]["ohlcv_list"]
+        if url.is_file() and f"/pools/{row['pool']}/ohlcv/minute" not in url.read_text(encoding="utf-8"):
+            return f"{url.name} is for another pool than {row['pool']}", None
+    except (OSError, ValueError, TypeError, KeyError) as exc:
+        return f"cannot read {body.name}: {exc!r}", None
+    start, last = int(opened.timestamp()), int(bell_pt(day).timestamp()) - 60
+    match = [c for c in candles if c[0] == start]
+    if not match or num(match[0][4]) != num(row["close"]) or num(match[0][5]) != num(row["volume_usd"]):
+        return f"the candle does not match {body.name}", None
+    later = sorted(c[0] for c in candles if start < c[0] <= last and (num(c[5]) or 0) > 0)
+    if later:
+        at = datetime.fromtimestamp(later[-1], timezone.utc).astimezone(PT)
+        return f"{body.name} has a later traded minute that also closes by the bell ({at:%H:%M} PT)", None
+    return None, f"close, volume and 'last traded minute' match {body.relative_to(ref_path.parent)}"
+
+
+def load_onchain_reference(path, day, symbol, unknowns):
+    """Friday's on-chain reference (the option a). Never filled from live data, a later snapshot or another date."""
+    bell = bell_pt(day)
+    out = {"label": ONCHAIN_LABEL, "status": REFERENCE_MISSING, "reason": None, "reference_price": None,
+           "close_date": day.isoformat(), "bell_pt": bell.isoformat(), "reference_file": str(path),
+           "selected_by": ONCHAIN_RULE, "source": ONCHAIN_SOURCE, "reference_time_pt": None,
+           "reference_time_label": None, "time_basis": "candle open minute (the candle ends 60 s later), not a fetch time"}
+
+    def unavailable(reason):
+        out["reason"] = reason
+        unknowns.add("friday_reference", f"{REFERENCE_MISSING}: {reason}")
+        return out
+
+    if refused_path(Path(path).resolve()):
+        return unavailable(f"{path} is under a {' or '.join(REFUSED_FOLDERS)} folder, which never supplies the reference")
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return unavailable(f"cannot read the reference file: {exc!r}")
+    if dig(data, "schema"):
+        if data.get("label") != ONCHAIN_LABEL or data.get("close_date") != day.isoformat():
+            return unavailable(f"the v1 file's label or close_date does not match '{ONCHAIN_LABEL}' on {day}")
+        data = data.get("tickers")
+    row = onchain_row(dig(data, symbol))
+    reason, opened = evaluate_onchain(row, day)
+    if not reason:
+        reason, note = check_saved_candles(Path(path), symbol, row, opened, day)
+        out["saved_response_check"] = note
+    if reason:
+        return unavailable(f"{symbol}: {reason}")
+    pt = opened.astimezone(PT)
+    out.update(status="ok", reference_price=row["price_usd_per_ui_share"], reference_time_pt=pt.isoformat(),
+               reference_time_label=f"{pt.hour % 12 or 12}:{pt:%M %p} PT", candle_open_pt=pt.isoformat(),
+               candle_open_utc=row["candle_open_utc"], candle_end_pt=(pt + timedelta(minutes=1)).isoformat(),
+               pool=row["pool"], close_usd_per_raw_token=num(row["close"]), multiplier_used=num(row["multiplier_used"]),
+               multiplier_effective_utc=row.get("multiplier_effective_utc"), volume_usd=num(row["volume_usd"]),
+               formula="reference_price = close_usd_per_raw_token / multiplier_used")
+    return out
+
+
 def load_reference(friday_dir, run_stamp, day, symbol, mint, unknowns):
-    """Friday's reference from our own snapshot files. Never filled from live data or another date."""
+    """Friday's reference from our own Jupiter snapshot files. Never filled from live data or another date."""
     bell = datetime.combine(day, clock(16), ET).astimezone(PT)
     opens = bell - REFERENCE_WINDOW
     window = f"fetched_at_pt from {opens:%H:%M:%S} through {bell:%H:%M:%S} PT inclusive on {day}"
@@ -247,7 +391,7 @@ def load_reference(friday_dir, run_stamp, day, symbol, mint, unknowns):
         return (row.get("source") == "jupiter-price-v3" and row.get("status") == "ok"
                 and type(price) in (int, float) and math.isfinite(price) and price > 0
                 and raw_value(row, mint, "stockData", "price") == price
-                and not any(part.startswith("_test") for part in (friday_dir.resolve() / row["raw_file"]).parts))
+                and not refused_path(friday_dir.resolve() / row["raw_file"]))
 
     def describe(row):
         quote_row = next((r for r in rows if r["run"] == row["run"] and r["source"] == "xstocks-price-data"), {})
@@ -559,13 +703,30 @@ def crosscheck(best, pooled, pool_address):
 
 
 def friday_comparison(reference, shares, q):
-    close, exact = reference["reference_price"], q["out_usdc"]
-    value = shares * close if close else None
-    return {"derived": True, "reference_label": REFERENCE_LABEL, "friday_close": close,
-            "friday_value_of_same_shares": value, "shares_per_100_at_friday_close": 100 / close if close else None,
-            "weekend_vs_friday_pct": (exact / value - 1) * 100 if close and exact else None,
-            "friday_100_after_weekend_sale": 100 / close * (exact / shares) if close and exact else None,
-            "reason": REFERENCE_MISSING if not close else None if exact else "no Jupiter sell quote"}
+    ref, exact = reference["reference_price"], q["out_usdc"]
+    value = shares * ref if ref else None
+    return {"derived": True, "reference_label": reference["label"],
+            "reference_time_pt": reference.get("reference_time_pt") or reference.get("fetched_at_pt"),
+            "friday_reference_price": ref, "friday_value_of_same_shares": value,
+            "shares_per_100_at_friday_reference": 100 / ref if ref else None,
+            "weekend_vs_friday_pct": (exact / value - 1) * 100 if ref and exact else None,
+            "friday_100_after_weekend_sale": 100 / ref * (exact / shares) if ref and exact else None,
+            "reason": REFERENCE_MISSING if not ref else None if exact else "no Jupiter sell quote"}
+
+
+def capture_session_clock(client):
+    """Pyth's US-equity session clock. Hours only: no Pyth price is fetched or used."""
+    name, feed = PYTH_SESSION_FEED
+    r = client.fetch(f"pyth-session-{name}", f"{PYTH_HERMES}/{feed}")
+    hours = dig(r.json, "market_hours") if r.ok else None
+
+    def when(unix):
+        return datetime.fromtimestamp(unix, timezone.utc).astimezone(PT).isoformat() if num(unix) else None
+
+    return {"note": f"Session clock only, from Pyth's {name} feed metadata. Not a price.", "feed": f"Equity.US.{name}/USD",
+            "is_open": dig(hours, "is_open"), "next_open_pt": when(dig(hours, "next_open")),
+            "next_close_pt": when(dig(hours, "next_close")), "schedule": dig(r.json, "attributes", "schedule"),
+            "error": None if hours else r.why(), "source": r.source}
 
 
 def sanity_flags(rec):
@@ -588,7 +749,10 @@ def capture_token(client, args, symbol, rec):
     cg_id, mint = TOKENS[symbol]
     unknowns, sizes = rec["unknowns"], args.sizes
     print(f"Capturing {symbol} ...", file=sys.stderr)
-    rec["friday_reference"] = load_reference(args.friday_dir, args.reference_run, args.close_date, symbol, mint, unknowns)
+    rec["friday_reference"] = (
+        load_onchain_reference(args.onchain_reference, args.close_date, symbol, unknowns)
+        if args.reference_source == "onchain" else
+        load_reference(args.friday_dir, args.reference_run, args.close_date, symbol, mint, unknowns))
     rec["token2022"] = capture_mint(client, symbol, mint, unknowns)
     rec["geckoterminal"], gt_pools = capture_geckoterminal(client, symbol, mint, unknowns)
     rec["underlying_live"] = capture_underlying(client, symbol, mint, unknowns)
@@ -702,9 +866,14 @@ def print_table(out):
     for t in out["tokens"]:
         ref, pool, live = t.get("friday_reference") or {}, t.get("pool_used") or {}, t.get("underlying_live")
         print(f"\n{t['symbol']}{'' if dig(t, 'token2022', 'mint_matches_symbol') else '  MINT NOT VERIFIED'}")
-        print(f"  {REFERENCE_LABEL}: " + (
-            f"{usd(ref['reference_price'])}, fetched {ref['fetched_at_pt']}, dated {ref['stock_updated_at']}"
-            if ref.get("reference_price") else REFERENCE_MISSING))
+        if not ref.get("reference_price"):
+            shown = f"{REFERENCE_MISSING} ({ref.get('reason')})"
+        elif ref.get("reference_time_pt"):
+            shown = (f"{usd(ref['reference_price'])}, candle {ref['reference_time_label']} "
+                     f"(raw {ref['close_usd_per_raw_token']} / multiplier {ref['multiplier_used']}), pool {ref['pool']}")
+        else:
+            shown = f"{usd(ref['reference_price'])}, fetched {ref['fetched_at_pt']}, dated {ref['stock_updated_at']}"
+        print(f"  {ref.get('label', ONCHAIN_LABEL)}: {shown}")
         print(f"  Live stock {usd(dig(live, 'jupiter', 'stock_price'))} ({dig(live, 'xstocks', 'current_period')}), CoinGecko "
               f"{usd(dig(t, 'coingecko', 'mid_usd_per_ui_token'))}, multiplier {dig(t, 'token2022', 'effective_multiplier')}")
         fee = "unknown" if pool.get("pool_fee_pct") is None else f"{pool['pool_fee_pct']:g}% ({pool['fee_kind']})"
@@ -727,7 +896,9 @@ def print_table(out):
               f"{usd(r['jupiter_liquidity_usd']):>15} {'yes' if r['jupiter_route_100']['ok'] else 'no route':>11}"
               + (f"  excluded: {r['reason'][:140]}" if r["excluded"] else ""))
     print(f"  Deep pick {depth['deep_pick']}, thin pick {depth['thin_pick'] or 'none'} ({depth['thin_pick_reason']})")
-    print("\n" + ". ".join(out["attributions"]) + ".")
+    clock_ = out.get("session_clock") or {}
+    print(f"\nPyth session clock (hours only): open now {clock_.get('is_open')}, next open {clock_.get('next_open_pt')}")
+    print("\n" + "\n".join(out["attributions"]))
 
 
 def self_test():
@@ -773,10 +944,82 @@ def self_test():
         ("dead names cannot be thin", thin(NVDAx=9e6, CRCLx=999.0, QQQx=None, AAPLx=4e5),
          ("AAPLx", ["NVDAx", "AAPLx", "CRCLx", "QQQx"])),
         ("NVDAx is never the thin pick", thin(SPYx=9e6, NVDAx=4e5), ("SPYx", ["SPYx", "NVDAx"])),
-        ("nothing eligible", thin(NVDAx=9e6, AAPLx=0.0), (None, ["NVDAx", "AAPLx"]))]
+        ("nothing eligible", thin(NVDAx=9e6, AAPLx=0.0), (None, ["NVDAx", "AAPLx"])),
+        ("_late-after-window folder, even inside the window", pick("12:59:03", folder="_late-after-window"), (gone, None)),
+        ("the real _late-after-window snapshot", load_reference(HERE.parent / "friday-snapshot" / "_late-after-window", None,
+                                                                day, "NVDAx", mint, Unknowns())["status"], gone)]
+    cases += onchain_self_test(day)
     for name, got, want in cases:
         print(f"{'ok  ' if got == want else 'FAIL'} {name}: {got}" + ("" if got == want else f", expected {want}"))
     return int(any(got != want for _, got, want in cases))
+
+
+def onchain_self_test(day):
+    """Cases for the on-chain reference, on temporary copies. The real files are only read."""
+    real = json.loads(ONCHAIN_DEFAULT.read_text(encoding="utf-8"))
+    expected = {"NVDAx": 138.98144795625424, "SPYx": 729.4250531988899, "CRCLx": 44.6504707045553,
+                "TSLAx": 408.8627601450294, "QQQx": 656.088600113231, "AAPLx": 345.5436194770065}
+    v1 = ONCHAIN_DEFAULT.with_name("onchain-reference.v1.json")
+
+    def run(data, symbol="NVDAx", folder="ref", raw=True, name="reference.json"):
+        """(status, price, label, time label) for `symbol`; with raw=True the saved GeckoTerminal responses are copied."""
+        with tempfile.TemporaryDirectory() as tmp:
+            where = Path(tmp, folder)
+            where.mkdir()
+            if raw:
+                shutil.copytree(ONCHAIN_DEFAULT.parent / "raw", where / "raw")
+            (where / name).write_text(json.dumps(data), encoding="utf-8")
+            ref = load_onchain_reference(where / name, day, symbol, Unknowns())
+            return ref["status"], ref["reference_price"], ref["label"], ref["reference_time_label"]
+
+    def row(minute, **changes):
+        """NVDAx's real row moved to another candle minute, with no saved response to check against."""
+        at = datetime(2026, 12, 4, 12, 0, tzinfo=PT) + timedelta(minutes=minute)
+        return {**real, "NVDAx": {**real["NVDAx"], "candle_open_pt": at.isoformat(),
+                                  "candle_open_utc": at.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), **changes}}
+
+    def edited(symbol, **changes):
+        return {**real, symbol: {**real[symbol], **changes}}
+
+    nvda, gone = expected["NVDAx"], REFERENCE_MISSING
+    ok = ("ok", nvda, ONCHAIN_LABEL, "12:59 PM PT")
+    nvda_1300 = {"close": 138.4303492900866, "price_used": 138.4303492900866, "volume_usd": 12295.83128927198}
+    nvda_1300["price_usd_per_ui_share"] = nvda_1300["close"] / real["NVDAx"]["multiplier_used"]
+    cases = [
+        ("on-chain: NVDAx in-window candle, exact label, raw / multiplier", run(real), ok),
+        ("on-chain: UI price is raw close / multiplier",
+         real["NVDAx"]["close"] / real["NVDAx"]["multiplier_used"] == nvda, True),
+        ("on-chain: all six match the adopted UI prices",
+         {s: run(real, s)[:2] for s in expected}, {s: ("ok", p) for s, p in expected.items()}),
+        ("on-chain: 12:55 open (first minute in the window)", run(row(55), raw=False)[0], "ok"),
+        ("on-chain: 12:59 open (last minute in the window)", run(row(59), raw=False)[0], "ok"),
+        ("on-chain: 13:00:00 open is rejected", run(row(60), raw=False)[:2], (gone, None)),
+        ("on-chain: real 13:00 candle with its saved values is rejected", run(row(60, **nvda_1300))[:2], (gone, None)),
+        ("on-chain: 12:54 open is rejected (outside 5 minutes)", run(row(54), raw=False)[:2], (gone, None)),
+        ("on-chain: 12:59:30 open is rejected", run(row(59.5), raw=False)[:2], (gone, None)),
+        ("on-chain: Thursday 12:59 is rejected", run(row(59 - 24 * 60), raw=False)[:2], (gone, None)),
+        ("on-chain: name with no row", run({k: v for k, v in real.items() if k != "NVDAx"})[:2], (gone, None)),
+        ("on-chain: status not ok", run(edited("NVDAx", status=gone))[:2], (gone, None)),
+        ("on-chain: zero volume (empty interval)", run(edited("NVDAx", volume_usd=0), raw=False)[:2], (gone, None)),
+        ("on-chain: UI price is not raw / multiplier", run(edited("NVDAx", price_usd_per_ui_share=139.0))[:2], (gone, None)),
+        ("on-chain: close edited away from the saved response",
+         run(edited("NVDAx", close=140.0, price_used=140.0, price_usd_per_ui_share=140.0 / 1.0028200945446666))[:2],
+         (gone, None)),
+        ("on-chain: an earlier minute when a later traded one exists", run(row(58, close=138.8390827671676,
+         price_used=138.8390827671676, volume_usd=8581.146716046382,
+         price_usd_per_ui_share=138.8390827671676 / 1.0028200945446666))[:2], (gone, None)),
+        ("on-chain: file under _late-after-window", run(real, folder="_late-after-window")[:2], (gone, None)),
+        ("on-chain: file under _test", run(real, folder="_test-x")[:2], (gone, None))]
+    if v1.is_file():
+        data = json.loads(v1.read_text(encoding="utf-8"))
+        filled = {**data, "tickers": {**data["tickers"], "NVDAx": {
+            **data["tickers"]["NVDAx"], "candle": {**data["tickers"]["NVDAx"]["candle"], "forward_filled": True}}}}
+        cases += [
+            ("v1 file: all six give the same prices", {s: run(data, s, name=v1.name)[:2] for s in expected},
+             {s: ("ok", p) for s, p in expected.items()}),
+            ("v1 file: label is exact", data["label"], ONCHAIN_LABEL),
+            ("v1 file: forward-filled candle is rejected", run(filled, name=v1.name)[:2], (gone, None))]
+    return cases
 
 
 def parse_args():
@@ -803,18 +1046,26 @@ def parse_args():
     p.add_argument("--tokens", type=tokens, default="NVDAx,AAPLx", help="comma-separated, or all")
     p.add_argument("--sizes", type=sizes, default="100,50,500", help="dollar sizes to sell")
     p.add_argument("--close-date", type=friday, default="2026-12-04", help="Friday of the reference, YYYY-MM-DD")
-    p.add_argument("--reference-run", help="snapshot run stamp, or path to its run-*.json")
-    p.add_argument("--friday-dir", type=Path, default=HERE.parent / "friday-snapshot")
+    p.add_argument("--reference-source", choices=("onchain", "snapshot"), default="onchain",
+                   help="onchain: the GeckoTerminal candle file (default). snapshot: our Jupiter snapshots")
+    p.add_argument("--onchain-reference", type=Path, default=ONCHAIN_DEFAULT,
+                   help="data/friday-backfill/reference.json, or an onchain-reference/v1 file")
+    p.add_argument("--reference-run", help="snapshot source only: run stamp, or path to its run-*.json")
+    p.add_argument("--friday-dir", type=Path, default=HERE.parent / "friday-snapshot", help="snapshot source only")
     p.add_argument("--out-dir", type=Path, default=HERE / "captures")
-    p.add_argument("--self-test", action="store_true", help="check the Friday window and depth picks offline, then exit")
+    p.add_argument("--self-test", action="store_true", help="check the Friday rules and depth picks offline, then exit")
     args = p.parse_args()
     if args.reference_run:
         run = Path(args.reference_run)
         if run.is_file():
             args.friday_dir = run.parent
         args.reference_run = run.name.removeprefix("run-").removesuffix(".json")
-    if args.friday_dir.resolve().name.startswith("_test"):
-        p.error("_test folders hold trial runs and cannot supply the Friday reference")
+        if args.reference_source != "snapshot":
+            p.error("--reference-run needs --reference-source snapshot")
+    for path in (args.friday_dir, args.onchain_reference):
+        if refused_path(path.resolve()):
+            p.error(f"{path}: _test folders hold trial runs and _late holds the 1:36 PM PT after-window snapshot; "
+                    "neither can supply the Friday reference")
     return args
 
 
@@ -828,7 +1079,13 @@ def main():
     client = Client(raw_dir, os.environ.get("SOLANA_RPC_URL") or PUBLIC_RPC, os.environ.get("COINGECKO_API_KEY"))
     out = {"script_version": VERSION, "argv": sys.argv[1:], **stamp(started), "quote_time": None,
            "coingecko_key_used": bool(client.cg_key), "rpc": client.rpc_shown, "raw_dir": raw_dir.name,
-           "attributions": ["Data by CoinGecko API", "On-chain data by GeckoTerminal"], "formulas": FORMULAS, "tokens": []}
+           "reference_source": args.reference_source,
+           "onchain_reference": str(args.onchain_reference) if args.reference_source == "onchain" else None,
+           "attributions": [CREDIT, GT_CREDIT], "formulas": FORMULAS, "tokens": []}
+    try:
+        out["session_clock"] = capture_session_clock(client)
+    except Exception as exc:  # The clock is context; it must not cost the capture.
+        out["session_clock"] = {"error": f"{type(exc).__name__}: {exc}"}
     for symbol in args.tokens:
         rec = {"symbol": symbol, "mint": TOKENS[symbol][1], **stamp(), "quote_time": None, "sizes": [],
                "unknowns": Unknowns()}
