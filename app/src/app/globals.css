@@ -8,6 +8,7 @@
   --risk-ink: #7a1408;
   --rule: rgb(85 48 31 / 0.28);
   --pad: 24px;
+  --top: 20px;
   /* Type scale, phone. Five steps plus the figure. */
   --t-small: 15px;
   --t-body: 17px;
@@ -35,7 +36,7 @@ ul { list-style: none; }
 .page {
   max-width: 760px;
   margin: 0 auto;
-  padding: 20px var(--pad) 40px;
+  padding: var(--top) var(--pad) 40px;
   display: flex;
   flex-direction: column;
 }
@@ -50,30 +51,28 @@ ul { list-style: none; }
   font-weight: 700;
 }
 
-.top { display: flex; align-items: center; gap: 10px; min-height: 28px; color: var(--press-brown); font-size: var(--t-small); }
-.coin { width: 28px; height: 28px; border-radius: 50%; flex: none; }
+/*
+ * The first screen holds only the ticker, Friday's amount, the figure and the one input. Everything else
+ * (sources, times, the gap lines, credits) starts below the fold. The answer and the input sit together in
+ * the middle of the space under the ticker.
+ */
+.hero { display: grid; grid-template-rows: auto minmax(24px, 2fr) auto minmax(32px, 3fr) auto; min-height: calc(100svh - var(--top)); padding-bottom: 16px; }
+.top { grid-row: 1; }
+.core { grid-row: 3; }
+.more { grid-row: 5; justify-self: start; padding: 12px 0; color: var(--press-brown); font-size: var(--t-small); font-weight: 600; }
+
+.top { display: flex; align-items: center; gap: 10px; min-height: 32px; font-size: var(--t-then); line-height: 1.1; font-weight: 800; }
+.coin { width: 32px; height: 32px; border-radius: 50%; flex: none; }
 .coin-empty { background: var(--pink-tint); }
 
 /* ---- the answer ---- */
-.answer { container-type: inline-size; margin-top: 28px; transition: opacity 160ms var(--ease); }
+.answer { container-type: inline-size; transition: opacity 160ms var(--ease); }
 .answer.is-pending { opacity: 0.45; }
 
 .nowrap { white-space: nowrap; }
 
-/* A small line under the thing it qualifies: the Friday label under Friday's amount, the quote time under the figure. */
-.stamp { color: var(--press-brown); font-size: var(--t-small); line-height: 1.35; }
-
-/* Ticker, then Friday's amount with its label hanging under it. */
-.then { display: grid; grid-template-columns: auto 1fr; column-gap: 0.45em; align-items: baseline; color: var(--press-brown); font-size: var(--t-then); line-height: 1.25; }
-.then b { color: var(--ink); font-weight: 800; }
-.then .stamp { grid-column: 2; margin-top: 2px; font-size: var(--t-small); text-wrap: balance; }
-/* The time inside this link is a nowrap span; a text underline would step where it starts, a border does not. */
-.then .stamp a { text-decoration: none; border-bottom: 1px solid; }
-.then .stamp a:hover { border-bottom-width: 2px; }
-
-.now-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-top: 18px; }
-.now { font-size: var(--t-now); line-height: 1.1; font-weight: 700; letter-spacing: -0.015em; white-space: nowrap; }
-.chip { flex: none; padding: 2px 8px; background: var(--pink-tint); color: var(--press-brown); font-size: var(--t-small); line-height: 20px; white-space: nowrap; }
+.then { color: var(--press-brown); font-size: var(--t-then); line-height: 1.25; }
+.now { margin-top: 18px; font-size: var(--t-now); line-height: 1.1; font-weight: 700; letter-spacing: -0.015em; white-space: nowrap; }
 
 /*
  * The one hero moment. --em is the figure's measured width in em (lib/figure.ts), set on the box, so the
@@ -97,9 +96,7 @@ ul { list-style: none; }
   letter-spacing: -0.035em;
   white-space: nowrap;
 }
-.figure-box + .stamp { margin-top: 14px; }
-
-.stamp-stale {
+.stale {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -107,29 +104,24 @@ ul { list-style: none; }
   padding-left: 12px;
   background: var(--ink);
   color: var(--pink-pages);
+  font-size: var(--t-small);
   font-weight: 600;
 }
-.stamp-stale .icon { width: 20px; height: 20px; flex: none; }
-.stamp-stale > span { flex: 1; padding: 10px 0; }
-.stamp-stale button { align-self: stretch; min-height: 44px; padding: 0 14px; border: 0; background: none; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.stale .icon { width: 20px; height: 20px; flex: none; }
+.stale > span { flex: 1; padding: 10px 0; line-height: 1.35; }
+.stale button { align-self: stretch; min-height: 44px; padding: 0 14px; border: 0; background: none; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 
-/* As tall as its lines. Between refreshes of one ticker and amount the view holds the tallest height so far
-   (answer-view.tsx, Moved): the CoinGecko and impact lines can both come and go at the same amount. */
-.moved { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; color: var(--press-brown); }
-.moved span { text-wrap: pretty; }
-
-.verdict { margin-top: 14px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.verdict { margin-top: 18px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
 .verdict-word { display: flex; align-items: center; gap: 0.2em; font-size: var(--t-word); line-height: 1; font-weight: 750; letter-spacing: -0.03em; }
 .verdict-word .icon { flex: none; width: 0.8em; height: 0.8em; }
 .verdict-reason { font-size: var(--t-body); line-height: 1.35; font-weight: 600; max-width: 32em; }
 .verdict-next { margin-top: -4px; font-size: var(--t-body); line-height: 1.35; color: var(--ink); }
-.verdict + .stamp { margin-top: 14px; }
 .verdict-risk { color: var(--risk-ink); }
 .verdict-error .verdict-word { font-size: var(--t-now); letter-spacing: -0.015em; }
 .verdict-error .verdict-reason { color: var(--press-brown); font-weight: 500; }
 
 /* ---- the one input ---- */
-.ask { margin-top: 32px; }
+.ask { margin-top: 36px; }
 .ask label { display: block; margin-bottom: 8px; font-size: var(--t-small); font-weight: 600; color: var(--press-brown); }
 .ask-row { display: flex; flex-direction: column; gap: 10px; }
 .field {
@@ -161,9 +153,22 @@ ul { list-style: none; }
 .ask button[type="submit"]:hover, .secondary:hover { background: #000; }
 .secondary { height: 44px; padding: 0 18px; }
 button[aria-disabled="true"] { cursor: progress; opacity: 0.7; }
-button:focus-visible, a:focus-visible, .stamp-stale button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
-.stamp-stale button:focus-visible { outline-color: var(--pink-pages); outline-offset: -4px; }
+button:focus-visible, a:focus-visible, .stale button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.stale button:focus-visible { outline-color: var(--pink-pages); outline-offset: -4px; }
 .ask-error { margin-top: 8px; color: var(--risk-ink); font-size: var(--t-small); font-weight: 600; }
+
+/* ---- fine print, under the fold: one source per line, then the steps behind the figure ---- */
+.fine-print { padding-top: 20px; border-top: 1px solid var(--rule); max-width: 36em; color: var(--press-brown); font-size: var(--t-small); }
+.fine-print h2 { margin-bottom: 10px; color: var(--ink); font-size: var(--t-small); font-weight: 750; }
+.fine { line-height: 1.45; }
+.fine p + p { margin-top: 12px; }
+.fine .gap { display: flex; flex-direction: column; gap: 4px; color: var(--ink); }
+.fine .gap span { text-wrap: pretty; }
+/* The time inside this link is a nowrap span; a text underline would step where it starts, a border does not. */
+.fine a { text-decoration: none; border-bottom: 1px solid; }
+.fine a:hover { border-bottom-width: 2px; }
+.when { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.chip { flex: none; padding: 0 8px; background: var(--pink-tint); white-space: nowrap; }
 
 /* ---- other names: one quiet row ---- */
 .names { margin-top: 28px; color: var(--press-brown); font-size: var(--t-small); font-weight: 600; }
@@ -174,28 +179,25 @@ button:focus-visible, a:focus-visible, .stamp-stale button:focus-visible { outli
 .names p { margin-bottom: 4px; }
 .names span[aria-current] { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
 
-/* ---- how we got this number: a footnote ---- */
-.how { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--rule); max-width: 36em; color: var(--press-brown); font-size: var(--t-small); line-height: 1.55; }
-.how h2 { margin-bottom: 8px; color: var(--ink); font-size: var(--t-small); font-weight: 750; }
+.how { margin-top: 20px; line-height: 1.55; }
 .how p + p { margin-top: 10px; }
 .how b { color: var(--ink); font-weight: 700; }
 
-.credit { margin-top: 20px; font-size: var(--t-small); line-height: 1.5; font-weight: 600; }
+.credit { margin-top: 28px; font-size: var(--t-small); line-height: 1.5; font-weight: 600; }
 
 @media (min-width: 720px) {
   :root {
     --pad: 48px;
+    --top: 40px;
     --t-small: 17px;
     --t-body: 19px;
     --t-then: 30px;
     --t-now: 44px;
     --t-word: 72px;
   }
-  .page { padding-top: 40px; }
-  .answer { margin-top: 36px; }
-  .chip { line-height: 26px; padding: 2px 12px; }
-  .then .stamp { margin-top: 4px; }
-  .now-row { margin-top: 22px; }
+  .top { min-height: 40px; }
+  .coin { width: 40px; height: 40px; }
+  .now { margin-top: 24px; }
   .ask-row { flex-direction: row; }
   .field { flex: 0 1 320px; }
   .names { display: flex; align-items: center; gap: 24px; }
