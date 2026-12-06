@@ -34,9 +34,6 @@ function Icon({ kind }: { kind: "blocked" | "offline" | "clock" }) {
   );
 }
 
-/** At or above this Jupiter price impact (percent), the liquidity note says the sale is more than the route can pay for. */
-const BIG_SALE_PCT = 1;
-
 const poolUrl = (address: string) => `https://www.geckoterminal.com/solana/pools/${address}`;
 
 function Pool({ address, name }: { address: string; name: string }) {
@@ -170,8 +167,7 @@ function How({ answer }: { answer: Answer }) {
         );
     }
   }
-  const bigSale = gap?.kind === "split" && gap.impactPct >= BIG_SALE_PCT ? " This sale is more than the pools on its route can pay for at today's price." : "";
-  items.push({ lead: "Liquidity", body: <>is the money in a pool, ready to pay sellers. The more there is, the less one sale moves the price. {liquidity}{bigSale}</> });
+  items.push({ lead: "Liquidity", body: <>is the money in a pool, ready to pay sellers. The more there is, the less one sale moves the price. {liquidity}</> });
 
   items.push(
     coin?.priceUsd != null
