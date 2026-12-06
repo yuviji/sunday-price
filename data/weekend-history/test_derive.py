@@ -151,6 +151,179 @@ class NothingInvented(unittest.TestCase):
                         self.assertGreater(r[5], 0)
 
 
+def ts_of(p):
+    return int(dt.datetime.fromisoformat(p["traded_utc"].replace("Z", "+00:00")).timestamp())
+
+
+def at(day, hh, mm):
+    return int(dt.datetime(day.year, day.month, day.day, hh, mm, tzinfo=PT).timestamp())
+
+
+class RepickFromRaw(unittest.TestCase):
+    """An independent, minimal re-selection of every point for all ticker-weekends, straight from the raw pages."""
+
+    def test_all_points(self):
+        n = 0
+        for t, tk in OUT["tickers"].items():
+            for w in tk["weekends"]:
+                fri = dt.date.fromisoformat(w["friday"])
+                sun, mon = fri + dt.timedelta(days=2), fri + dt.timedelta(days=3)
+                start = at(fri, 12, 0)
+                end = int(dt.datetime.fromisoformat(
+                    MAN["pagination"][f"{t}/deep/{w['friday']}"]["window_end_utc"].replace("Z", "+00:00")).timestamp())
+                traded = sorted(ts for ts, r in raw_candles(t, "deep", w["friday"]).items() if r[5] > 0)
+                candles = raw_candles(t, "deep", w["friday"])
+
+                def last(lo, hi):
+                    hits = [ts for ts in traded if lo <= ts <= hi]
+                    return hits[-1] if hits else None
+
+                m630 = at(mon, 6, 30)
+                expect = {
+                    "friday_point": last(at(fri, 12, 55), at(fri, 12, 59)),
+                    "sunday_point": last(start, at(sun, 12, 59)) if end >= at(sun, 13, 0) else None,
+                    "monday_0630_point": (m630 if m630 in traded else None) if end >= m630 + 60 else None,
+                    "monday_last_before_0630_point": last(start, m630 - 60) if end >= m630 + 60 else None,
+                }
+                anchors = {"friday_point": at(fri, 13, 0), "sunday_point": at(sun, 13, 0),
+                           "monday_0630_point": m630 + 60, "monday_last_before_0630_point": m630}
+                for k, ts in expect.items():
+                    with self.subTest(ticker=t, friday=w["friday"], point=k):
+                        p = w[k]
+                        if ts is None:
+                            self.assertIsNone(p)
+                            continue
+                        self.assertEqual(ts_of(p), ts)
+                        self.assertEqual(p["close_usd_per_raw_token"], candles[ts][4])
+                        gap = (anchors[k] - ts - 60) // 60
+                        self.assertEqual(p["minutes_before_anchor"], gap)
+                        self.assertEqual(p["stale"], gap > 60)
+                        n += 1
+        self.assertEqual(len([1 for tk in OUT["tickers"].values() for _ in tk["weekends"]]), 156)
+        self.assertGreater(n, 500)
+
+
+class Labels(unittest.TestCase):
+    def points(self, name):
+        for t, tk in OUT["tickers"].items():
+            for w in tk["weekends"]:
+                if w.get(name):
+                    yield t, w, w[name]
+
+    def test_one_pm_label_only_inside_the_window(self):
+        for name, day, label in (("friday_point", "Friday", derive.LABELS["friday"]),
+                                 ("sunday_point", "Sunday", derive.LABELS["sunday_in_window"])):
+            for t, w, p in self.points(name):
+                opened = dt.datetime.fromisoformat(p["traded_pt"])
+                with self.subTest(ticker=t, friday=w["friday"], point=name):
+                    if p["label"] == label:
+                        self.assertEqual(opened.strftime("%A"), day)
+                        self.assertTrue(dt.time(12, 55) <= opened.time() <= dt.time(12, 59))
+                    else:
+                        self.assertEqual(name, "sunday_point")
+                        self.assertIn(opened.strftime("%I:%M %p").lstrip("0") + " PT", p["label"])
+                        self.assertTrue(p["label"].startswith("Sunday · last trade "))
+
+    def test_monday_labels(self):
+        for t, w, p in self.points("monday_0630_point"):
+            self.assertEqual(p["label"], derive.LABELS["monday_0630"])
+            self.assertEqual(dt.datetime.fromisoformat(p["traded_pt"]).strftime("%a %H:%M"), "Mon 06:30")
+        for t, w, p in self.points("monday_last_before_0630_point"):
+            opened = dt.datetime.fromisoformat(p["traded_pt"])
+            self.assertTrue(p["label"].startswith("Monday · last trade "))
+            self.assertIn(opened.strftime("%I:%M %p").lstrip("0") + " PT", p["label"])
+
+    def test_stale_points_are_flagged(self):
+        stale = 0
+        for name in ("sunday_point", "monday_last_before_0630_point"):
+            for t, w, p in self.points(name):
+                if p["stale"]:
+                    stale += 1
+                    self.assertTrue(any(f.startswith(f"{name}: stale") for f in w["flags"]), (t, w["friday"]))
+        self.assertEqual(stale, OUT["summary"]["sunday_points"]["stale_over_60_min"]
+                         + OUT["summary"]["monday_last_before_0630_stale_over_60_min"])
+        self.assertEqual(feas_stamp(weekend("SPYx", "2026-07-10")["sunday_point"]), "Sun 07-12 05:11")
+        self.assertTrue(weekend("SPYx", "2026-07-10")["sunday_point"]["stale"])
+        self.assertEqual(weekend("SPYx", "2026-07-10")["sunday_point"]["label"],
+                         "Sunday · last trade 5:11 AM PT · on-chain price")
+
+
+class SecondPoolWindow(unittest.TestCase):
+    def test_old_candles_are_no_check(self):
+        inside = outside = 0
+        for tk in OUT["tickers"].values():
+            for w in tk["weekends"]:
+                for k in derive.POINTS:
+                    c = (w.get(k) or {}).get("second_pool")
+                    if not c or "inside_5_minute_window" not in c:
+                        continue
+                    self.assertEqual(c["inside_5_minute_window"], c["minutes_before_point"] <= 4)
+                    if c["inside_5_minute_window"]:
+                        inside += 1
+                        self.assertEqual(c["disagrees_over_1pct"], abs(c["diff_pct"]) > 1)
+                    else:
+                        outside += 1
+                        self.assertIsNone(c["disagrees_over_1pct"])
+                        self.assertNotIn("diff_pct", c)
+        sp = OUT["summary"]["second_pool_checks"]
+        self.assertEqual((inside, outside), (sp["inside_5_minute_window"], sp["older_candle_no_check"]))
+
+
+class CrossCheckPass(unittest.TestCase):
+    def test_aaplx_sep_25_fails(self):
+        w = weekend("AAPLx", "2026-09-25")
+        self.assertEqual(w["status"], "ok")
+        self.assertIs(w["friday_cross_checks_pass"], False)
+
+    def test_pass_matches_checks(self):
+        for tk in OUT["tickers"].values():
+            for w in tk["weekends"]:
+                f = w["friday_point"]
+                if not f:
+                    self.assertIsNone(w["friday_cross_checks_pass"])
+                    continue
+                v = [c["disagrees_over_1pct"] for c in (f["second_pool"], f["coingecko_hour"])
+                     if c and c.get("disagrees_over_1pct") is not None]
+                self.assertEqual(w["friday_cross_checks_pass"], (not any(v)) if v else None)
+
+
+class Multiplier(unittest.TestCase):
+    def test_archived_read_matches_v1(self):
+        for t, row in V1["tickers"].items():
+            m = OUT["tickers"][t]["multiplier"]
+            self.assertEqual(m["current"], row["scaled_ui_amount"]["multiplier_used"], t)
+            self.assertEqual(m["known_from_utc"], row["scaled_ui_amount"]["effective_utc"], t)
+
+    def test_dec_4_per_share_equals_v1(self):
+        for t, row in V1["tickers"].items():
+            w = weekend(t, "2026-12-04")
+            self.assertIs(w["multiplier_change_in_window"], False, t)
+            self.assertEqual(w["friday_point"]["close_usd_per_share"], row["price_usd_per_ui_share"], t)
+
+    def test_per_share_only_where_known(self):
+        for t, tk in OUT["tickers"].items():
+            m = tk["multiplier"]
+            since = None if m["never_changed"] else dt.datetime.fromisoformat(m["known_from_utc"].replace("Z", "+00:00"))
+            for w in tk["weekends"]:
+                for k in derive.POINTS:
+                    p = w.get(k)
+                    if not p:
+                        continue
+                    known = since is None or dt.datetime.fromisoformat(p["traded_utc"].replace("Z", "+00:00")) >= since
+                    self.assertEqual("close_usd_per_share" in p, known, (t, w["friday"], k))
+                    if known:
+                        self.assertEqual(p["close_usd_per_share"], p["close_usd_per_raw_token"] / m["current"])
+
+    def test_window_probe_recorded(self):
+        probes = MAN["window_probes"]
+        self.assertTrue(probes)
+        for r in probes[-1]["results"]:
+            e = MAN["files"][r["file"]]
+            self.assertEqual(e["http_status"], r["http_status"])
+            self.assertEqual(e["kind"], "window_probe")
+        self.assertNotIn("no_progress", {v["outcome"] for v in MAN["pagination"].values()})
+
+
 class Manifest(unittest.TestCase):
     def test_sha256_and_counts(self):
         n = 0
