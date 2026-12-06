@@ -6,7 +6,7 @@ import { nextStep, noFridayLine } from "@/lib/copy.ts";
 import { CHIP_CLOSED, CREDIT_LINES, CTA, FRIDAY_LABEL, TICKERS, UNAVAILABLE } from "@/lib/constants.ts";
 import { figureEm } from "@/lib/figure.ts";
 import { checkedLine, ptTime, quotedLine, routeVenues, shares, usd, usdAmount, usdCompact } from "@/lib/format.ts";
-import { type Gap, gapLines } from "@/lib/gap.ts";
+import { type Gap, gapLines, SIGNED_USD } from "@/lib/gap.ts";
 import { checkAmount } from "@/lib/request.ts";
 import { isStale } from "@/lib/stale.ts";
 
@@ -34,30 +34,36 @@ function Icon({ kind }: { kind: "blocked" | "offline" | "clock" }) {
   );
 }
 
+/** Jupiter's price impact at or above this (percent) is called out as the sale pushing the price down. */
+const BIG_SALE_PCT = 1;
+
 const poolUrl = (address: string) => `https://www.geckoterminal.com/solana/pools/${address}`;
 
 function Pool({ address, name }: { address: string; name: string }) {
   return <a href={poolUrl(address)}>{name} pool</a>;
 }
 
+/** Times ("9:56 PM PT") and signed amounts ("−$3.48") as nowrap spans, so they never split across lines. */
+const UNBROKEN = new RegExp(`(\\d{1,2}:\\d{2} [AP]M PT|${SIGNED_USD.source})`, "g");
+function keepTogether(text: string): ReactNode {
+  return text.split(UNBROKEN).map((part, i) => (i % 2 ? <span key={i} className="nowrap">{part}</span> : part));
+}
+
 function Moved({ gap, amount }: { gap: Gap; amount: number }) {
   return (
     <p className={`moved${gap.kind === "split" ? " moved-split" : ""}`}>
-      {gapLines(gap, amount).map((line) => <span key={line}>{line}</span>)}
+      {gapLines(gap, amount).map((line) => <span key={line}>{keepTogether(line)}</span>)}
     </p>
   );
 }
 
-/** "9:56 PM PT" never splits across lines. */
-const keepTime = (text: string) => text.replace(/(\d{1,2}:\d{2}) (AM|PM) PT/g, "$1\u00a0$2\u00a0PT");
-
 /** When it was quoted (or checked), or (once that is over 2 minutes old) the same with a Refresh. */
 function Stamp({ line, stale, onRefresh, pending }: { line: string; stale: boolean; onRefresh: () => void; pending: boolean }) {
-  if (!stale) return <p className="stamp">{keepTime(line)}</p>;
+  if (!stale) return <p className="stamp">{keepTogether(line)}</p>;
   return (
     <div className="stamp stamp-stale" role="status">
       <Icon kind="clock" />
-      <span>{keepTime(line)}. Over 2 minutes old.</span>
+      <span>{keepTogether(line)}. Over 2 minutes old.</span>
       <button type="button" onClick={onRefresh} disabled={pending}>Refresh</button>
     </div>
   );
@@ -81,8 +87,8 @@ function Result({ answer, stale, reload, pending }: { answer: Answer; stale: boo
       const figure = usd(quote.outUsdc);
       return (
         <>
-          <div className="figure-box">
-            <p className="figure" style={{ "--em": figureEm(figure) } as React.CSSProperties}>{figure}</p>
+          <div className="figure-box" style={{ "--em": figureEm(figure) } as React.CSSProperties}>
+            <p className="figure">{figure}</p>
           </div>
           <Stamp line={`${quotedLine(quote.quotedAt)} · Jupiter`} stale={stale} onRefresh={reload} pending={pending} />
           {gap && <Moved gap={gap} amount={amount} />}
@@ -150,17 +156,20 @@ function How({ answer }: { answer: Answer }) {
     liquidity = `We couldn't read it right now: ${pool.detail}.`;
   } else {
     const link = <Pool address={pool.info.address} name={pool.info.name} />;
-    const which = pool.which === "route" ? <>the {link} on {dexName(pool.info.dex)}</> : <>the deepest {link}</>;
-    const holds =
-      pool.info.reserveUsd === null ? <>GeckoTerminal doesn't say how much {which} holds.</> : <>GeckoTerminal says {which} holds {usdCompact(pool.info.reserveUsd)}.</>;
-    liquidity = (
-      <>
-        {pool.which === "deepest" && pool.routeLabel ? `GeckoTerminal doesn't list the ${pool.routeLabel} pool Jupiter used. ` : ""}
-        {holds}
-      </>
-    );
+    const size = pool.info.reserveUsd === null ? null : usdCompact(pool.info.reserveUsd);
+    if (pool.which === "route") {
+      liquidity = <>GeckoTerminal says the {dexName(pool.info.dex)} {link} on this route holds {size}.</>;
+    } else {
+      const noRoute = pool.onRoute ? "GeckoTerminal doesn't say how much the pools on this route hold. " : "";
+      liquidity =
+        size === null ? (
+          <>{noRoute}GeckoTerminal doesn't say how much the deepest {link} holds.</>
+        ) : (
+          <>{noRoute}{pool.onRoute ? "It says" : "GeckoTerminal says"} the deepest {link} holds {size}.</>
+        );
+    }
   }
-  const bigSale = gap?.kind === "split" ? " This sale is big enough to push the price down as it sells." : "";
+  const bigSale = gap?.kind === "split" && gap.impactPct >= BIG_SALE_PCT ? " This sale is big enough to push the price down as it sells." : "";
   items.push({ lead: "Liquidity", body: <>is the money in a pool, ready to pay sellers. The more there is, the less one sale moves the price. {liquidity}{bigSale}</> });
 
   items.push(
@@ -255,7 +264,7 @@ export function AnswerView({ initial }: { initial: Answer }) {
               <p>On Friday this was {usdAmount(amount)}.</p>
               <p className="stamp">{FRIDAY_LABEL}</p>
               <p className="stamp">
-                <a href={poolUrl(friday.pool.address)}>GeckoTerminal · last trade {keepTime(ptTime(friday.candleStartPt))}</a>
+                <a href={poolUrl(friday.pool.address)}>Traded {keepTogether(ptTime(friday.candleStartPt))} · GeckoTerminal</a>
               </p>
             </>
           ) : (

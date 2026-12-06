@@ -58,6 +58,8 @@ ul { list-style: none; }
 .answer { container-type: inline-size; margin-top: 28px; transition: opacity 160ms var(--ease); }
 .answer.is-pending { opacity: 0.45; }
 
+.nowrap { white-space: nowrap; }
+
 /* A small line under the thing it qualifies: the Friday label under Friday's amount, the quote time under the figure. */
 .stamp { color: var(--press-brown); font-size: var(--t-small); line-height: 1.35; }
 
@@ -71,20 +73,22 @@ ul { list-style: none; }
 .chip { flex: none; padding: 2px 8px; background: var(--pink-tint); color: var(--press-brown); font-size: var(--t-small); line-height: 20px; white-space: nowrap; }
 
 /*
- * The one hero moment. --em is the figure's measured width in em (lib/figure.ts), so it fills the column
- * exactly. --cap is the size a $XX.XX figure gets; wider figures shrink, nothing grows past it, and the
- * box keeps the cap's height so the page never moves between answers.
+ * The one hero moment. --em is the figure's measured width in em (lib/figure.ts), set on the box, so the
+ * figure fills the column exactly. --cap is the size a $XX.XX figure gets; wider figures shrink, nothing grows
+ * past it. The box is as tall as the fitted figure, so the line above hugs it; it changes height only when the
+ * figure's width does, never while a new answer loads.
  */
 .figure-box {
   --cap: min(calc(100cqw / 3.5), 200px);
-  height: calc(var(--cap) * 0.92);
+  --fit: min(calc(100cqw / var(--em, 3.5)), var(--cap));
+  height: calc(var(--fit) * 0.92);
   margin-top: 6px;
   display: flex;
   align-items: flex-end;
 }
 .figure {
   margin-left: -0.04em;
-  font-size: min(calc(100cqw / var(--em, 3.5)), var(--cap));
+  font-size: var(--fit);
   line-height: 0.82;
   font-weight: 750;
   letter-spacing: -0.035em;

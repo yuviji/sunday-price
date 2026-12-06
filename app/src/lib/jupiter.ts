@@ -10,7 +10,8 @@ export type Quote = {
   inAmountRaw: string;
   /** Jupiter priceImpactPct × 100. How far this sale moves the price; never a fee. */
   priceImpactPct: number | null;
-  route: { label: string; ammKey: string; percent: number | null }[];
+  /** inputMint: what the hop sells. A multi-hop route has legs that sell an intermediate token, such as SOL. */
+  route: { label: string; ammKey: string; inputMint: string; percent: number | null }[];
   contextSlot: number | null;
   quotedAt: string;
   host: string;
@@ -55,6 +56,7 @@ export function classifyReply(reply: HttpResult, host: string, symbol: string): 
         route: plan.map((hop) => ({
           label: String(dig(hop, "swapInfo", "label") ?? "unknown"),
           ammKey: String(dig(hop, "swapInfo", "ammKey") ?? ""),
+          inputMint: String(dig(hop, "swapInfo", "inputMint") ?? ""),
           percent: num(dig(hop, "percent")),
         })),
         contextSlot: num(dig(body, "contextSlot")),

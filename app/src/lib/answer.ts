@@ -32,10 +32,14 @@ export type Answer = {
   quote: QuoteView;
   /** Proceeds against the Friday amount, when both exist: price drift, plus the sale's own impact when real. */
   gap: Gap | null;
+  /**
+   * route: the first pool on Jupiter's route that sells this token and has a GeckoTerminal reserve.
+   * deepest: Friday's pool, when no route pool has one; onRoute says whether there was a route to look at.
+   */
   pool:
-    | { which: "route"; info: PoolInfo; routeLabel: string | null }
-    | { which: "deepest"; info: PoolInfo; routeLabel: string | null }
-    | { which: "missing"; detail: string; routeLabel: string | null };
+    | { which: "route"; info: PoolInfo }
+    | { which: "deepest"; info: PoolInfo; onRoute: boolean }
+    | { which: "missing"; detail: string };
   session: SessionClock;
   fixture: Fixture | null;
 };
@@ -75,19 +79,20 @@ function quoteFor(mint: string, rawIn: bigint, ticker: Ticker, fixture: Fixture 
   return cachedSellQuote(mint, rawIn, ticker);
 }
 
-async function poolFor(quote: QuoteView, deepest: string | undefined): Promise<Answer["pool"]> {
-  const hop = quote.kind === "ok" ? quote.route[0] : undefined;
-  const routeLabel = hop?.label ?? null;
-  if (hop?.ammKey) {
-    const r = await cachedPool(hop.ammKey);
-    if (r.ok) return { which: "route", info: r.pool, routeLabel };
+/** GeckoTerminal's public API allows about 30 calls a minute, so look at no more than this many route pools. */
+const MAX_ROUTE_POOLS = 4;
+
+async function poolFor(quote: QuoteView, mint: string, deepest: string | undefined): Promise<Answer["pool"]> {
+  const route = quote.kind === "ok" ? quote.route : [];
+  const keys = [...new Set(route.filter((hop) => hop.inputMint === mint && hop.ammKey).map((hop) => hop.ammKey))].slice(0, MAX_ROUTE_POOLS);
+  for (const key of keys) {
+    const r = await cachedPool(key);
+    if (r.ok && r.pool.reserveUsd !== null) return { which: "route", info: r.pool };
   }
-  if (deepest) {
-    const r = await cachedPool(deepest);
-    if (r.ok) return { which: "deepest", info: r.pool, routeLabel };
-    return { which: "missing", detail: `GeckoTerminal did not return pool data (${r.detail})`, routeLabel };
-  }
-  return { which: "missing", detail: "no pool on record", routeLabel };
+  if (!deepest) return { which: "missing", detail: "no pool on record" };
+  const r = await cachedPool(deepest);
+  if (r.ok) return { which: "deepest", info: r.pool, onRoute: keys.length > 0 };
+  return { which: "missing", detail: `GeckoTerminal did not return pool data (${r.detail})` };
 }
 
 export async function getAnswer(ticker: Ticker, amount: number, fixture: Fixture | null = null): Promise<Answer> {
@@ -127,7 +132,7 @@ export async function getAnswer(ticker: Ticker, amount: number, fixture: Fixture
   }
 
   const quote = await quoteP;
-  const [markets, session, pool] = await Promise.all([marketsP, sessionP, poolFor(quote, FRIDAY_FILE.tickers[ticker]?.pool?.address)]);
+  const [markets, session, pool] = await Promise.all([marketsP, sessionP, poolFor(quote, mint, FRIDAY_FILE.tickers[ticker]?.pool?.address)]);
   const coin = markets.ok ? markets.coins[ticker] ?? null : null;
   const coinMissing = coin ? null : markets.ok ? `CoinGecko returned no data for ${ticker}` : `CoinGecko didn't answer (${markets.detail})`;
   if (coinMissing) console.warn(`[coingecko] ${coinMissing}`);
