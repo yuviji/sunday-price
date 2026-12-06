@@ -1,0 +1,208 @@
+/* The card opened up: same paper, ink and type as design/mocks/src/sunday.css. */
+/* One face, Libre Franklin, because the page continues the card's type. */
+:root {
+  --pink-pages: #f3b299;
+  --ink: #1c1410;
+  --press-brown: #55301f;
+  --pink-tint: #e8a388;
+  --risk-ink: #7a1408;
+  --rule: rgb(85 48 31 / 0.28);
+  --pad: 24px;
+  /* Type scale, phone. Five steps plus the figure. */
+  --t-small: 15px;
+  --t-body: 17px;
+  --t-then: 21px;
+  --t-now: 28px;
+  --t-word: 48px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { background: var(--pink-pages); -webkit-text-size-adjust: 100%; }
+body {
+  min-height: 100dvh;
+  background: var(--pink-pages);
+  color: var(--ink);
+  font: 500 var(--t-body)/1.4 var(--font-franklin), "Libre Franklin", system-ui, sans-serif;
+  font-feature-settings: "tnum", "lnum";
+  letter-spacing: -0.005em;
+}
+a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 2px; }
+button, input { font: inherit; color: inherit; letter-spacing: inherit; }
+ul { list-style: none; }
+
+.page {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 20px var(--pad) 40px;
+  display: flex;
+  flex-direction: column;
+}
+
+.test-tag {
+  align-self: flex-start;
+  margin-bottom: 16px;
+  padding: 4px 10px;
+  background: var(--ink);
+  color: var(--pink-pages);
+  font-size: var(--t-small);
+  font-weight: 700;
+}
+
+.top { display: flex; align-items: center; gap: 10px; min-height: 28px; color: var(--press-brown); font-size: var(--t-small); }
+.coin { width: 28px; height: 28px; border-radius: 50%; flex: none; }
+.coin-empty { background: var(--pink-tint); }
+
+/* ---- the answer ---- */
+.answer { container-type: inline-size; margin-top: 28px; transition: opacity 160ms var(--ease); }
+.answer.is-pending { opacity: 0.45; }
+
+.nowrap { white-space: nowrap; }
+
+/* A small line under the thing it qualifies: the Friday label under Friday's amount, the quote time under the figure. */
+.stamp { color: var(--press-brown); font-size: var(--t-small); line-height: 1.35; }
+
+/* Ticker, then Friday's amount with its label hanging under it. */
+.then { display: grid; grid-template-columns: auto 1fr; column-gap: 0.45em; align-items: baseline; color: var(--press-brown); font-size: var(--t-then); line-height: 1.25; }
+.then b { color: var(--ink); font-weight: 800; }
+.then .stamp { grid-column: 2; margin-top: 2px; font-size: var(--t-small); text-wrap: balance; }
+/* The time inside this link is a nowrap span; a text underline would step where it starts, a border does not. */
+.then .stamp a { text-decoration: none; border-bottom: 1px solid; }
+.then .stamp a:hover { border-bottom-width: 2px; }
+
+.now-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-top: 18px; }
+.now { font-size: var(--t-now); line-height: 1.1; font-weight: 700; letter-spacing: -0.015em; white-space: nowrap; }
+.chip { flex: none; padding: 2px 8px; background: var(--pink-tint); color: var(--press-brown); font-size: var(--t-small); line-height: 20px; white-space: nowrap; }
+
+/*
+ * The one hero moment. --em is the figure's measured width in em (lib/figure.ts), set on the box, so the
+ * figure fills the column exactly. --cap is the size a $XX.XX figure gets; wider figures shrink, nothing grows
+ * past it. The box is as tall as the fitted figure, so the line above hugs it; it changes height only when the
+ * figure's width does, never while a new answer loads.
+ */
+.figure-box {
+  --cap: min(calc(100cqw / 3.5), 200px);
+  --fit: min(calc(100cqw / var(--em, 3.5)), var(--cap));
+  height: calc(var(--fit) * 0.92);
+  margin-top: 6px;
+  display: flex;
+  align-items: flex-end;
+}
+.figure {
+  margin-left: -0.04em;
+  font-size: var(--fit);
+  line-height: 0.82;
+  font-weight: 750;
+  letter-spacing: -0.035em;
+  white-space: nowrap;
+}
+.figure-box + .stamp { margin-top: 14px; }
+
+.stamp-stale {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  padding-left: 12px;
+  background: var(--ink);
+  color: var(--pink-pages);
+  font-weight: 600;
+}
+.stamp-stale .icon { width: 20px; height: 20px; flex: none; }
+.stamp-stale > span { flex: 1; padding: 10px 0; }
+.stamp-stale button { align-self: stretch; min-height: 44px; padding: 0 14px; border: 0; background: none; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+/* As tall as its lines. Between refreshes of one ticker and amount the view holds the tallest height so far
+   (answer-view.tsx, Moved): the CoinGecko and impact lines can both come and go at the same amount. */
+.moved { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; color: var(--press-brown); }
+.moved span { text-wrap: pretty; }
+
+.verdict { margin-top: 14px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.verdict-word { display: flex; align-items: center; gap: 0.2em; font-size: var(--t-word); line-height: 1; font-weight: 750; letter-spacing: -0.03em; }
+.verdict-word .icon { flex: none; width: 0.8em; height: 0.8em; }
+.verdict-reason { font-size: var(--t-body); line-height: 1.35; font-weight: 600; max-width: 32em; }
+.verdict-next { margin-top: -4px; font-size: var(--t-body); line-height: 1.35; color: var(--ink); }
+.verdict + .stamp { margin-top: 14px; }
+.verdict-risk { color: var(--risk-ink); }
+.verdict-error .verdict-word { font-size: var(--t-now); letter-spacing: -0.015em; }
+.verdict-error .verdict-reason { color: var(--press-brown); font-weight: 500; }
+
+/* ---- the one input ---- */
+.ask { margin-top: 32px; }
+.ask label { display: block; margin-bottom: 8px; font-size: var(--t-small); font-weight: 600; color: var(--press-brown); }
+.ask-row { display: flex; flex-direction: column; gap: 10px; }
+.field {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  height: 52px;
+  padding: 0 14px;
+  border: 2px solid var(--ink);
+  background: rgb(255 255 255 / 0.22);
+  font-size: var(--t-then);
+  font-weight: 700;
+}
+.field:focus-within { outline: 3px solid var(--ink); outline-offset: 2px; }
+.field-error { border-color: var(--risk-ink); }
+.field input { flex: 1; width: 0; min-width: 0; height: 100%; border: 0; background: none; outline: none; font-weight: 700; }
+.ask button[type="submit"], .secondary {
+  height: 52px;
+  padding: 0 24px;
+  border: 0;
+  background: var(--ink);
+  color: var(--pink-pages);
+  font-size: var(--t-body);
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 120ms var(--ease);
+}
+.ask button[type="submit"]:hover, .secondary:hover { background: #000; }
+.secondary { height: 44px; padding: 0 18px; }
+button[aria-disabled="true"] { cursor: progress; opacity: 0.7; }
+button:focus-visible, a:focus-visible, .stamp-stale button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.stamp-stale button:focus-visible { outline-color: var(--pink-pages); outline-offset: -4px; }
+.ask-error { margin-top: 8px; color: var(--risk-ink); font-size: var(--t-small); font-weight: 600; }
+
+/* ---- other names: one quiet row ---- */
+.names { margin-top: 28px; color: var(--press-brown); font-size: var(--t-small); font-weight: 600; }
+.names ul { display: flex; justify-content: space-between; }
+.names a, .names span[aria-current] { display: block; min-width: 44px; padding: 12px 0; text-align: center; text-decoration: none; }
+.names a:hover { color: var(--ink); text-decoration: underline; }
+.names a:focus-visible { outline-offset: 0; }
+.names p { margin-bottom: 4px; }
+.names span[aria-current] { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
+
+/* ---- how we got this number: a footnote ---- */
+.how { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--rule); max-width: 36em; color: var(--press-brown); font-size: var(--t-small); line-height: 1.55; }
+.how h2 { margin-bottom: 8px; color: var(--ink); font-size: var(--t-small); font-weight: 750; }
+.how p + p { margin-top: 10px; }
+.how b { color: var(--ink); font-weight: 700; }
+
+.credit { margin-top: 20px; font-size: var(--t-small); line-height: 1.5; font-weight: 600; }
+
+@media (min-width: 720px) {
+  :root {
+    --pad: 48px;
+    --t-small: 17px;
+    --t-body: 19px;
+    --t-then: 30px;
+    --t-now: 44px;
+    --t-word: 72px;
+  }
+  .page { padding-top: 40px; }
+  .answer { margin-top: 36px; }
+  .chip { line-height: 26px; padding: 2px 12px; }
+  .then .stamp { margin-top: 4px; }
+  .now-row { margin-top: 22px; }
+  .ask-row { flex-direction: row; }
+  .field { flex: 0 1 320px; }
+  .names { display: flex; align-items: center; gap: 24px; }
+  .names p { margin-bottom: 0; }
+  .names ul { flex: 1; justify-content: flex-start; gap: 28px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .answer, button { transition: none; }
+}

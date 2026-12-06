@@ -1,0 +1,365 @@
+{
+  "schema": "onchain-reference/v1",
+  "label": "Friday · 1:00 PM PT · on-chain price",
+  "close_date": "2026-12-04",
+  "bell_pt": "2026-12-04T13:00:00-08:00",
+  "rule": "Last traded 1-minute candle that closes at or before 13:00:00 PT on the Friday, from the deepest USDC pool, with empty minutes skipped. Its open must be 12:55:00 through 12:59:00 PT. The UI price is the raw close divided by the scaledUiAmount multiplier. The time shown is the candle's, never a fetch time. No in-window trade means 'Last close unavailable'. A second pool does not have to trade in the same minute.",
+  "adopted": "option (a): the onchain rule built by data/friday-backfill.",
+  "time_basis": "candle start_pt (the minute the trade happened in), never a fetch time",
+  "second_source_policy": "Not required. A name whose deepest-pool candle passes is accepted even when the second pool last traded in another minute (SPYx, CRCLx, TSLAx, AAPLx). Diffs are caveats.",
+  "deep_pick": "NVDAx",
+  "thin_pick": null,
+  "thin_pick_note": "Chosen on Sunday from capture.py depth_ranking and film.py rerank, not from this file.",
+  "credit": "Data by CoinGecko API · Jupiter · xStocks",
+  "onchain_credit": "On-chain data by GeckoTerminal",
+  "derived_from": [
+    "data/friday-backfill/reference.json",
+    "data/friday-backfill/verification.json",
+    "data/friday-backfill/raw/"
+  ],
+  "generated_by": "data/friday-backfill/build_onchain_v1.py",
+  "tickers": {
+    "NVDAx": {
+      "ticker": "NVDAx",
+      "mint": "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh",
+      "pool": {
+        "address": "49iMatQtoyabsYAQc8GafVq6aeBFVDxSRH44oiatyyw6",
+        "dex": "raydium-clmm",
+        "name": "NVDAx / USDC",
+        "reserve_in_usd_sat": 2368497.7985,
+        "source": "raw/NVDAx__gt-pools.json (deepest reserve_in_usd, fetched Sat Dec 5 about 3:00 PM PT)"
+      },
+      "candle": {
+        "start_pt": "2026-12-04T12:59:00-08:00",
+        "end_pt": "2026-12-04T13:00:00-08:00",
+        "start_utc": "2026-12-04T20:59:00Z",
+        "open": 138.8390827671676,
+        "high": 140.09556932186817,
+        "low": 138.67994020529358,
+        "close_usd_per_raw_token": 139.37338877944555,
+        "volume_usd": 11922.957901950142,
+        "forward_filled": false,
+        "source": "raw/NVDAx__gt-ohlcv-minute-nofill.json"
+      },
+      "scaled_ui_amount": {
+        "multiplier_used": 1.0028200945446666,
+        "effective_utc": "2026-12-02T01:30:00Z",
+        "source": "Solana RPC getAccountInfo, read at 1:36 PM PT Dec 4; every change date is before the bell. Only the multiplier comes from that run, never a price."
+      },
+      "price_usd_per_ui_share": 138.98144795625424,
+      "shares_for_100": {
+        "ui_amount": 0.7195204933501338,
+        "raw_token_amount": "71749708"
+      },
+      "second_source": {
+        "kind": "geckoterminal_pool",
+        "pool": "6R4r93V5fcMzc13CL2enEepDSYcr4Qx3ptZBDwudTXCo",
+        "close_usd": 140.05689919148193,
+        "unit": "raw",
+        "start_pt": "2026-12-04T12:59:00-08:00",
+        "end_pt": "2026-12-04T13:00:00-08:00",
+        "same_minute": true,
+        "inside_5_minute_window": true,
+        "volume_usd": 507.4215699351258,
+        "diff_vs_primary_pct": 0.49041672734099007,
+        "source": "raw/NVDAx__gt-ohlcv-minute-pool2.json",
+        "role": "Quality caveat only. The adopted rule does not need a second source, or one in the same minute."
+      },
+      "agreement_pct": 0.49041672734099007,
+      "coingecko_cross_check": {
+        "price_usd": 139.18981270296499,
+        "stamp_utc": "2026-12-04T21:00:00Z",
+        "granularity": "hourly",
+        "diff_vs_ui_pct": 0.14992270535008068,
+        "source": "raw/nvidia-xstock__cg-market-chart-range.json"
+      },
+      "pass": true,
+      "reason": null
+    },
+    "SPYx": {
+      "ticker": "SPYx",
+      "mint": "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W",
+      "pool": {
+        "address": "6truu3rZuiB9rKQg4VYC3Dt3QwV7DgwGqXrYUcrvnDDE",
+        "dex": "raydium-clmm",
+        "name": "SPYx / USDC",
+        "reserve_in_usd_sat": 1941611.623,
+        "source": "raw/SPYx__gt-pools.json (deepest reserve_in_usd, fetched Sat Dec 5 about 3:00 PM PT)"
+      },
+      "candle": {
+        "start_pt": "2026-12-04T12:58:00-08:00",
+        "end_pt": "2026-12-04T12:59:00-08:00",
+        "start_utc": "2026-12-04T20:58:00Z",
+        "open": 731.1133144824923,
+        "high": 734.8768684345755,
+        "low": 730.6734280463056,
+        "close_usd_per_raw_token": 734.8768684345755,
+        "volume_usd": 458.09890957060384,
+        "forward_filled": false,
+        "source": "raw/SPYx__gt-ohlcv-minute-nofill.json"
+      },
+      "scaled_ui_amount": {
+        "multiplier_used": 1.007474126658766,
+        "effective_utc": "2026-10-31T13:45:00Z",
+        "source": "Solana RPC getAccountInfo, read at 1:36 PM PT Dec 4; every change date is before the bell. Only the multiplier comes from that run, never a price."
+      },
+      "price_usd_per_ui_share": 729.4250531988899,
+      "shares_for_100": {
+        "ui_amount": 0.1370942765969588,
+        "raw_token_amount": "13607721"
+      },
+      "second_source": {
+        "kind": "geckoterminal_pool",
+        "pool": "4pCZCVEiYyT4efNdXUdL2tJF8VGMgiMXrZWq6FiNXhRw",
+        "close_usd": 730.334435880506,
+        "unit": "raw",
+        "start_pt": "2026-12-04T12:59:00-08:00",
+        "end_pt": "2026-12-04T13:00:00-08:00",
+        "same_minute": false,
+        "inside_5_minute_window": true,
+        "volume_usd": 6226.558595952498,
+        "diff_vs_primary_pct": -0.6181215859666037,
+        "source": "raw/SPYx__gt-ohlcv-minute-pool2.json",
+        "role": "Quality caveat only. The adopted rule does not need a second source, or one in the same minute."
+      },
+      "agreement_pct": 0.6181215859666037,
+      "coingecko_cross_check": {
+        "price_usd": 728.4270184006396,
+        "stamp_utc": "2026-12-04T21:00:00Z",
+        "granularity": "hourly",
+        "diff_vs_ui_pct": -0.13682485868472538,
+        "source": "raw/sp500-xstock__cg-market-chart-range.json"
+      },
+      "pass": true,
+      "reason": null
+    },
+    "CRCLx": {
+      "ticker": "CRCLx",
+      "mint": "XsueG8BtpquVJX9LVLLEGuViXUungE6WmK5YZ3p3bd1",
+      "pool": {
+        "address": "GYqHjuDzTiw7i52Xv1qohDE6eJr6eSZpsrBVikGZyaFV",
+        "dex": "raydium-clmm",
+        "name": "CRCLx / USDC",
+        "reserve_in_usd_sat": 2070880.6466,
+        "source": "raw/CRCLx__gt-pools.json (deepest reserve_in_usd, fetched Sat Dec 5 about 3:00 PM PT)"
+      },
+      "candle": {
+        "start_pt": "2026-12-04T12:59:00-08:00",
+        "end_pt": "2026-12-04T13:00:00-08:00",
+        "start_utc": "2026-12-04T20:59:00Z",
+        "open": 44.58606520341692,
+        "high": 44.87583726519385,
+        "low": 44.368518315103664,
+        "close_usd_per_raw_token": 44.6504707045553,
+        "volume_usd": 2377.161153372559,
+        "forward_filled": false,
+        "source": "raw/CRCLx__gt-ohlcv-minute-nofill.json"
+      },
+      "scaled_ui_amount": {
+        "multiplier_used": 1.0,
+        "effective_utc": null,
+        "source": "Solana RPC getAccountInfo, read at 1:36 PM PT Dec 4; every change date is before the bell. Only the multiplier comes from that run, never a price."
+      },
+      "price_usd_per_ui_share": 44.6504707045553,
+      "shares_for_100": {
+        "ui_amount": 2.2396180470679306,
+        "raw_token_amount": "223961804"
+      },
+      "second_source": {
+        "kind": "geckoterminal_pool",
+        "pool": "Hv44BZaqT5URrrAtGk6jvfbWKL2PytWA4ur2r1QnvtQa",
+        "close_usd": 44.4661251523516,
+        "unit": "raw",
+        "start_pt": "2026-12-04T12:57:00-08:00",
+        "end_pt": "2026-12-04T12:58:00-08:00",
+        "same_minute": false,
+        "inside_5_minute_window": true,
+        "volume_usd": 1.0513455019096618,
+        "diff_vs_primary_pct": -0.41286362561211404,
+        "source": "raw/CRCLx__gt-ohlcv-minute-pool2.json",
+        "role": "Quality caveat only. The adopted rule does not need a second source, or one in the same minute."
+      },
+      "agreement_pct": 0.41286362561211404,
+      "coingecko_cross_check": {
+        "price_usd": 44.579527585492706,
+        "stamp_utc": "2026-12-04T21:00:00Z",
+        "granularity": "hourly",
+        "diff_vs_ui_pct": -0.1588854897678793,
+        "source": "raw/circle-xstock__cg-market-chart-range.json"
+      },
+      "pass": true,
+      "reason": null
+    },
+    "TSLAx": {
+      "ticker": "TSLAx",
+      "mint": "XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB",
+      "pool": {
+        "address": "8aDaBQkTrS6HVMjyc6EZebgdiaXhLYGriDWKWWp1NpFF",
+        "dex": "raydium-clmm",
+        "name": "TSLAx / USDC",
+        "reserve_in_usd_sat": 2021366.6552,
+        "source": "raw/TSLAx__gt-pools.json (deepest reserve_in_usd, fetched Sat Dec 5 about 3:00 PM PT)"
+      },
+      "candle": {
+        "start_pt": "2026-12-04T12:59:00-08:00",
+        "end_pt": "2026-12-04T13:00:00-08:00",
+        "start_utc": "2026-12-04T20:59:00Z",
+        "open": 411.3990548372028,
+        "high": 411.3990548372028,
+        "low": 408.8627601450294,
+        "close_usd_per_raw_token": 408.8627601450294,
+        "volume_usd": 3083.286549910281,
+        "forward_filled": false,
+        "source": "raw/TSLAx__gt-ohlcv-minute-nofill.json"
+      },
+      "scaled_ui_amount": {
+        "multiplier_used": 1.0,
+        "effective_utc": null,
+        "source": "Solana RPC getAccountInfo, read at 1:36 PM PT Dec 4; every change date is before the bell. Only the multiplier comes from that run, never a price."
+      },
+      "price_usd_per_ui_share": 408.8627601450294,
+      "shares_for_100": {
+        "ui_amount": 0.24458084655234577,
+        "raw_token_amount": "24458084"
+      },
+      "second_source": {
+        "kind": "geckoterminal_pool",
+        "pool": "6FQQyf7UcyU86TZC1cmAcfC4a18SJyDggEKtQfTJWmfs",
+        "close_usd": 410.44563772806737,
+        "unit": "raw",
+        "start_pt": "2026-12-04T12:54:00-08:00",
+        "end_pt": "2026-12-04T12:55:00-08:00",
+        "same_minute": false,
+        "inside_5_minute_window": false,
+        "volume_usd": 518.7857732536264,
+        "diff_vs_primary_pct": 0.3871415392481507,
+        "source": "raw/TSLAx__gt-ohlcv-minute-pool3.json",
+        "role": "Quality caveat only. The adopted rule does not need a second source, or one in the same minute."
+      },
+      "agreement_pct": 0.3871415392481507,
+      "coingecko_cross_check": {
+        "price_usd": 410.82902437916283,
+        "stamp_utc": "2026-12-04T21:00:00Z",
+        "granularity": "hourly",
+        "diff_vs_ui_pct": 0.4809105709299377,
+        "source": "raw/tesla-xstock__cg-market-chart-range.json"
+      },
+      "pass": true,
+      "reason": null
+    },
+    "QQQx": {
+      "ticker": "QQQx",
+      "mint": "Xs8S1uUs1zvS2p7iwtsG3b6fkhpvmwz4GYU3gWAmWHZ",
+      "pool": {
+        "address": "GMjGLWzvK75LPetrgAmdeXnvxc4fUuQPwJxeQqTDU1aG",
+        "dex": "raydium-clmm",
+        "name": "QQQx / USDC",
+        "reserve_in_usd_sat": 2317850.591,
+        "source": "raw/QQQx__gt-pools.json (deepest reserve_in_usd, fetched Sat Dec 5 about 3:00 PM PT)"
+      },
+      "candle": {
+        "start_pt": "2026-12-04T12:58:00-08:00",
+        "end_pt": "2026-12-04T12:59:00-08:00",
+        "start_utc": "2026-12-04T20:58:00Z",
+        "open": 657.4170056988489,
+        "high": 658.6078171794355,
+        "low": 655.480000990732,
+        "close_usd_per_raw_token": 658.3560921102722,
+        "volume_usd": 179.33272647015104,
+        "forward_filled": false,
+        "source": "raw/QQQx__gt-ohlcv-minute-nofill.json"
+      },
+      "scaled_ui_amount": {
+        "multiplier_used": 1.0034560758968376,
+        "effective_utc": "2026-09-19T23:00:00Z",
+        "source": "Solana RPC getAccountInfo, read at 1:36 PM PT Dec 4; every change date is before the bell. Only the multiplier comes from that run, never a price."
+      },
+      "price_usd_per_ui_share": 656.088600113231,
+      "shares_for_100": {
+        "ui_amount": 0.15241843858091958,
+        "raw_token_amount": "15189348"
+      },
+      "second_source": {
+        "kind": "geckoterminal_pool",
+        "pool": "FSLSua26xaXSLUG31SnyifgS6wgkRh5SirbCZW9zXNoG",
+        "close_usd": 658.3232316711568,
+        "unit": "raw",
+        "start_pt": "2026-12-04T12:58:00-08:00",
+        "end_pt": "2026-12-04T12:59:00-08:00",
+        "same_minute": true,
+        "inside_5_minute_window": true,
+        "volume_usd": 8.974189878585724,
+        "diff_vs_primary_pct": -0.004991286555899898,
+        "source": "raw/QQQx__gt-ohlcv-minute-pool2.json",
+        "role": "Quality caveat only. The adopted rule does not need a second source, or one in the same minute."
+      },
+      "agreement_pct": 0.004991286555899898,
+      "coingecko_cross_check": {
+        "price_usd": 655.3638629286369,
+        "stamp_utc": "2026-12-04T21:00:00Z",
+        "granularity": "hourly",
+        "diff_vs_ui_pct": -0.11046331005736265,
+        "source": "raw/nasdaq-xstock__cg-market-chart-range.json"
+      },
+      "pass": true,
+      "reason": null
+    },
+    "AAPLx": {
+      "ticker": "AAPLx",
+      "mint": "XsbEhLAtcf6HdfpFZ5xEMdqW8nfAvcsP5bdudRLJzJp",
+      "pool": {
+        "address": "CKwJZwm7oj3nu4653N1EpDrqXbXAYXoPFiPeEnLouF8y",
+        "dex": "raydium-clmm",
+        "name": "AAPLx / USDC",
+        "reserve_in_usd_sat": 301202.7893,
+        "source": "raw/AAPLx__gt-pools.json (deepest reserve_in_usd, fetched Sat Dec 5 about 3:00 PM PT)"
+      },
+      "candle": {
+        "start_pt": "2026-12-04T12:56:00-08:00",
+        "end_pt": "2026-12-04T12:57:00-08:00",
+        "start_utc": "2026-12-04T20:56:00Z",
+        "open": 346.68380243213244,
+        "high": 346.8965819785745,
+        "low": 346.68380243213244,
+        "close_usd_per_raw_token": 346.8574810382938,
+        "volume_usd": 947.5208583768162,
+        "forward_filled": false,
+        "source": "raw/AAPLx__gt-ohlcv-minute-nofill.json"
+      },
+      "scaled_ui_amount": {
+        "multiplier_used": 1.0038023030588032,
+        "effective_utc": "2026-11-12T01:30:00Z",
+        "source": "Solana RPC getAccountInfo, read at 1:36 PM PT Dec 4; every change date is before the bell. Only the multiplier comes from that run, never a price."
+      },
+      "price_usd_per_ui_share": 345.5436194770065,
+      "shares_for_100": {
+        "ui_amount": 0.2893990638616156,
+        "raw_token_amount": "28830284"
+      },
+      "second_source": {
+        "kind": "geckoterminal_pool",
+        "pool": "ApniVWuZbZoruTAJdyJcLBA4AVw4DKGdV5fHxo6qrAZT",
+        "close_usd": 347.0693020229826,
+        "unit": "raw",
+        "start_pt": "2026-12-04T12:59:00-08:00",
+        "end_pt": "2026-12-04T13:00:00-08:00",
+        "same_minute": false,
+        "inside_5_minute_window": true,
+        "volume_usd": 232.7225839451584,
+        "diff_vs_primary_pct": 0.061068593375781396,
+        "source": "raw/AAPLx__gt-ohlcv-minute-pool2.json",
+        "role": "Quality caveat only. The adopted rule does not need a second source, or one in the same minute."
+      },
+      "agreement_pct": 0.061068593375781396,
+      "coingecko_cross_check": {
+        "price_usd": 347.23078203309035,
+        "stamp_utc": "2026-12-04T21:00:00Z",
+        "granularity": "hourly",
+        "diff_vs_ui_pct": 0.488263264313038,
+        "source": "raw/apple-xstock__cg-market-chart-range.json"
+      },
+      "pass": true,
+      "reason": null
+    }
+  }
+}

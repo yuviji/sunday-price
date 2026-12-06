@@ -1,0 +1,57 @@
+// Page sentences that depend on the answer's state, kept out of the view so tests can check them.
+import { ptTime } from "./format.ts";
+
+/** Why there is no Friday price: no trade in the window, or a reference we couldn't verify. */
+export function noFridayLine(ticker: string, noTrade: boolean): string {
+  return noTrade ? `We found no ${ticker} trade on Solana between 12:55 and 1:00 PM PT Friday.` : "We couldn't verify Friday's price.";
+}
+
+/** Can't sell's next step. A token Jupiter won't trade at all has none. */
+export function nextStep(code: string | null): string | null {
+  if (code === "ZERO_OUT") return "Try a larger amount.";
+  if (code === "TOKEN_NOT_TRADABLE" || code === "NOT_TRADABLE") return null;
+  return "Try a smaller amount.";
+}
+
+/** What looking up the route's pools on GeckoTerminal gave, when none of them came back with a reserve. */
+export type RouteLook = { pools: number; failed: boolean };
+
+const thePools = (n: number) => (n === 1 ? "the pool on this route holds" : "the pools on this route hold");
+
+/**
+ * Why the route's pools give no number. "Doesn't say" only when GeckoTerminal answered (pool not listed, or
+ * listed with no reserve); a failed call (429, timeout) says the call failed. Empty when there was no route.
+ */
+export function routeNote(look: RouteLook): string {
+  if (look.pools === 0) return "";
+  return look.failed
+    ? `GeckoTerminal didn't answer when we asked how much ${thePools(look.pools)}.`
+    : `GeckoTerminal doesn't say how much ${thePools(look.pools)}.`;
+}
+
+/**
+ * The sentence naming the deepest pool, split around the pool's link: [before, after]. When the route call
+ * failed, the deepest pool's number can only be GeckoTerminal's earlier answer, remembered for up to a
+ * minute, so the sentence gives that answer's time instead of presenting it as a reply to this call.
+ */
+export function deepestPoolLine(look: RouteLook, checkedAt: string, size: string | null): [string, string] {
+  const note = routeNote(look);
+  const when = Number.isFinite(Date.parse(checkedAt)) ? `, from ${ptTime(checkedAt)},` : "";
+  const who = !note ? "GeckoTerminal" : look.failed ? `${note} Its last answer${when}` : `${note} It`;
+  return size === null ? [`${who} doesn't say how much the deepest`, "holds."] : [`${who} says the deepest`, `holds ${size}.`];
+}
+
+/**
+ * The liquidity sentence when Friday's pool gave no number either: none on record, not listed, or the call
+ * failed. `asked` is how many different pools went into the call.
+ */
+export function missingPoolLine(look: RouteLook, deepest: "none" | "unlisted" | "failed", asked: number): string {
+  if (deepest === "failed" && (look.pools === 0 || look.failed)) {
+    return `GeckoTerminal didn't answer when we asked how much ${asked === 1 ? "the pool holds" : "the pools hold"}.`;
+  }
+  const note = routeNote(look);
+  const then = note ? " It" : "GeckoTerminal";
+  if (deepest === "failed") return `${note}${then} didn't answer when we asked about the deepest pool.`;
+  if (deepest === "unlisted") return `${note}${then} doesn't list the deepest pool we have on record.`;
+  return `${note}${note ? " " : ""}We have no pool on record for this stock.`;
+}
