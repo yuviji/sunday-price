@@ -29,7 +29,7 @@ export function ptTime(iso: string | number): string {
 }
 
 /** "Sunday 1:04 PM PT" */
-function dayTime(iso: string | number): string {
+export function dayTime(iso: string | number): string {
   return `${inPt(iso, { weekday: "long" })} ${ptTime(iso)}`;
 }
 

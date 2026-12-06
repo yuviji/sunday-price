@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { CTA, PAGE_TITLE } from "../src/lib/constants.ts";
+import { sellLabel } from "../src/lib/copy.ts";
 
 const SRC = fileURLToPath(new URL("../src", import.meta.url));
 const files = (dir: string): string[] =>
@@ -29,4 +30,12 @@ test("no product name, banned word or forecast in anything the page can show", (
     const hit = shownText(readFileSync(file, "utf8")).split("\n").find((line) => banned.test(line));
     assert.equal(hit, undefined, `${file}: ${hit}`);
   }
+});
+
+test("the figure's label: 'it' only when there is a Friday bag; otherwise the amount, as on the card", () => {
+  assert.equal(sellLabel(true, 100), "Sell it now:");
+  assert.equal(sellLabel(true, 1_000_000), "Sell it now:");
+  assert.equal(sellLabel(false, 100), "Sell $100 now:");
+  assert.equal(sellLabel(false, 1_000_000), "Sell $1,000,000 now:");
+  assert.equal(sellLabel(false, 12.5), "Sell $12.50 now:");
 });
