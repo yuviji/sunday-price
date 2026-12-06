@@ -1,0 +1,116 @@
+# Weekend history archive
+
+Raw on-chain and CoinGecko prices for the six xStocks (NVDAx, SPYx, CRCLx, TSLAx, QQQx, AAPLx) over every weekend from Fri Jun 12 to Fri Dec 4 2026, from Friday 12:00 PM PT to Monday 7:00 AM PT. The weekend replay in `research/scope-v2.md` (scope B) reads from this archive.
+
+Data by CoinGecko API · Jupiter · xStocks
+On-chain data by GeckoTerminal
+
+## Why it exists
+
+GeckoTerminal's keyless OHLCV only serves the last 180 days and returns 401 for anything older (`research/scope-v2-feasibility.md` §2). The cutoff moves forward one day per day. On Sun Dec 6 2026 at 2:26 PM PT a request with `before_timestamp` at Sat Jun 6 12:00 PM PT returned 401, and one at Sun Jun 7 12:00 PM PT returned 200, so the Jun 5 weekend's Friday is already gone. The Jun 12 Friday drops out in about five days. The Analyst key (#19) may not arrive. This archive saves every raw response now, keyless, so the replay depends on neither the window nor a key.
+
+## What is here
+
+| File | What |
+| --- | --- |
+| `fetch.py` | Network step. Stdlib Python, no key. Resumable: a page already archived with HTTP 200 is read from disk. |
+| `raw/<TICKER>/geckoterminal/<role>-<pool>/<friday>/before-<unix>.json.gz` | GeckoTerminal 1-minute OHLCV pages, exactly as received and then gzipped. `role` is `deep` (the deepest USDC pool) or `second` (the cross-check pool), both taken from `data/friday-backfill/onchain-reference.v1.json`. |
+| `raw/<TICKER>/coingecko/<id>_<from>_<to>.json.gz` | CoinGecko `coins/{id}/market_chart/range` responses in 85-day chunks, short enough to come back hourly. |
+| `manifest.json` | For every raw file: URL, `fetched_at_utc`, HTTP status, every attempt, sha256 and byte count of the raw (ungzipped) body, candle or point count, and first and last candle time. Also the pagination outcome per ticker, pool and weekend, the run start and end times, and the `credit` / `onchain_credit` pair from the v1 file. |
+| `derive.py` | Offline step. Reads only this folder (plus the v1 file for pools, multipliers and credits) and writes `weekends.v1.json`. Stops if any sha256 differs. |
+| `weekends.v1.json` | Friday, Sunday and Monday points per ticker per weekend, each with its second-pool and CoinGecko cross-check and flags. |
+| `test_derive.py` | Tests (below). |
+
+## Commands
+
+```sh
+cd data/weekend-history
+python3 -I fetch.py                 # about 21 minutes for everything, about 570 calls
+python3 -I derive.py                # no network
+python3 -I test_derive.py
+```
+
+`fetch.py --tickers NVDAx,AAPLx --fridays 2026-11-20 --no-coingecko` limits a run. GeckoTerminal calls are spaced at least 2.2 s apart and CoinGecko calls 6.5 s apart. A 429, a 5xx or a network error waits 30, 60, 120, then 240 s and retries. A 400, 401, 403 or 404 is saved and logged as `refused`, and that pool-weekend stops without failing the run. Pages go backwards from the window end with `before_timestamp` (inclusive) and `limit=1000`, and stop once a page reaches Friday 12:00 PM PT or GeckoTerminal has nothing older.
+
+## The run
+
+- Test run: Sun Dec 6 2026, 2:03:09 to 2:03:23 PM PT (NVDAx Nov 20 weekend only, 7 calls). The full run reused these pages.
+- Full run: Sun Dec 6 2026, **2:03:33 to 2:24:34 PM PT** (22:03:33Z to 22:24:34Z).
+- Totals: 549 GeckoTerminal pages and 18 CoinGecko chunks, all HTTP 200 on the first try. No 429s, no refusals.
+- The Dec 4 weekend is partial: it was fetched up to the run time (Sunday 2:08 PM PT for NVDAx to 2:24 PM PT for AAPLx), so it has Friday and Sunday but no Monday yet.
+
+## Points (`weekends.v1.json`)
+
+Unit: **USD per raw token**, as GeckoTerminal reports it (`currency=usd&token=base`; every page's base token is checked against the mint and its quote against USDC). It is not a per-share price. Per share = raw price / the mint's scaledUiAmount multiplier, and we only know that multiplier as of Fri Dec 4 2026. The ratio of two prices inside one weekend is the same per raw token and per share unless the multiplier changed inside that weekend.
+
+- **Friday:** the last traded 1-minute candle on the deep pool that opens 12:55 to 12:59 PM PT (so it closes at or before 1:00 PM PT). If there is none, the point is `null` with a reason (`Last close unavailable`). It is never filled in.
+- **Sunday:** the last traded deep-pool candle opening at or before 12:59 PM PT Sunday, searched back to Friday 12:00 PM PT. `traded_pt` gives the minute (some Sundays last trade before noon).
+- **Monday 6:30:** the close of the deep-pool candle opening at 6:30 AM PT, or `null` (`No trade at 6:30 AM PT`). This is the token's price, not the stock's open. Also recorded: the last trade before 6:30.
+- `ratio_vs_friday` appears only when the Friday point exists.
+- **Second pool:** the cross-check pool's last trade at or before the same minute, with `minutes_before_point` and `diff_pct`. It is flagged when the difference is over 1%.
+- **CoinGecko hour:** the hourly point nearest the candle's close, plus the hourly points just before and after it. It is flagged when the price sits more than 1% outside that bracket. A price between two hourly prints does not disagree with them, which matters in fast hours such as Mon Nov 23, 6 to 7 AM PT. CoinGecko may quote per share while GeckoTerminal quotes per raw token, so up to the multiplier (at most 0.75%, SPYx) of any difference may be units, not the market.
+- Labels: `Friday · 1:00 PM PT · on-chain price`, `Sunday · 1:00 PM PT · on-chain price`, `Monday · 6:30 AM PT · on-chain price`, the replay label `Replay · on-chain prices, not a sale`, and the source line `Prices: GeckoTerminal by CoinGecko, one-minute candles.`
+
+## Coverage
+
+156 ticker-weekends: **136 have a Friday price**, **20 have no Friday trade** in the window, and **0 were refused**. "no 6:30" means no deep-pool trade in the 6:30 AM PT minute. "Mon pending" means Monday Dec 7 had not happened at fetch time.
+
+| Weekend (Fri) | NVDAx | SPYx | CRCLx | TSLAx | QQQx | AAPLx |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2026-06-12 | ok | ok, no 6:30 | ok | ok | ok | no Fri trade |
+| 2026-06-19 | ok | ok | ok | ok | ok | no Fri trade |
+| 2026-06-26 | ok | ok | ok | ok | ok | ok |
+| 2026-07-03 | no Fri trade | ok | no Fri trade | no Fri trade | ok | no Fri trade |
+| 2026-07-10 | ok | no Fri trade, no 6:30 | ok | ok | no Fri trade | no Fri trade |
+| 2026-07-17 | ok | ok, no 6:30 | ok | ok | ok | ok |
+| 2026-07-24 | ok | ok, no 6:30 | ok | ok | ok | no Fri trade, no 6:30 |
+| 2026-07-31 | ok | ok | ok | ok | ok | ok |
+| 2026-08-07 | ok | ok, no 6:30 | ok | ok | ok, no 6:30 | ok, no 6:30 |
+| 2026-08-14 | ok | ok | ok | ok | ok | ok, no 6:30 |
+| 2026-08-21 | ok | ok, no 6:30 | ok | ok | ok | ok |
+| 2026-08-28 | ok | ok, no 6:30 | ok | ok | no Fri trade | no Fri trade |
+| 2026-09-04 | ok | no Fri trade | ok | ok | ok | ok |
+| 2026-09-11 | ok | ok | ok | ok | ok, no 6:30 | ok |
+| 2026-09-18 | ok | ok | ok | ok | ok | ok |
+| 2026-09-25 | ok | ok | ok | ok | no Fri trade, no 6:30 | ok |
+| 2026-10-02 | ok | ok | ok | ok | ok | no Fri trade |
+| 2026-10-09 | ok | ok, no 6:30 | ok | ok | no Fri trade | ok |
+| 2026-10-16 | ok | ok, no 6:30 | ok | ok | ok | ok |
+| 2026-10-23 | ok | ok | ok | ok | no Fri trade | ok |
+| 2026-10-30 | ok | ok, no 6:30 | ok | ok | ok | no Fri trade, no 6:30 |
+| 2026-11-06 | ok | ok, no 6:30 | ok | ok | ok | ok |
+| 2026-11-13 | ok | ok | ok | ok | ok | ok |
+| 2026-11-20 | ok | ok | ok | ok | ok | ok |
+| 2026-11-27 | ok | ok | no Fri trade | ok | no Fri trade | ok |
+| 2026-12-04 | ok, Mon pending | ok, Mon pending | ok, Mon pending | ok, Mon pending | ok, Mon pending | ok, Mon pending |
+
+By ticker, Friday prices: NVDAx 25 of 26, SPYx 24, CRCLx 24, TSLAx 25, QQQx 20, AAPLx 18. Mondays with no 6:30 trade: SPYx 11, QQQx 3, AAPLx 4, others 0.
+
+### Cross-check results
+
+- **Second pool:** none over 1%. Largest differences: NVDAx 0.59%, SPYx 0.73%, CRCLx 0.83%, TSLAx 0.76%, QQQx 0.97%, AAPLx 0.95%. The AAPLx cross-check pool `ApniV…AZT` was created Sep 11 2026 (06:20Z) and the SPYx one `4pCZ…hRw` on Jun 15 2026 (12:47Z), so earlier AAPLx points have no second-pool check (43 points), and neither do the SPYx Jun 12 Friday and Sunday points. For SPYx Jun 12 the manifest records the outcome `no_progress`: the only candle returned was the inclusive boundary one, meaning nothing older exists. `fetch.py` now records that case as `ok_data_ends`.
+- **CoinGecko hour:** 12 points sit more than 1% outside the hourly bracket. Nine are Monday pre-market minutes, when the price moves fastest between hourly prints. In CRCLx Nov 23 and NVDAx Nov 9 both pools agree with each other within 0.7% while CoinGecko differs. The 12: NVDAx Nov 6 weekend Mon 6:30 +1.72% and Mon 6:29 +1.53%; SPYx Nov 27 Sunday −1.08%; CRCLx Jul 3 Mon 6:29 +1.17%, Sep 18 Mon 6:30 −2.02%, Oct 9 Mon 6:30 +1.89%, Nov 20 Mon 6:30 −2.38% and Mon 6:29 −4.52%; QQQx Nov 20 Mon 6:29 −1.22%; AAPLx Sep 11 Sunday −1.20%, Sep 25 Friday −1.03%, Oct 2 Mon 6:30 +1.02%. The full list is in `weekends.v1.json` `summary.flags`.
+- **Multiplier steps inside a weekend (known):** SPYx Oct 30 weekend (step at Sat Oct 31, 6:45 AM PT) and QQQx Sep 18 weekend (step at Sat Sep 19, 4:00 PM PT). Ratios across those weekends include the step, whose size we do not know.
+- **Page edges:** because `before_timestamp` is inclusive, each page boundary candle comes back twice. GeckoTerminal gives the edge copy a different open/high/low (215 cases), but its close and volume always match (`derive.py` stops if they don't). `derive.py` keeps the inner copy, and only closes are used.
+
+## Tests
+
+`python3 -I test_derive.py` (13 tests) checks:
+
+- NVDAx and AAPLx Friday, Sunday, Monday 6:30 and last-before-6:30 points equal `research/scope-v2-feasibility/weekends-*.json` for all 25 weekends: the same minute and exact float equality. No mismatches.
+- The Friday Dec 4 point for all six equals the adopted reference in `onchain-reference.v1.json` (minute, close and volume).
+- The Huang weekend (NVDAx, Fri Nov 20): Friday $125.60 (12:59), Sunday $133.58 (12:59), Monday 6:30 $163.26, +22.22% Sunday to Monday, $1,000 → $1,063.55 and $1,299.91. CoinGecko shows $125.99 and $133.28, and its Monday bracket is $154.31 to $167.16 with the 6:30 price inside it. All as stated in `research/scope-v2.md` and the feasibility doc.
+- Nothing is invented: an empty window gives no point; every null Friday has no traded candle from 12:55 to 12:59 in the raw pages; every point equals a raw candle with volume > 0; NVDAx Jul 3 is null.
+- Every manifest sha256, byte count and candle count matches its file; every raw file is in the manifest; the credit strings equal the v1 file's; `weekends.v1.json` was derived from this exact manifest.
+
+## Size
+
+Committed: 19.6 MB in all (raw 18.2 MB across 567 gzipped files, which unpack to 57.8 MB; `manifest.json` 0.65 MB; `weekends.v1.json` 0.79 MB). Per ticker: NVDAx 4.8 MB, SPYx 4.0, CRCLx 2.8, TSLAx 2.5, QQQx 2.1, AAPLx 1.9.
+
+## Known gaps
+
+- **Prices, not sales.** Every deep pool is a Raydium CLMM, and there is no keyless history of pool depth (feasibility §3). This archive cannot say what selling would have returned on a past weekend. The replay must say `Replay · on-chain prices, not a sale`.
+- **Multiplier history.** The mint stores only the current and next scaledUiAmount multiplier. We know today's multiplier and the time of its last change (from the v1 file), nothing earlier. Any weekend not containing that known change is marked `unknown`, not "no change". A per-share price for a past weekend needs transaction history.
+- **Before Jun 12.** The Jun 5 weekend's Friday was already refused (401) when this ran. Anything earlier needs the Analyst plan and, before May 1 2026, a different pool (the NVDAx deep pool did not exist yet).
+- **Dec 4 weekend** stops at the fetch time. Re-running `fetch.py` after Mon Dec 7, 7:00 AM PT fetches it again with a new window end. The earlier partial pages stay in the archive.
+- Holidays and half days (Jun 19, Jul 3, Sep 7, Nov 27) are not marked here. Label them from the market calendar, not from this data.
