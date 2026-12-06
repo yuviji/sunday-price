@@ -1,4 +1,5 @@
 // Page sentences that depend on the answer's state, kept out of the view so tests can check them.
+import { ptTime } from "./format.ts";
 
 /** Why there is no Friday price: no trade in the window, or a reference we couldn't verify. */
 export function noFridayLine(ticker: string, noTrade: boolean): string {
@@ -26,6 +27,18 @@ export function routeNote(look: RouteLook): string {
   return look.failed
     ? `GeckoTerminal didn't answer when we asked how much ${thePools(look.pools)}.`
     : `GeckoTerminal doesn't say how much ${thePools(look.pools)}.`;
+}
+
+/**
+ * The sentence naming the deepest pool, split around the pool's link: [before, after]. When the route call
+ * failed, the deepest pool's number can only be GeckoTerminal's earlier answer, remembered for up to a
+ * minute, so the sentence gives that answer's time instead of presenting it as a reply to this call.
+ */
+export function deepestPoolLine(look: RouteLook, checkedAt: string, size: string | null): [string, string] {
+  const note = routeNote(look);
+  const when = Number.isFinite(Date.parse(checkedAt)) ? `, from ${ptTime(checkedAt)},` : "";
+  const who = !note ? "GeckoTerminal" : look.failed ? `${note} Its last answer${when}` : `${note} It`;
+  return size === null ? [`${who} doesn't say how much the deepest`, "holds."] : [`${who} says the deepest`, `holds ${size}.`];
 }
 
 /**

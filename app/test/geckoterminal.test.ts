@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 import { MAX_ROUTE_POOLS, pickPool } from "../src/lib/answer.ts";
-import { missingPoolLine, routeNote } from "../src/lib/copy.ts";
+import { deepestPoolLine, missingPoolLine, routeNote } from "../src/lib/copy.ts";
 import { lookupPools, type PoolLookup, poolsFromReply, POOL_TTL_MS, REFUSAL_TTL_MS, resetPoolCache } from "../src/lib/geckoterminal.ts";
 import type { HttpResult } from "../src/lib/http.ts";
 
@@ -35,7 +35,7 @@ function counting(reply: HttpResult) {
 
 test("a multi-pool reply: a reserve, a null reserve, and a pool it leaves out", () => {
   const m = poolsFromReply([CLMM, MANIFEST, NOT_LISTED], MULTI_OK);
-  assert.deepEqual(m.get(CLMM), { status: "ok", pool: { address: CLMM, name: "AAPLx / USDC", dex: "raydium-clmm", reserveUsd: 303663.119 } });
+  assert.deepEqual(m.get(CLMM), { status: "ok", pool: { address: CLMM, name: "AAPLx / USDC", dex: "raydium-clmm", reserveUsd: 303663.119, checkedAt: "2026-12-06T08:00:00.000Z" } });
   assert.equal(m.get(MANIFEST)?.status, "ok");
   assert.equal((m.get(MANIFEST) as Extract<PoolLookup, { status: "ok" }>).pool.reserveUsd, null);
   assert.deepEqual(m.get(NOT_LISTED), { status: "unlisted" });
@@ -95,7 +95,7 @@ test("at most two route pools per answer", () => {
   assert.equal(MAX_ROUTE_POOLS, 2);
 });
 
-const ok = (address: string, reserveUsd: number | null): PoolLookup => ({ status: "ok", pool: { address, name: "AAPLx / USDC", dex: "raydium-clmm", reserveUsd } });
+const ok = (address: string, reserveUsd: number | null): PoolLookup => ({ status: "ok", pool: { address, name: "AAPLx / USDC", dex: "raydium-clmm", reserveUsd, checkedAt: "2026-12-06T07:22:40.000Z" } });
 const failed: PoolLookup = { status: "failed", detail: "HTTP 429" };
 const DEEP = "DeepPoo1111111111111111111111111111111111111";
 const labels = new Map([[CLMM, "Raydium CLMM"], [MANIFEST, "Manifest"]]);
@@ -136,4 +136,27 @@ test("the rarer missing cases each say what happened", () => {
   assert.equal(missingPoolLine({ pools: 0, failed: false }, "unlisted", 1), "GeckoTerminal doesn't list the deepest pool we have on record.");
   assert.equal(missingPoolLine({ pools: 0, failed: false }, "none", 0), "We have no pool on record for this stock.");
   assert.equal(missingPoolLine({ pools: 2, failed: true }, "none", 2), "GeckoTerminal didn't answer when we asked how much the pools on this route hold. We have no pool on record for this stock.");
+});
+
+test("the deepest-pool sentence: a failed route call gives the remembered answer's time, never a fresh claim", () => {
+  const at = "2026-12-06T07:22:40.000Z"; // 11:22 PM PT Saturday
+  assert.deepEqual(deepestPoolLine({ pools: 0, failed: false }, at, "$2.03M"), ["GeckoTerminal says the deepest", "holds $2.03M."]);
+  assert.deepEqual(deepestPoolLine({ pools: 1, failed: false }, at, "$2.03M"), ["GeckoTerminal doesn't say how much the pool on this route holds. It says the deepest", "holds $2.03M."]);
+  assert.deepEqual(deepestPoolLine({ pools: 1, failed: true }, at, "$2.03M"), [
+    "GeckoTerminal didn't answer when we asked how much the pool on this route holds. Its last answer, from 11:22 PM PT, says the deepest",
+    "holds $2.03M.",
+  ]);
+  assert.deepEqual(deepestPoolLine({ pools: 2, failed: true }, at, null), [
+    "GeckoTerminal didn't answer when we asked how much the pools on this route hold. Its last answer, from 11:22 PM PT, doesn't say how much the deepest",
+    "holds.",
+  ]);
+  assert.equal(deepestPoolLine({ pools: 1, failed: true }, "", "$2.03M")[0], "GeckoTerminal didn't answer when we asked how much the pool on this route holds. Its last answer says the deepest");
+});
+
+test("a remembered pool keeps the time of the call that fetched it", async () => {
+  const first = { ...MULTI_OK, at: "2026-12-06T07:22:40.000Z" };
+  await lookupPools([CLMM], async () => first, 0);
+  const again = await lookupPools([CLMM], async () => ({ ...MULTI_OK, at: "2026-12-06T07:23:20.000Z" }), POOL_TTL_MS - 1);
+  const hit = again.get(CLMM);
+  assert.equal(hit?.status === "ok" && hit.pool.checkedAt, "2026-12-06T07:22:40.000Z");
 });

@@ -5,7 +5,8 @@
 import { GT } from "./constants.ts";
 import { dig, getJson, type HttpResult, num } from "./http.ts";
 
-export type PoolInfo = { address: string; name: string; dex: string; reserveUsd: number | null };
+/** checkedAt: when GeckoTerminal's reply arrived. A pool remembered from an earlier call keeps that call's time. */
+export type PoolInfo = { address: string; name: string; dex: string; reserveUsd: number | null; checkedAt: string };
 
 export type PoolLookup =
   | { status: "ok"; pool: PoolInfo }
@@ -37,6 +38,7 @@ export function poolsFromReply(addresses: string[], reply: HttpResult): Map<stri
         name: String(dig(row, "attributes", "name") ?? ""),
         dex: String(dig(row, "relationships", "dex", "data", "id") ?? ""),
         reserveUsd: num(dig(row, "attributes", "reserve_in_usd")),
+        checkedAt: reply.at,
       },
     });
   }
