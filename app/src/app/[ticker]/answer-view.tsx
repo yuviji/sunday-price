@@ -48,7 +48,7 @@ function keepTogether(text: string): ReactNode {
 
 function Moved({ gap, amount }: { gap: Gap; amount: number }) {
   return (
-    <p className={`moved${gap.kind === "split" ? " moved-split" : ""}`}>
+    <p className={`moved${gap.kind === "drift" ? "" : " moved-split"}`}>
       {gapLines(gap, amount).map((line) => <span key={line}>{keepTogether(line)}</span>)}
     </p>
   );

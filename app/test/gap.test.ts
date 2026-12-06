@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { andList, checkedLine, routeVenues } from "../src/lib/format.ts";
-import { gapLines, impactPercent, REAL_IMPACT_PCT, SIGNED_USD, signedUsd, splitGap } from "../src/lib/gap.ts";
+import { gapLines, impactPercent, LARGE_IMPACT_PCT, MOVE_FLOOR_PCT, REAL_IMPACT_PCT, SIGNED_USD, signedUsd, splitGap } from "../src/lib/gap.ts";
 import type { HttpResult } from "../src/lib/http.ts";
 import { classifyReply } from "../src/lib/jupiter.ts";
 import { queryString } from "../src/lib/request.ts";
@@ -28,37 +28,91 @@ const AAPLX_1M: HttpResult = {
   at: "2026-12-06T05:32:05.323Z",
 };
 
-test("film.py's threshold: 0.1% of Jupiter priceImpactPct × 100", () => {
+test("film.py's 0.1% threshold, the 1% large impact and the 0.7% price-move floor", () => {
   assert.equal(REAL_IMPACT_PCT, 0.1);
+  assert.equal(LARGE_IMPACT_PCT, 1);
+  assert.equal(MOVE_FLOOR_PCT, 0.7);
 });
 
-test("a 73.9% impact splits into a small price move and the sale's own impact, still in dollars", () => {
+const AAPLX_1M_IMPACT = "Selling this much at once pushes the price down as it fills: on average 73.9% below today's price, by Jupiter's estimate.";
+
+test("a 73.9% impact shows the whole gap and the percentage, with no price-move dollars", () => {
   const q = classifyReply(AAPLX_1M, "https://lite-api.jup.ag", "AAPLx");
   assert.equal(q?.kind, "ok");
   if (q?.kind !== "ok") return;
   assert.equal(q.outUsdc, 261201.836879);
   const gap = splitGap(q.outUsdc, 1_000_000, q.priceImpactPct);
-  assert.equal(gap.kind, "split");
-  if (gap.kind !== "split") return;
-  close(gap.drift, 298.22918485547416, 1e-4);
-  close(gap.impact, -739096.3923058554, 1e-4);
-  close(gap.drift + gap.impact, q.outUsdc - 1_000_000, 1e-6);
+  assert.equal(gap.kind, "impact");
   const lines = gapLines(gap, 1_000_000);
-  assert.deepEqual(lines, [
-    "Price moved since Friday: +$298.23",
-    "Selling this much at once pushes the price down as it fills: −$739,096.39, 73.9% of its value today, by Jupiter's estimate.",
-  ]);
-  for (const line of lines) assert.doesNotMatch(line, words);
+  assert.deepEqual(lines, ["$738,798.16 less than Friday's $1,000,000.", AAPLX_1M_IMPACT]);
+  for (const line of lines) {
+    assert.doesNotMatch(line, words);
+    assert.doesNotMatch(line, /Price moved|Price hasn't moved/);
+    assert.equal(line.match(SIGNED_USD), null);
+  }
   assert.equal(routeVenues(q.route), "Raydium CLMM and Manifest");
 });
 
+test("the other live AAPLx $1,000,000 replies read the same, whatever Jupiter's price did", () => {
+  // Sat Dec 5 2026 10:51 PM PT: out $261,202.83 at 73.87936%. The split would have said −$13.85; earlier
+  // replies gave +$298.23, and the lead saw −$57.70, +$467 and +$974 while CoinGecko said the price was up.
+  assert.deepEqual(gapLines(splitGap(261202.83, 1_000_000, 73.87936), 1_000_000), ["$738,797.17 less than Friday's $1,000,000.", AAPLX_1M_IMPACT]);
+  assert.deepEqual(gapLines(splitGap(261201.84, 1_000_000, 73.90021), 1_000_000), ["$738,798.16 less than Friday's $1,000,000.", AAPLX_1M_IMPACT]);
+});
+
+test("a 7.8% impact (CRCLx $1,000,000, live 10:51 PM PT) drops a −$24,307.80 move too", () => {
+  const gap = splitGap(899328.48, 1_000_000, 7.82662);
+  assert.deepEqual(gap, { kind: "impact", total: 899328.48 - 1_000_000, impactPct: 7.82662 });
+  assert.deepEqual(gapLines(gap, 1_000_000), [
+    "$100,671.52 less than Friday's $1,000,000.",
+    "Selling this much at once pushes the price down as it fills: on average 7.8% below today's price, by Jupiter's estimate.",
+  ]);
+});
+
+test("exactly 1% is large; just under keeps the split when the move clears the floor", () => {
+  assert.equal(splitGap(970, 1000, 1).kind, "impact");
+  assert.equal(splitGap(970, 1000, 0.999).kind, "split");
+  assert.equal(splitGap(970, 1000, 0.1).kind, "split");
+});
+
+test("between 0.1% and 1%, a move under 0.7% of Friday's amount prints no dollars", () => {
+  // CRCLx $30,000 live 10:51 PM PT: out $29,079.54 at 0.6533%, move −2.43%: the split stands.
+  assert.deepEqual(gapLines(splitGap(29079.54, 30_000, 0.6533), 30_000), [
+    "Price moved since Friday: −$729.23",
+    "Selling this much at once pushes the price down as it fills: −$191.23, 0.65% of its value today, by Jupiter's estimate.",
+  ]);
+  // AAPLx $30,000 live 10:51 PM PT: out $29,844.99 at 0.51532%, move −$0.42 (−0.0014%): within the band.
+  const flat = splitGap(29844.99, 30_000, 0.51532);
+  assert.equal(flat.kind, "impact");
+  assert.deepEqual(gapLines(flat, 30_000), [
+    "$155.01 less than Friday's $30,000.",
+    "Selling this much at once pushes the price down as it fills: on average 0.52% below today's price, by Jupiter's estimate.",
+  ]);
+  // A move of +0.69% or −0.69% stays inside it; −0.71% clears it.
+  assert.equal(splitGap(1006.9 * (1 - 0.003), 1000, 0.3).kind, "impact");
+  assert.equal(splitGap(993.1 * (1 - 0.003), 1000, 0.3).kind, "impact");
+  assert.equal(splitGap(992.9 * (1 - 0.003), 1000, 0.3).kind, "split");
+});
+
+test("a large impact on a price that rose more still says more, and a zero gap says same", () => {
+  assert.deepEqual(gapLines(splitGap(1005, 1000, 1.5), 1000), [
+    "$5.00 more than Friday's $1,000.",
+    "Selling this much at once pushes the price down as it fills: on average 1.5% below today's price, by Jupiter's estimate.",
+  ]);
+  assert.deepEqual(gapLines(splitGap(1000, 1000, 2), 1000)[0], "Same as Friday's $1,000.");
+});
+
 test("a 0.35% impact is real: two lines, percent to 2 decimals", () => {
-  const gap = splitGap(990, 1000, 0.35);
+  const gap = splitGap(985, 1000, 0.35);
   assert.equal(gap.kind, "split");
   assert.deepEqual(gapLines(gap, 1000), [
-    "Price moved since Friday: −$6.52",
-    "Selling this much at once pushes the price down as it fills: −$3.48, 0.35% of its value today, by Jupiter's estimate.",
+    "Price moved since Friday: −$11.54",
+    "Selling this much at once pushes the price down as it fills: −$3.46, 0.35% of its value today, by Jupiter's estimate.",
   ]);
+  if (gap.kind !== "split") return;
+  close(gap.drift + gap.impact, 985 - 1000, 1e-9);
+  // The same impact on 990 is a −0.65% move, inside the floor: no dollars for it.
+  assert.equal(splitGap(990, 1000, 0.35).kind, "impact");
 });
 
 test("a price that rose since Friday shows a plus, with the impact still a minus", () => {
