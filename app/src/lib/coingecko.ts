@@ -7,7 +7,7 @@ import { cached, dig, getJson, num } from "./http.ts";
 export type CoinInfo = { id: string; name: string; image: string | null; priceUsd: number | null; lastUpdated: string | null };
 export type Markets = { ok: true; coins: Partial<Record<Ticker, CoinInfo>> } | { ok: false; detail: string };
 
-export function coingeckoRequest(path: string, env: NodeJS.ProcessEnv = process.env): { url: string; headers: Record<string, string> } {
+export function coingeckoRequest(path: string, env: Record<string, string | undefined> = process.env): { url: string; headers: Record<string, string> } {
   const key = env.COINGECKO_API_KEY?.trim();
   if (!key) return { url: `${CG}${path}`, headers: {} };
   if (env.COINGECKO_API_PLAN?.trim().toLowerCase() === "demo") return { url: `${CG}${path}`, headers: { "x-cg-demo-api-key": key } };

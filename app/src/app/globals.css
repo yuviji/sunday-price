@@ -67,7 +67,7 @@ button, input { font: inherit; color: inherit; letter-spacing: inherit; }
 .then b { margin-right: 0.45em; color: var(--ink); font-weight: 800; }
 
 .now-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; }
-.now { font-size: 28px; line-height: 1.1; font-weight: 700; letter-spacing: -0.015em; }
+.now { font-size: 28px; line-height: 1.1; font-weight: 700; letter-spacing: -0.015em; text-wrap: balance; }
 .chip { flex: none; padding: 2px 8px; background: var(--pink-tint); color: var(--press-brown); font-size: 14px; line-height: 20px; white-space: nowrap; }
 
 /* The one hero moment. --chars is the figure's length so it fills the column at any size. */

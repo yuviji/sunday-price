@@ -197,7 +197,7 @@ export function AnswerView({ initial }: { initial: Answer }) {
             <div>
               <dt>Friday's price</dt>
               <dd>
-                We have no on-chain trade for {ticker} between 12:55 and 1:00 PM PT on Friday, so we don't show a Friday number. The sale below is sized at CoinGecko's price now{answer.sharesNow !== null ? `: ${shares(answer.sharesNow)} ${ticker}` : ""}.
+                We couldn't confirm an on-chain trade for {ticker} between 12:55 and 1:00 PM PT on Friday, so we don't show a Friday number. The sale below is sized at CoinGecko's price now{answer.sharesNow !== null ? `: ${shares(answer.sharesNow)} ${ticker}` : ""}.
               </dd>
             </div>
           )}
