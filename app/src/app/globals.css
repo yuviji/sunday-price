@@ -7,6 +7,13 @@
   --risk-ink: #7a1408;
   --rule: rgb(85 48 31 / 0.28);
   --pad: 24px;
+  /* Type scale, phone. Five steps plus the figure. */
+  --t-small: 15px;
+  --t-body: 17px;
+  --t-then: 21px;
+  --t-now: 28px;
+  --t-word: 48px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -15,12 +22,14 @@ body {
   min-height: 100dvh;
   background: var(--pink-pages);
   color: var(--ink);
-  font: 500 17px/1.4 var(--font-franklin), "Libre Franklin", system-ui, sans-serif;
+  font: 500 var(--t-body)/1.4 var(--font-franklin), "Libre Franklin", system-ui, sans-serif;
   font-feature-settings: "tnum", "lnum";
   letter-spacing: -0.005em;
 }
-a { color: inherit; }
+a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 2px; }
 button, input { font: inherit; color: inherit; letter-spacing: inherit; }
+ul { list-style: none; }
 
 .page {
   max-width: 760px;
@@ -36,72 +45,85 @@ button, input { font: inherit; color: inherit; letter-spacing: inherit; }
   padding: 2px 8px;
   background: var(--ink);
   color: var(--pink-pages);
-  font-size: 13px;
+  font-size: var(--t-small);
   font-weight: 700;
 }
 
-.top { display: flex; align-items: center; gap: 10px; min-height: 28px; color: var(--press-brown); font-size: 15px; }
+.top { display: flex; align-items: center; gap: 10px; min-height: 28px; color: var(--press-brown); font-size: var(--t-small); }
 .coin { width: 28px; height: 28px; border-radius: 50%; flex: none; }
 .coin-empty { background: var(--pink-tint); }
 
 /* ---- the answer ---- */
-.answer { margin-top: 28px; transition: opacity 160ms cubic-bezier(0.22, 1, 0.36, 1); }
+.answer { container-type: inline-size; margin-top: 28px; transition: opacity 160ms var(--ease); }
 .answer.is-pending { opacity: 0.45; }
 
-.banner {
+/* A small line under the thing it qualifies: the Friday label under Friday's amount, the quote time under the figure. */
+.stamp { color: var(--press-brown); font-size: var(--t-small); line-height: 1.35; }
+
+/* Ticker, then Friday's amount with its label hanging under it. */
+.then { display: grid; grid-template-columns: auto 1fr; column-gap: 0.45em; align-items: baseline; color: var(--press-brown); font-size: var(--t-then); line-height: 1.25; }
+.then b { color: var(--ink); font-weight: 800; }
+.then .stamp { grid-column: 2; margin-top: 2px; font-size: var(--t-small); }
+
+.now-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-top: 18px; }
+.now { font-size: var(--t-now); line-height: 1.1; font-weight: 700; letter-spacing: -0.015em; white-space: nowrap; }
+.chip { flex: none; padding: 2px 8px; background: var(--pink-tint); color: var(--press-brown); font-size: var(--t-small); line-height: 20px; white-space: nowrap; }
+
+/*
+ * The one hero moment. --em is the figure's measured width in em (lib/figure.ts), so it fills the column
+ * exactly. --cap is the size a $XX.XX figure gets; wider figures shrink, nothing grows past it, and the
+ * box keeps the cap's height so the page never moves between answers.
+ */
+.figure-box {
+  --cap: min(calc(100cqw / 3.5), 200px);
+  height: calc(var(--cap) * 0.92);
+  margin-top: 6px;
   display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 20px;
-  padding: 10px 12px;
-  background: var(--ink);
-  color: var(--pink-pages);
-  font-size: 15px;
-  font-weight: 600;
+  align-items: flex-end;
 }
-.banner .icon { width: 20px; height: 20px; flex: none; }
-.banner span { flex: 1; }
-.link-button { background: none; border: 0; text-decoration: underline; text-underline-offset: 3px; font-weight: 700; cursor: pointer; }
-
-.then { color: var(--press-brown); font-size: 21px; line-height: 1.3; }
-.then b { margin-right: 0.45em; color: var(--ink); font-weight: 800; }
-
-.now-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; }
-.now { font-size: 28px; line-height: 1.1; font-weight: 700; letter-spacing: -0.015em; text-wrap: balance; }
-.chip { flex: none; padding: 2px 8px; background: var(--pink-tint); color: var(--press-brown); font-size: 14px; line-height: 20px; white-space: nowrap; }
-
-/* The one hero moment. --chars is the figure's length so it fills the column at any size. */
 .figure {
-  margin: 14px 0 0 -0.04em;
-  font-size: min(calc((100vw - 2 * var(--pad)) / (var(--chars, 6) * 0.6)), 184px);
+  margin-left: -0.04em;
+  font-size: min(calc(100cqw / var(--em, 3.5)), var(--cap));
   line-height: 0.82;
   font-weight: 750;
   letter-spacing: -0.035em;
   white-space: nowrap;
 }
-.moved { margin-top: 14px; color: var(--press-brown); font-size: 17px; }
+.figure-box + .stamp { margin-top: 14px; }
 
-.verdict { margin-top: 16px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
-.verdict-word { display: flex; align-items: center; gap: 10px; font-weight: 750; }
-.verdict-word .icon { flex: none; }
-.verdict-risk { color: var(--risk-ink); }
-.verdict-risk .verdict-word { font-size: 56px; line-height: 1; letter-spacing: -0.03em; }
-.verdict-risk .verdict-word .icon { width: 44px; height: 44px; }
-.verdict-reason { font-size: 19px; line-height: 1.35; font-weight: 600; max-width: 32em; }
-.verdict-error .verdict-word { font-size: 24px; line-height: 1.2; letter-spacing: -0.01em; align-items: flex-start; }
-.verdict-error .verdict-word .icon { margin-top: 2px; }
-
-.notes { margin-top: 18px; color: var(--press-brown); font-size: 16px; line-height: 1.45; }
-
-/* ---- the one input ---- */
-.ask { margin-top: 36px; }
-.ask label { display: block; margin-bottom: 8px; font-size: 15px; font-weight: 600; color: var(--press-brown); }
-.ask-row { display: flex; flex-wrap: wrap; gap: 10px; }
-.field {
-  flex: 1 1 140px;
+.stamp-stale {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 10px;
+  margin-top: 14px;
+  padding-left: 12px;
+  background: var(--ink);
+  color: var(--pink-pages);
+  font-weight: 600;
+}
+.stamp-stale .icon { width: 20px; height: 20px; flex: none; }
+.stamp-stale span { flex: 1; padding: 10px 0; }
+.stamp-stale button { align-self: stretch; min-height: 44px; padding: 0 14px; border: 0; background: none; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+.moved { display: flex; flex-direction: column; min-height: 2.8em; margin-top: 10px; color: var(--press-brown); }
+
+.verdict { margin-top: 14px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.verdict-word { display: flex; align-items: center; gap: 0.2em; font-size: var(--t-word); line-height: 1; font-weight: 750; letter-spacing: -0.03em; }
+.verdict-word .icon { flex: none; width: 0.8em; height: 0.8em; }
+.verdict-reason { font-size: var(--t-body); line-height: 1.35; font-weight: 600; max-width: 32em; }
+.verdict + .stamp { margin-top: 14px; }
+.verdict-risk { color: var(--risk-ink); }
+.verdict-error .verdict-word { font-size: var(--t-now); letter-spacing: -0.015em; }
+.verdict-error .verdict-reason { color: var(--press-brown); font-weight: 500; }
+
+/* ---- the one input ---- */
+.ask { margin-top: 32px; }
+.ask label { display: block; margin-bottom: 8px; font-size: var(--t-small); font-weight: 600; color: var(--press-brown); }
+.ask-row { display: flex; flex-direction: column; gap: 10px; }
+.field {
+  display: flex;
+  align-items: center;
+  gap: 1px;
   height: 52px;
   padding: 0 14px;
   border: 2px solid var(--ink);
@@ -111,49 +133,65 @@ button, input { font: inherit; color: inherit; letter-spacing: inherit; }
 }
 .field:focus-within { outline: 3px solid var(--ink); outline-offset: 2px; }
 .field-error { border-color: var(--risk-ink); }
-.field input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; outline: none; font-weight: 700; }
+.field input { flex: 1; width: 0; min-width: 0; height: 100%; border: 0; background: none; outline: none; font-weight: 700; }
 .ask button[type="submit"], .secondary {
   height: 52px;
-  padding: 0 20px;
+  padding: 0 24px;
   border: 0;
   background: var(--ink);
   color: var(--pink-pages);
-  font-size: 17px;
+  font-size: var(--t-body);
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
+  transition: background-color 120ms var(--ease);
 }
-.ask button[type="submit"] { flex: 1 1 180px; }
-.secondary { height: 44px; padding: 0 18px; font-size: 16px; }
+.ask button[type="submit"]:hover, .secondary:hover { background: #000; }
+.secondary { height: 44px; padding: 0 18px; }
 button:disabled { cursor: progress; opacity: 0.7; }
-button:focus-visible, a:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
-.ask-error { margin-top: 8px; color: var(--risk-ink); font-size: 15px; font-weight: 600; }
+button:focus-visible, a:focus-visible, .stamp-stale button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.stamp-stale button:focus-visible { outline-color: var(--pink-pages); outline-offset: -4px; }
+.ask-error { margin-top: 8px; color: var(--risk-ink); font-size: var(--t-small); font-weight: 600; }
 
-/* ---- how we got this number ---- */
-.how { margin-top: 44px; padding-top: 20px; border-top: 1px solid var(--rule); }
-.how h2 { font-size: 17px; font-weight: 750; letter-spacing: -0.01em; }
-.how dl { margin-top: 12px; display: flex; flex-direction: column; gap: 14px; }
-.how dt { font-size: 15px; font-weight: 700; }
-.how dd { margin-top: 2px; color: var(--press-brown); font-size: 15px; line-height: 1.45; }
+/* ---- other names: one quiet row ---- */
+.names { margin-top: 28px; color: var(--press-brown); font-size: var(--t-small); font-weight: 600; }
+.names ul { display: flex; justify-content: space-between; }
+.names a, .names span[aria-current] { display: block; min-width: 44px; padding: 12px 0; text-align: center; text-decoration: none; }
+.names a:hover { color: var(--ink); text-decoration: underline; }
+.names a:focus-visible { outline-offset: 0; }
+.names p { margin-bottom: 4px; }
+.names span[aria-current] { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
 
-.names { margin-top: 32px; display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 15px; font-weight: 600; color: var(--press-brown); }
-.names a { text-decoration: none; padding: 4px 0; }
-.names a[aria-current="page"] { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
+/* ---- how we got this number: a footnote ---- */
+.how { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--rule); max-width: 36em; color: var(--press-brown); font-size: var(--t-small); line-height: 1.55; }
+.how h2 { margin-bottom: 8px; color: var(--ink); font-size: var(--t-small); font-weight: 750; }
+.how p + p { margin-top: 10px; }
+.how b { color: var(--ink); font-weight: 700; }
 
-.credit { margin-top: 32px; font-size: 14px; line-height: 1.5; font-weight: 600; }
+.credit { margin-top: 32px; font-size: var(--t-small); line-height: 1.5; font-weight: 600; }
 
 @media (min-width: 720px) {
-  :root { --pad: 48px; }
+  :root {
+    --pad: 48px;
+    --t-small: 17px;
+    --t-body: 19px;
+    --t-then: 30px;
+    --t-now: 44px;
+    --t-word: 72px;
+  }
   .page { padding-top: 40px; }
-  .answer { margin-top: 40px; }
-  .then { font-size: 30px; }
-  .now { font-size: 44px; }
-  .chip { font-size: 17px; line-height: 26px; padding: 2px 12px; }
-  .figure { font-size: min(calc((min(100vw, 760px) - 2 * var(--pad)) / (var(--chars, 6) * 0.6)), 200px); }
-  .moved, .notes { font-size: 19px; }
-  .how dl { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 32px; }
+  .answer { margin-top: 36px; }
+  .chip { line-height: 26px; padding: 2px 12px; }
+  .then .stamp { margin-top: 4px; }
+  .now-row { margin-top: 22px; }
+  .moved { flex-direction: row; flex-wrap: wrap; gap: 0 0.3em; min-height: 0; }
+  .ask-row { flex-direction: row; }
+  .field { flex: 0 1 320px; }
+  .names { display: flex; align-items: center; gap: 24px; }
+  .names p { margin-bottom: 0; }
+  .names ul { flex: 1; justify-content: flex-start; gap: 28px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .answer { transition: none; }
+  .answer, button { transition: none; }
 }

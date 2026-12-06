@@ -1,9 +1,10 @@
 "use client";
 
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import type { Answer, Fixture } from "@/lib/answer.ts";
 import { CHIP_CLOSED, CREDIT_LINES, CTA, FRIDAY_LABEL, PRICE_MOVED, TICKERS, UNAVAILABLE } from "@/lib/constants.ts";
-import { ptTime, quotedLine, shares, shortAddress, usd, usdAmount, usdCompact } from "@/lib/format.ts";
+import { figureEm } from "@/lib/figure.ts";
+import { ptTime, quotedLine, shares, usd, usdAmount, usdCompact } from "@/lib/format.ts";
 import { checkAmount } from "@/lib/request.ts";
 import { isStale } from "@/lib/stale.ts";
 
@@ -15,6 +16,8 @@ const FIXTURE_NOTE: Record<Fixture, string> = {
 };
 
 const DEX_NAMES: Record<string, string> = { "raydium-clmm": "Raydium", raydium: "Raydium", orca: "Orca", meteora: "Meteora" };
+/** GeckoTerminal's dex id as a name: "hadron" → "Hadron", "some-dex" → "Some Dex". */
+const dexName = (id: string) => DEX_NAMES[id] ?? id.split(/[-_]/).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
 
 function Icon({ kind }: { kind: "blocked" | "offline" | "clock" }) {
   const paths = {
@@ -29,70 +32,147 @@ function Icon({ kind }: { kind: "blocked" | "offline" | "clock" }) {
   );
 }
 
-function movedLine(gap: number, amount: number): string {
-  if (Math.abs(gap) < 0.005) return `Same as Friday's ${usdAmount(amount)}.`;
-  return `${usd(Math.abs(gap))} ${gap < 0 ? "less" : "more"} than Friday's ${usdAmount(amount)}. ${PRICE_MOVED}.`;
+function Pool({ address, name }: { address: string; name: string }) {
+  return <a href={`https://www.geckoterminal.com/solana/pools/${address}`}>{name} pool</a>;
 }
 
-function liquidityText({ pool }: Answer): string {
-  if (pool.which === "missing") return `Missing right now: ${pool.detail}.`;
-  const held = pool.info.reserveUsd === null ? "an amount GeckoTerminal didn't report" : usdCompact(pool.info.reserveUsd);
-  if (pool.which === "route") return `${held} in ${pool.info.name} on ${DEX_NAMES[pool.info.dex] ?? pool.info.dex}, per GeckoTerminal.`;
-  const skipped = pool.routeLabel ? `GeckoTerminal doesn't list the ${pool.routeLabel} pool Jupiter used. ` : "";
-  return `${skipped}The deepest ${pool.info.name} pool holds ${held}, per GeckoTerminal.`;
-}
-
-function sellingText({ quote, friday, ticker, pool }: Answer): string {
-  const which = friday.ok ? "those" : "that";
-  switch (quote.kind) {
-    case "ok":
-      return `A live Jupiter quote to sell ${which} ${ticker} for USDC, a dollar stablecoin${pool.routeLabel ? `, routed through ${pool.routeLabel}` : ""}. A quote only: nothing is bought or sold.`;
-    case "cant_sell":
-      return `Jupiter was asked to sell ${which} ${ticker} for USDC and found no way to do it. Nothing is bought or sold here.`;
-    default:
-      return "We ask Jupiter for a live quote to sell for USDC, a dollar stablecoin. It didn't answer this time.";
-  }
-}
-
-function ErrorVerdict({ message, onRetry, pending }: { message: string; onRetry: () => void; pending: boolean }) {
+function Moved({ gap, amount }: { gap: number; amount: number }) {
+  if (Math.abs(gap) < 0.005) return <p className="moved">Same as Friday's {usdAmount(amount)}.</p>;
   return (
-    <div className="verdict verdict-error">
-      <p className="verdict-word"><Icon kind="offline" />{message}</p>
-      <button type="button" className="secondary" onClick={onRetry} disabled={pending}>Retry</button>
+    <p className="moved">
+      <span>{usd(Math.abs(gap))} {gap < 0 ? "less" : "more"} than Friday's {usdAmount(amount)}.</span>
+      <span>{PRICE_MOVED}.</span>
+    </p>
+  );
+}
+
+/** The quote's time, or (once it is over 2 minutes old) the same time with a Refresh. */
+function Stamp({ quotedAt, stale, onRefresh, pending }: { quotedAt: string; stale: boolean; onRefresh: () => void; pending: boolean }) {
+  if (!stale) return <p className="stamp">{quotedLine(quotedAt)}</p>;
+  return (
+    <div className="stamp stamp-stale" role="status">
+      <Icon kind="clock" />
+      <span>{quotedLine(quotedAt)}. Over 2 minutes old.</span>
+      <button type="button" onClick={onRefresh} disabled={pending}>Refresh</button>
     </div>
   );
 }
 
-/** The hero slot: the dollars, Can't sell with its reason, or what went wrong with a Retry. */
-function Result({ answer, onRetry, pending }: { answer: Answer; onRetry: () => void; pending: boolean }) {
+function NoQuote({ reason, onRetry, pending }: { reason: string; onRetry: () => void; pending: boolean }) {
+  return (
+    <div className="verdict verdict-error">
+      <p className="verdict-word"><Icon kind="offline" />No quote right now</p>
+      <p className="verdict-reason">{reason}</p>
+      <button type="button" className="secondary" onClick={onRetry} disabled={pending}>Try again</button>
+    </div>
+  );
+}
+
+/** The hero slot: the dollars, Can't sell with its reason, or why there is no quote, with a way to try again. */
+function Result({ answer, stale, reload, pending }: { answer: Answer; stale: boolean; reload: () => void; pending: boolean }) {
   const { quote, amount, gapUsd } = answer;
   switch (quote.kind) {
     case "ok": {
       const figure = usd(quote.outUsdc);
       return (
         <>
-          <p className="figure" style={{ "--chars": figure.length } as React.CSSProperties}>{figure}</p>
-          {gapUsd !== null && <p className="moved">{movedLine(gapUsd, amount)}</p>}
+          <div className="figure-box">
+            <p className="figure" style={{ "--em": figureEm(figure) } as React.CSSProperties}>{figure}</p>
+          </div>
+          <Stamp quotedAt={quote.quotedAt} stale={stale} onRefresh={reload} pending={pending} />
+          {gapUsd !== null && <Moved gap={gapUsd} amount={amount} />}
         </>
       );
     }
     case "cant_sell":
       return (
-        <div className="verdict verdict-risk">
-          <p className="verdict-word"><Icon kind="blocked" />Can't sell</p>
-          <p className="verdict-reason">{quote.reason}</p>
-        </div>
+        <>
+          <div className="verdict verdict-risk">
+            <p className="verdict-word"><Icon kind="blocked" />Can't sell</p>
+            <p className="verdict-reason">{quote.reason}</p>
+          </div>
+          <Stamp quotedAt={quote.quotedAt} stale={stale} onRefresh={reload} pending={pending} />
+        </>
       );
     case "unavailable":
-      return <ErrorVerdict message="Couldn't get a quote from Jupiter right now." onRetry={onRetry} pending={pending} />;
+      return <NoQuote reason="We asked Jupiter for a price and it didn't answer. Your amount is fine." onRetry={reload} pending={pending} />;
     case "not_sized":
-      return <ErrorVerdict message={quote.detail} onRetry={onRetry} pending={pending} />;
+      return <NoQuote reason={quote.detail} onRetry={reload} pending={pending} />;
   }
+}
+
+/** "How we got this number": a footnote under the answer, in short plain sentences. */
+function How({ answer }: { answer: Answer }) {
+  const { friday, quote, ticker, amount, pool, coin } = answer;
+  const bag = friday.ok ? `${shares(friday.shares)} ${ticker}` : answer.sharesNow !== null ? `${shares(answer.sharesNow)} ${ticker}` : ticker;
+  const items: { lead: string; body: ReactNode }[] = [];
+
+  if (friday.ok) {
+    items.push({
+      lead: `Friday's price: ${usd(friday.priceUiShare)} a share.`,
+      body: (
+        <>
+          The last {ticker} trade on Solana at or before 1:00 PM PT was at {ptTime(friday.candleStartPt)}. It comes from GeckoTerminal's minute candles for the <Pool address={friday.pool.address} name={friday.pool.name} />, after the xStock multiplier.
+        </>
+      ),
+    });
+    items.push({ lead: `${usdAmount(amount)} bought ${bag}`, body: "at that price." });
+  } else {
+    items.push({
+      lead: "No Friday price.",
+      body: `We found no ${ticker} trade on Solana between 12:55 and 1:00 PM PT Friday. The sale is sized at CoinGecko's price now${answer.sharesNow !== null ? `: ${bag}` : ""}.`,
+    });
+  }
+
+  const route = quote.kind === "ok" && pool.routeLabel ? ` This one goes through ${pool.routeLabel}.` : "";
+  items.push({
+    lead: "Selling it now.",
+    body:
+      quote.kind === "ok"
+        ? `We ask Jupiter what ${bag} sells for in USDC, a digital dollar. Jupiter looks across Solana's exchanges for the best price.${route} It's a quote only: nothing is bought or sold.`
+        : quote.kind === "cant_sell"
+          ? `We asked Jupiter to sell ${bag} for USDC, a digital dollar. It found no way to do it. Nothing is bought or sold here.`
+          : "We ask Jupiter for a live quote in USDC, a digital dollar. It didn't answer this time.",
+  });
+
+  let liquidity: ReactNode;
+  if (pool.which === "missing") {
+    liquidity = `We couldn't read it right now: ${pool.detail}.`;
+  } else {
+    const held = pool.info.reserveUsd === null ? "an amount GeckoTerminal didn't report" : usdCompact(pool.info.reserveUsd);
+    const link = <Pool address={pool.info.address} name={pool.info.name} />;
+    liquidity =
+      pool.which === "route" ? (
+        <>The {link} on {dexName(pool.info.dex)} holds {held}, per GeckoTerminal.</>
+      ) : (
+        <>
+          {pool.routeLabel ? `GeckoTerminal doesn't list the ${pool.routeLabel} pool Jupiter used. ` : ""}The deepest {link} holds {held}, per GeckoTerminal.
+        </>
+      );
+  }
+  items.push({ lead: "Liquidity", body: <>is the money in a pool, ready to pay sellers. The more there is, the less one sale moves the price. {liquidity}</> });
+
+  items.push(
+    coin?.priceUsd != null
+      ? { lead: `CoinGecko's price now: ${usd(coin.priceUsd)} a share.`, body: "A check on the quote, not what a sale pays." }
+      : { lead: "CoinGecko's price now", body: `is missing${answer.coinMissing ? `: ${answer.coinMissing}` : "."}` },
+  );
+
+  return (
+    <section className="how" aria-labelledby="how-title">
+      <h2 id="how-title">How we got this number</h2>
+      {items.map((item) => (
+        <p key={item.lead}>
+          <b>{item.lead}</b> {item.body}
+        </p>
+      ))}
+    </section>
+  );
 }
 
 export function AnswerView({ initial }: { initial: Answer }) {
   const [answer, setAnswer] = useState(initial);
-  const [text, setText] = useState(String(initial.amount));
+  const [text, setText] = useState(initial.amount.toLocaleString("en-US"));
   const [pending, setPending] = useState(false);
   const [inputError, setInputError] = useState<string | null>(null);
   const [reachError, setReachError] = useState(false);
@@ -144,6 +224,8 @@ export function AnswerView({ initial }: { initial: Answer }) {
   const clock = now === null ? null : now + (fixture === "stale" ? 3 * 60_000 : 0);
   const quoted = quote.kind === "ok" || quote.kind === "cant_sell";
   const stale = clock !== null && quoted && isStale(quote.quotedAt, clock);
+  const reload = () => load(amount);
+  const keep = amount !== 100 ? `?amount=${amount}` : "";
 
   return (
     <main className="page">
@@ -151,41 +233,29 @@ export function AnswerView({ initial }: { initial: Answer }) {
 
       <header className="top">
         {answer.coin?.image ? <img className="coin" src={answer.coin.image} alt="" width={28} height={28} /> : <span className="coin coin-empty" aria-hidden="true" />}
-        <span className="coin-name">{answer.coin?.name ?? ticker}</span>
+        <span>{answer.coin?.name ?? ticker}</span>
       </header>
 
       <section className={`answer${pending ? " is-pending" : ""}`} aria-live="polite" aria-busy={pending}>
-        {stale && (
-          <div className="banner" role="status">
-            <Icon kind="clock" />
-            <span>This quote is more than 2 minutes old.</span>
-            <button type="button" className="link-button" onClick={() => load(amount)} disabled={pending}>Refresh</button>
-          </div>
-        )}
-
-        <p className="then">
+        <div className="then">
           <b>{ticker}</b>
-          {friday.ok ? `On Friday this was ${usdAmount(amount)}.` : UNAVAILABLE}
-        </p>
+          <p>{friday.ok ? `On Friday this was ${usdAmount(amount)}.` : UNAVAILABLE}</p>
+          {friday.ok && <p className="stamp">{FRIDAY_LABEL}</p>}
+        </div>
         <div className="now-row">
-          <p className="now">{friday.ok ? "Sell it now:" : `Sell ${usdAmount(amount)} of ${ticker} now:`}</p>
+          <p className="now">{friday.ok ? "Sell it now:" : `Sell ${usdAmount(amount)} now:`}</p>
           {!session.regularHoursOpen && <span className="chip">{CHIP_CLOSED}</span>}
         </div>
 
         {reachError ? (
-          <ErrorVerdict message="Couldn't reach this page's server." onRetry={() => load(amount)} pending={pending} />
+          <NoQuote reason="We couldn't reach this page's server. Check your connection." onRetry={reload} pending={pending} />
         ) : (
-          <Result answer={answer} onRetry={() => load(amount)} pending={pending} />
+          <Result answer={answer} stale={stale} reload={reload} pending={pending} />
         )}
-
-        <div className="notes">
-          {friday.ok && <p>{FRIDAY_LABEL}</p>}
-          {quoted && !reachError && <p>{quotedLine(quote.quotedAt)}</p>}
-        </div>
       </section>
 
       <form className="ask" onSubmit={onSubmit} noValidate>
-        <label htmlFor="amount">{friday.ok ? "Put in on Friday" : "Amount to sell"}</label>
+        <label htmlFor="amount">{friday.ok ? "If you'd put in this much on Friday" : "Dollars to sell"}</label>
         <div className="ask-row">
           <div className={`field${inputError ? " field-error" : ""}`}>
             <span aria-hidden="true">$</span>
@@ -193,6 +263,7 @@ export function AnswerView({ initial }: { initial: Answer }) {
               id="amount"
               name="amount"
               inputMode="decimal"
+              enterKeyHint="go"
               autoComplete="off"
               value={text}
               onChange={(e) => setText(e.target.value)}
@@ -205,58 +276,18 @@ export function AnswerView({ initial }: { initial: Answer }) {
         {inputError && <p id="amount-error" className="ask-error" role="alert">{inputError}</p>}
       </form>
 
-      <section className="how" aria-labelledby="how-title">
-        <h2 id="how-title">How we got this number</h2>
-        <dl>
-          {friday.ok ? (
-            <>
-              <div>
-                <dt>Friday's price</dt>
-                <dd>
-                  {usd(friday.priceUiShare)} per share. The last on-chain trade at or before 1:00 PM PT ({ptTime(friday.candleStartPt)}), GeckoTerminal minute candle, {friday.pool.name} pool ({shortAddress(friday.pool.address)}), after the xStock multiplier.
-                </dd>
-              </div>
-              <div>
-                <dt>What {usdAmount(amount)} bought</dt>
-                <dd>{shares(friday.shares)} {ticker} at that price.</dd>
-              </div>
-            </>
-          ) : (
-            <div>
-              <dt>Friday's price</dt>
-              <dd>
-                We couldn't confirm an on-chain trade for {ticker} between 12:55 and 1:00 PM PT on Friday, so we don't show a Friday number. The sale below is sized at CoinGecko's price now{answer.sharesNow !== null ? `: ${shares(answer.sharesNow)} ${ticker}` : ""}.
-              </dd>
-            </div>
-          )}
-          <div>
-            <dt>Selling it now</dt>
-            <dd>
-              {sellingText(answer)}
-            </dd>
-          </div>
-          <div>
-            <dt>Liquidity</dt>
-            <dd>
-              How much money is in the pool you'd sell into. {liquidityText(answer)}
-            </dd>
-          </div>
-          <div>
-            <dt>CoinGecko price now</dt>
-            <dd>
-              {answer.coin?.priceUsd != null
-                ? `${usd(answer.coin.priceUsd)} per share. A cross-check, not what a sale pays.`
-                : `Missing right now${answer.coinMissing ? `: ${answer.coinMissing}` : ""}.`}
-            </dd>
-          </div>
-        </dl>
-      </section>
-
-      <nav className="names" aria-label="Other names">
-        {TICKERS.map((t) => (
-          <a key={t} href={`/${t}${amount !== 100 ? `?amount=${amount}` : ""}`} aria-current={t === ticker ? "page" : undefined}>{t}</a>
-        ))}
+      <nav className="names" aria-labelledby="names-title">
+        <p id="names-title">Try another stock</p>
+        <ul>
+          {TICKERS.map((t) => (
+            <li key={t}>
+              {t === ticker ? <span aria-current="page">{t}</span> : <a href={`/${t}${keep}`}>{t}</a>}
+            </li>
+          ))}
+        </ul>
       </nav>
+
+      <How answer={answer} />
 
       <footer className="credit">
         {CREDIT_LINES.map((line) => <p key={line}>{line}</p>)}
