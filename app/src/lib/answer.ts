@@ -3,7 +3,8 @@
 // Server only. Every number comes from the committed Friday file or a live call made here.
 import { TOKENS, type Ticker } from "./constants.ts";
 import { cachedMarkets, type CoinInfo } from "./coingecko.ts";
-import { FRIDAY_FILE, fridayRef, type OnchainFile, rawInFor, sharesFor } from "./friday.ts";
+import { FRIDAY_FILE, fridayRef, noTradeInWindow, type OnchainFile, rawInFor, sharesFor } from "./friday.ts";
+import { type Gap, splitGap } from "./gap.ts";
 import { cachedPool, type PoolInfo } from "./geckoterminal.ts";
 import { type Fetcher, cachedSellQuote, type QuoteOutcome, sellQuote } from "./jupiter.ts";
 import { type SessionClock, sessionClock } from "./session.ts";
@@ -11,7 +12,8 @@ import { cachedMint, multiplierNow, rawForShares } from "./solana.ts";
 
 export type FridayView =
   | { ok: true; priceUiShare: number; candleStartPt: string; multiplier: number; pool: { address: string; name: string; dex: string }; shares: number }
-  | { ok: false; reason: string };
+  /** noTrade: the rule found no trade in 12:55–1:00 PM PT. Otherwise the reference couldn't be verified. */
+  | { ok: false; reason: string; noTrade: boolean };
 
 export type QuoteView = QuoteOutcome | { kind: "not_sized"; detail: string; quotedAt: string };
 
@@ -28,8 +30,8 @@ export type Answer = {
   sizedBy: "friday" | "coingecko_now" | null;
   sharesNow: number | null;
   quote: QuoteView;
-  /** Proceeds minus the Friday amount, when both exist. Price movement, never a fee. */
-  gapUsd: number | null;
+  /** Proceeds against the Friday amount, when both exist: price drift, plus the sale's own impact when real. */
+  gap: Gap | null;
   pool:
     | { which: "route"; info: PoolInfo; routeLabel: string | null }
     | { which: "deepest"; info: PoolInfo; routeLabel: string | null }
@@ -108,7 +110,7 @@ export async function getAnswer(ticker: Ticker, amount: number, fixture: Fixture
     quoteP = quoteFor(mint, rawIn, ticker, fixture);
   } else {
     console.warn(`[friday] ${ticker}: ${ref.reason}`);
-    friday = { ok: false, reason: ref.reason };
+    friday = { ok: false, reason: ref.reason, noTrade: noTradeInWindow(ref.reason) };
     // No Friday price: size "$amount of TICKER now" from CoinGecko's price per share (film.py raw_amount).
     quoteP = (async (): Promise<QuoteView> => {
       const [markets, mintInfo] = await Promise.all([marketsP, cachedMint(mint)]);
@@ -141,7 +143,7 @@ export async function getAnswer(ticker: Ticker, amount: number, fixture: Fixture
     sizedBy,
     sharesNow,
     quote,
-    gapUsd: friday.ok && quote.kind === "ok" ? quote.outUsdc - amount : null,
+    gap: friday.ok && quote.kind === "ok" ? splitGap(quote.outUsdc, amount, quote.priceImpactPct) : null,
     pool,
     session,
     fixture,

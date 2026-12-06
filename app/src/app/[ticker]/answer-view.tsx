@@ -2,9 +2,11 @@
 
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import type { Answer, Fixture } from "@/lib/answer.ts";
-import { CHIP_CLOSED, CREDIT_LINES, CTA, FRIDAY_LABEL, PRICE_MOVED, TICKERS, UNAVAILABLE } from "@/lib/constants.ts";
+import { nextStep, noFridayLine } from "@/lib/copy.ts";
+import { CHIP_CLOSED, CREDIT_LINES, CTA, FRIDAY_LABEL, TICKERS, UNAVAILABLE } from "@/lib/constants.ts";
 import { figureEm } from "@/lib/figure.ts";
-import { ptTime, quotedLine, shares, usd, usdAmount, usdCompact } from "@/lib/format.ts";
+import { checkedLine, ptTime, quotedLine, routeVenues, shares, usd, usdAmount, usdCompact } from "@/lib/format.ts";
+import { type Gap, gapLines } from "@/lib/gap.ts";
 import { checkAmount } from "@/lib/request.ts";
 import { isStale } from "@/lib/stale.ts";
 
@@ -32,27 +34,27 @@ function Icon({ kind }: { kind: "blocked" | "offline" | "clock" }) {
   );
 }
 
+const poolUrl = (address: string) => `https://www.geckoterminal.com/solana/pools/${address}`;
+
 function Pool({ address, name }: { address: string; name: string }) {
-  return <a href={`https://www.geckoterminal.com/solana/pools/${address}`}>{name} pool</a>;
+  return <a href={poolUrl(address)}>{name} pool</a>;
 }
 
-function Moved({ gap, amount }: { gap: number; amount: number }) {
-  if (Math.abs(gap) < 0.005) return <p className="moved">Same as Friday's {usdAmount(amount)}.</p>;
+function Moved({ gap, amount }: { gap: Gap; amount: number }) {
   return (
-    <p className="moved">
-      <span>{usd(Math.abs(gap))} {gap < 0 ? "less" : "more"} than Friday's {usdAmount(amount)}.</span>
-      <span>{PRICE_MOVED}.</span>
+    <p className={`moved${gap.kind === "split" ? " moved-split" : ""}`}>
+      {gapLines(gap, amount).map((line) => <span key={line}>{line}</span>)}
     </p>
   );
 }
 
-/** The quote's time, or (once it is over 2 minutes old) the same time with a Refresh. */
-function Stamp({ quotedAt, stale, onRefresh, pending }: { quotedAt: string; stale: boolean; onRefresh: () => void; pending: boolean }) {
-  if (!stale) return <p className="stamp">{quotedLine(quotedAt)}</p>;
+/** When it was quoted (or checked), or (once that is over 2 minutes old) the same with a Refresh. */
+function Stamp({ line, stale, onRefresh, pending }: { line: string; stale: boolean; onRefresh: () => void; pending: boolean }) {
+  if (!stale) return <p className="stamp">{line}</p>;
   return (
     <div className="stamp stamp-stale" role="status">
       <Icon kind="clock" />
-      <span>{quotedLine(quotedAt)}. Over 2 minutes old.</span>
+      <span>{line}. Over 2 minutes old.</span>
       <button type="button" onClick={onRefresh} disabled={pending}>Refresh</button>
     </div>
   );
@@ -70,7 +72,7 @@ function NoQuote({ reason, onRetry, pending }: { reason: string; onRetry: () => 
 
 /** The hero slot: the dollars, Can't sell with its reason, or why there is no quote, with a way to try again. */
 function Result({ answer, stale, reload, pending }: { answer: Answer; stale: boolean; reload: () => void; pending: boolean }) {
-  const { quote, amount, gapUsd } = answer;
+  const { quote, amount, gap } = answer;
   switch (quote.kind) {
     case "ok": {
       const figure = usd(quote.outUsdc);
@@ -79,21 +81,24 @@ function Result({ answer, stale, reload, pending }: { answer: Answer; stale: boo
           <div className="figure-box">
             <p className="figure" style={{ "--em": figureEm(figure) } as React.CSSProperties}>{figure}</p>
           </div>
-          <Stamp quotedAt={quote.quotedAt} stale={stale} onRefresh={reload} pending={pending} />
-          {gapUsd !== null && <Moved gap={gapUsd} amount={amount} />}
+          <Stamp line={`${quotedLine(quote.quotedAt)} · Jupiter`} stale={stale} onRefresh={reload} pending={pending} />
+          {gap && <Moved gap={gap} amount={amount} />}
         </>
       );
     }
-    case "cant_sell":
+    case "cant_sell": {
+      const next = nextStep(quote.code);
       return (
         <>
           <div className="verdict verdict-risk">
             <p className="verdict-word"><Icon kind="blocked" />Can't sell</p>
             <p className="verdict-reason">{quote.reason}</p>
+            {next && <p className="verdict-next">{next}</p>}
           </div>
-          <Stamp quotedAt={quote.quotedAt} stale={stale} onRefresh={reload} pending={pending} />
+          <Stamp line={checkedLine(quote.quotedAt)} stale={stale} onRefresh={reload} pending={pending} />
         </>
       );
+    }
     case "unavailable":
       return <NoQuote reason="We asked Jupiter for a price and it didn't answer. Your amount is fine." onRetry={reload} pending={pending} />;
     case "not_sized":
@@ -103,7 +108,7 @@ function Result({ answer, stale, reload, pending }: { answer: Answer; stale: boo
 
 /** "How we got this number": a footnote under the answer, in short plain sentences. */
 function How({ answer }: { answer: Answer }) {
-  const { friday, quote, ticker, amount, pool, coin } = answer;
+  const { friday, quote, ticker, amount, pool, coin, gap } = answer;
   const bag = friday.ok ? `${shares(friday.shares)} ${ticker}` : answer.sharesNow !== null ? `${shares(answer.sharesNow)} ${ticker}` : ticker;
   const items: { lead: string; body: ReactNode }[] = [];
 
@@ -118,13 +123,15 @@ function How({ answer }: { answer: Answer }) {
     });
     items.push({ lead: `${usdAmount(amount)} bought ${bag}`, body: "at that price." });
   } else {
+    const why = noFridayLine(ticker, friday.noTrade);
     items.push({
       lead: "No Friday price.",
-      body: `We found no ${ticker} trade on Solana between 12:55 and 1:00 PM PT Friday. The sale is sized at CoinGecko's price now${answer.sharesNow !== null ? `: ${bag}` : ""}.`,
+      body: `${why} The sale is sized at CoinGecko's price now${answer.sharesNow !== null ? `: ${bag}` : ""}.`,
     });
   }
 
-  const route = quote.kind === "ok" && pool.routeLabel ? ` This one goes through ${pool.routeLabel}.` : "";
+  const venues = quote.kind === "ok" ? routeVenues(quote.route) : "";
+  const route = venues ? ` This one goes through ${venues}.` : "";
   items.push({
     lead: "Selling it now.",
     body:
@@ -150,7 +157,8 @@ function How({ answer }: { answer: Answer }) {
         </>
       );
   }
-  items.push({ lead: "Liquidity", body: <>is the money in a pool, ready to pay sellers. The more there is, the less one sale moves the price. {liquidity}</> });
+  const bigSale = gap?.kind === "split" ? " This sale is large next to that money, so it pushes the price down as it sells." : "";
+  items.push({ lead: "Liquidity", body: <>is the money in a pool, ready to pay sellers. The more there is, the less one sale moves the price. {liquidity}{bigSale}</> });
 
   items.push(
     coin?.priceUsd != null
@@ -239,11 +247,23 @@ export function AnswerView({ initial }: { initial: Answer }) {
       <section className={`answer${pending ? " is-pending" : ""}`} aria-live="polite" aria-busy={pending}>
         <div className="then">
           <b>{ticker}</b>
-          <p>{friday.ok ? `On Friday this was ${usdAmount(amount)}.` : UNAVAILABLE}</p>
-          {friday.ok && <p className="stamp">{FRIDAY_LABEL}</p>}
+          {friday.ok ? (
+            <>
+              <p>On Friday this was {usdAmount(amount)}.</p>
+              <p className="stamp">{FRIDAY_LABEL}</p>
+              <p className="stamp">
+                <a href={poolUrl(friday.pool.address)}>GeckoTerminal · last trade {ptTime(friday.candleStartPt)}</a>
+              </p>
+            </>
+          ) : (
+            <>
+              <p>{UNAVAILABLE}</p>
+              <p className="stamp">{usdAmount(amount)} of {ticker} at today's price</p>
+            </>
+          )}
         </div>
         <div className="now-row">
-          <p className="now">{friday.ok ? "Sell it now:" : `Sell ${usdAmount(amount)} now:`}</p>
+          <p className="now">Sell it now:</p>
           {!session.regularHoursOpen && <span className="chip">{CHIP_CLOSED}</span>}
         </div>
 
@@ -287,11 +307,11 @@ export function AnswerView({ initial }: { initial: Answer }) {
         </ul>
       </nav>
 
-      <How answer={answer} />
-
-      <footer className="credit">
+      <div className="credit">
         {CREDIT_LINES.map((line) => <p key={line}>{line}</p>)}
-      </footer>
+      </div>
+
+      <How answer={answer} />
     </main>
   );
 }

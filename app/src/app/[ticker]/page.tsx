@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { getAnswer, parseFixture } from "@/lib/answer.ts";
 import { DEFAULT_AMOUNT, TICKERS, isTicker } from "@/lib/constants.ts";
-import { checkAmount } from "@/lib/request.ts";
+import { checkAmount, queryString } from "@/lib/request.ts";
 import { AnswerView } from "./answer-view.tsx";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +15,7 @@ export default async function TickerPage({ params, searchParams }: Props) {
   const q = await searchParams;
   if (!isTicker(raw)) {
     const match = TICKERS.find((t) => t.toLowerCase() === raw.toLowerCase());
-    if (match) redirect(`/${match}`);
+    if (match) redirect(`/${match}${queryString(q)}`);
     notFound();
   }
   const checked = checkAmount(one(q.amount));

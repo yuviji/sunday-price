@@ -1,4 +1,5 @@
 /* The card opened up: same paper, ink and type as design/mocks/src/sunday.css. */
+/* One face, Libre Franklin, because the page continues the card's type. */
 :root {
   --pink-pages: #f3b299;
   --ink: #1c1410;
@@ -111,6 +112,7 @@ ul { list-style: none; }
 .verdict-word { display: flex; align-items: center; gap: 0.2em; font-size: var(--t-word); line-height: 1; font-weight: 750; letter-spacing: -0.03em; }
 .verdict-word .icon { flex: none; width: 0.8em; height: 0.8em; }
 .verdict-reason { font-size: var(--t-body); line-height: 1.35; font-weight: 600; max-width: 32em; }
+.verdict-next { margin-top: -4px; font-size: var(--t-body); line-height: 1.35; color: var(--ink); }
 .verdict + .stamp { margin-top: 14px; }
 .verdict-risk { color: var(--risk-ink); }
 .verdict-error .verdict-word { font-size: var(--t-now); letter-spacing: -0.015em; }
@@ -128,7 +130,7 @@ ul { list-style: none; }
   padding: 0 14px;
   border: 2px solid var(--ink);
   background: rgb(255 255 255 / 0.22);
-  font-size: 22px;
+  font-size: var(--t-then);
   font-weight: 700;
 }
 .field:focus-within { outline: 3px solid var(--ink); outline-offset: 2px; }
@@ -168,7 +170,7 @@ button:focus-visible, a:focus-visible, .stamp-stale button:focus-visible { outli
 .how p + p { margin-top: 10px; }
 .how b { color: var(--ink); font-weight: 700; }
 
-.credit { margin-top: 32px; font-size: var(--t-small); line-height: 1.5; font-weight: 600; }
+.credit { margin-top: 20px; font-size: var(--t-small); line-height: 1.5; font-weight: 600; }
 
 @media (min-width: 720px) {
   :root {
@@ -185,6 +187,7 @@ button:focus-visible, a:focus-visible, .stamp-stale button:focus-visible { outli
   .then .stamp { margin-top: 4px; }
   .now-row { margin-top: 22px; }
   .moved { flex-direction: row; flex-wrap: wrap; gap: 0 0.3em; min-height: 0; }
+  .moved-split { flex-direction: column; }
   .ask-row { flex-direction: row; }
   .field { flex: 0 1 320px; }
   .names { display: flex; align-items: center; gap: 24px; }

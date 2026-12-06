@@ -28,9 +28,29 @@ export function ptTime(iso: string | number): string {
   return `${inPt(iso, { hour: "numeric", minute: "2-digit" })} PT`;
 }
 
+/** "Sunday 1:04 PM PT" */
+function dayTime(iso: string | number): string {
+  return `${inPt(iso, { weekday: "long" })} ${ptTime(iso)}`;
+}
+
 /** "Quoted Sunday 1:04 PM PT", the card's wording, from the quote's own time. */
 export function quotedLine(iso: string | number): string {
-  return `Quoted ${inPt(iso, { weekday: "long" })} ${ptTime(iso)}`;
+  return `Quoted ${dayTime(iso)}`;
+}
+
+/** "Checked Sunday 1:04 PM PT": when Jupiter was asked but nothing was quoted. */
+export function checkedLine(iso: string | number): string {
+  return `Checked ${dayTime(iso)}`;
+}
+
+/** "Orca", "Raydium CLMM and Manifest", "A, B and C". */
+export function andList(items: readonly string[]): string {
+  return items.length < 2 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+}
+
+/** Every exchange a Jupiter route uses, once each, in route order. */
+export function routeVenues(route: readonly { label: string }[]): string {
+  return andList([...new Set(route.map((hop) => hop.label).filter((label) => label && label !== "unknown"))]);
 }
 
 /** "49iM…tyw6" */

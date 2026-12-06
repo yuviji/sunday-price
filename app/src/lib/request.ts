@@ -13,3 +13,11 @@ export function checkAmount(text: string | null | undefined): AmountCheck {
   }
   return { ok: true, amount };
 }
+
+/** Next's searchParams back as "?amount=1", or "" when there are none. */
+export function queryString(q: Record<string, string | string[] | undefined>): string {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(q)) for (const v of [value ?? []].flat()) params.append(key, v);
+  const s = params.toString();
+  return s ? `?${s}` : "";
+}

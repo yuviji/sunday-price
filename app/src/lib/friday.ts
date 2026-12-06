@@ -51,20 +51,31 @@ export type FridayRef =
 
 export const FRIDAY_FILE = v1 as OnchainFile;
 
+// onchain_rule.mjs's own reasons for the three ways a window can hold no trade.
+const NO_CANDLE = "no on-chain candle recorded";
+const NO_VOLUME = "no volume in that minute (empty interval)";
+const OUTSIDE_WINDOW = "candle is outside 12:55:00–13:00:00 PT";
+const NO_TRADE_REASONS = new Set([NO_CANDLE, NO_VOLUME, OUTSIDE_WINDOW]);
+
+/** True when the rule failed because no trade happened in the window, not because the reference couldn't be verified. */
+export function noTradeInWindow(reason: string): boolean {
+  return NO_TRADE_REASONS.has(reason);
+}
+
 export function evaluateOnchainTicker(file: OnchainFile, ticker: string): FridayRef {
   const row = file.tickers?.[ticker];
   const fail = (reason: string): FridayRef => ({ ok: false, ticker, reason });
   const bell = Date.parse(file.bell_pt ?? "");
   if (!Number.isFinite(bell)) return fail("file has no usable bell_pt");
-  if (!row?.candle) return fail("no on-chain candle recorded");
+  if (!row?.candle) return fail(NO_CANDLE);
   const c = row.candle;
   if (c.forward_filled !== false) return fail("forward_filled is not false");
-  if (!((c.volume_usd ?? 0) > 0)) return fail("no volume in that minute (empty interval)");
+  if (!((c.volume_usd ?? 0) > 0)) return fail(NO_VOLUME);
   const start = Date.parse(c.start_pt ?? "");
   const end = Date.parse(c.end_pt ?? "");
   if (!Number.isFinite(start) || end - start !== MINUTE) return fail("not a 1-minute candle");
   if (start % MINUTE !== 0) return fail("candle does not start on a whole minute");
-  if (start < bell - WINDOW || end > bell) return fail("candle is outside 12:55:00–13:00:00 PT");
+  if (start < bell - WINDOW || end > bell) return fail(OUTSIDE_WINDOW);
   const m = row.scaled_ui_amount?.multiplier_used;
   if (!(typeof m === "number" && m > 0)) return fail("missing scaled_ui_amount.multiplier_used");
   const raw = c.close_usd_per_raw_token;
