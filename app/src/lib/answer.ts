@@ -1,11 +1,12 @@
 // One answer for one name and one Friday amount: Friday's reference, a live Jupiter sell quote for the
 // tokens that amount bought, CoinGecko's price and name, the pool's liquidity, and the session clock.
 // Server only. Every number comes from the committed Friday file or a live call made here.
-import { TOKENS, type Ticker } from "./constants.ts";
+import { TICKERS, TOKENS, type Ticker } from "./constants.ts";
 import { cachedMarkets, type CoinInfo } from "./coingecko.ts";
 import { FRIDAY_FILE, fridayRef, noTradeInWindow, type OnchainFile, rawInFor, sharesFor } from "./friday.ts";
-import { type Gap, splitGap } from "./gap.ts";
-import { cachedPool, type PoolInfo } from "./geckoterminal.ts";
+import { type Gap, gapFor } from "./gap.ts";
+import { lookupPools, type PoolInfo, type PoolLookup } from "./geckoterminal.ts";
+import { missingPoolLine, type RouteLook } from "./copy.ts";
 import { type Fetcher, cachedSellQuote, type QuoteOutcome, sellQuote } from "./jupiter.ts";
 import { type SessionClock, sessionClock } from "./session.ts";
 import { cachedMint, multiplierNow, rawForShares } from "./solana.ts";
@@ -30,17 +31,17 @@ export type Answer = {
   sizedBy: "friday" | "coingecko_now" | null;
   sharesNow: number | null;
   quote: QuoteView;
-  /** Proceeds against the Friday amount, when both exist: price drift, plus the sale's own impact when real. */
+  /** Proceeds against the Friday amount, with CoinGecko's move since Friday and Jupiter's impact beside it. */
   gap: Gap | null;
   /**
    * route: the first pool on Jupiter's route that sells this token and has a GeckoTerminal reserve, with
    * Jupiter's name for its exchange, so it matches the route the page names.
-   * deepest: Friday's pool, when no route pool has one; onRoute says whether there was a route to look at.
+   * deepest: Friday's pool, when no route pool has one; look says why the route's pools gave no number.
    * missing: detail is a plain sentence for the page; the technical reason goes to the server log.
    */
   pool:
     | { which: "route"; info: PoolInfo; label: string }
-    | { which: "deepest"; info: PoolInfo; onRoute: boolean }
+    | { which: "deepest"; info: PoolInfo; look: RouteLook }
     | { which: "missing"; detail: string };
   session: SessionClock;
   fixture: Fixture | null;
@@ -81,22 +82,36 @@ function quoteFor(mint: string, rawIn: bigint, ticker: Ticker, fixture: Fixture 
   return cachedSellQuote(mint, rawIn, ticker);
 }
 
-/** GeckoTerminal's public API allows about 30 calls a minute, so look at no more than this many route pools. */
-const MAX_ROUTE_POOLS = 4;
+const FRIDAY_POOLS = TICKERS.map((t) => FRIDAY_FILE.tickers[t]?.pool?.address).filter((a): a is string => !!a);
+
+/** Route pools looked up per answer, in one GeckoTerminal call with the Friday pools not already remembered. */
+export const MAX_ROUTE_POOLS = 2;
+
+/**
+ * Which pool the liquidity sentence names, from GeckoTerminal's answers. A route pool with a reserve wins;
+ * otherwise Friday's pool, with a note on why the route gave no number: GeckoTerminal answered without one,
+ * or the call failed. The two are never worded alike.
+ */
+export function pickPool(routeKeys: string[], labels: Map<string, string>, deepest: string | undefined, found: Map<string, PoolLookup>): Answer["pool"] {
+  for (const key of routeKeys) {
+    const r = found.get(key);
+    if (r?.status === "ok" && r.pool.reserveUsd !== null) return { which: "route", info: r.pool, label: labels.get(key) ?? "" };
+  }
+  const routeFailed = routeKeys.some((key) => found.get(key)?.status === "failed");
+  const look: RouteLook = { pools: routeKeys.length, failed: routeFailed };
+  const r = deepest ? found.get(deepest) : undefined;
+  if (r?.status === "ok") return { which: "deepest", info: r.pool, look };
+  const asked = new Set(deepest ? [...routeKeys, deepest] : routeKeys).size;
+  return { which: "missing", detail: missingPoolLine(look, !deepest ? "none" : r?.status === "unlisted" ? "unlisted" : "failed", asked) };
+}
 
 async function poolFor(quote: QuoteView, mint: string, deepest: string | undefined): Promise<Answer["pool"]> {
   const route = quote.kind === "ok" ? quote.route : [];
   const labels = new Map(route.filter((hop) => hop.inputMint === mint && hop.ammKey).map((hop) => [hop.ammKey, hop.label]));
   const keys = [...labels.keys()].slice(0, MAX_ROUTE_POOLS);
-  for (const key of keys) {
-    const r = await cachedPool(key);
-    if (r.ok && r.pool.reserveUsd !== null) return { which: "route", info: r.pool, label: labels.get(key) ?? "" };
-  }
-  if (!deepest) return { which: "missing", detail: "We have no pool on record for this stock." };
-  const r = await cachedPool(deepest);
-  if (r.ok) return { which: "deepest", info: r.pool, onRoute: keys.length > 0 };
-  console.warn(`[geckoterminal] ${deepest}: ${r.detail}`);
-  return { which: "missing", detail: "GeckoTerminal didn't answer when we asked how much the pool holds." };
+  // Every name's Friday pool rides along on the first call, so later names need only their route pools.
+  const found = await lookupPools([...keys, ...(deepest ? [deepest] : []), ...FRIDAY_POOLS]);
+  return pickPool(keys, labels, deepest, found);
 }
 
 export async function getAnswer(ticker: Ticker, amount: number, fixture: Fixture | null = null): Promise<Answer> {
@@ -152,7 +167,7 @@ export async function getAnswer(ticker: Ticker, amount: number, fixture: Fixture
     sizedBy,
     sharesNow,
     quote,
-    gap: friday.ok && quote.kind === "ok" ? splitGap(quote.outUsdc, amount, quote.priceImpactPct) : null,
+    gap: friday.ok && quote.kind === "ok" ? gapFor(quote.outUsdc, amount, friday.priceUiShare, coin?.priceUsd, quote.priceImpactPct) : null,
     pool,
     session,
     fixture,

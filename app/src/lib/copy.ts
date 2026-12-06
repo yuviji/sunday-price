@@ -11,3 +11,34 @@ export function nextStep(code: string | null): string | null {
   if (code === "TOKEN_NOT_TRADABLE" || code === "NOT_TRADABLE") return null;
   return "Try a smaller amount.";
 }
+
+/** What looking up the route's pools on GeckoTerminal gave, when none of them came back with a reserve. */
+export type RouteLook = { pools: number; failed: boolean };
+
+const thePools = (n: number) => (n === 1 ? "the pool on this route holds" : "the pools on this route hold");
+
+/**
+ * Why the route's pools give no number. "Doesn't say" only when GeckoTerminal answered (pool not listed, or
+ * listed with no reserve); a failed call (429, timeout) says the call failed. Empty when there was no route.
+ */
+export function routeNote(look: RouteLook): string {
+  if (look.pools === 0) return "";
+  return look.failed
+    ? `GeckoTerminal didn't answer when we asked how much ${thePools(look.pools)}.`
+    : `GeckoTerminal doesn't say how much ${thePools(look.pools)}.`;
+}
+
+/**
+ * The liquidity sentence when Friday's pool gave no number either: none on record, not listed, or the call
+ * failed. `asked` is how many different pools went into the call.
+ */
+export function missingPoolLine(look: RouteLook, deepest: "none" | "unlisted" | "failed", asked: number): string {
+  if (deepest === "failed" && (look.pools === 0 || look.failed)) {
+    return `GeckoTerminal didn't answer when we asked how much ${asked === 1 ? "the pool holds" : "the pools hold"}.`;
+  }
+  const note = routeNote(look);
+  const then = note ? " It" : "GeckoTerminal";
+  if (deepest === "failed") return `${note}${then} didn't answer when we asked about the deepest pool.`;
+  if (deepest === "unlisted") return `${note}${then} doesn't list the deepest pool we have on record.`;
+  return `${note}${note ? " " : ""}We have no pool on record for this stock.`;
+}

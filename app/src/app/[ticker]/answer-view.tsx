@@ -2,11 +2,11 @@
 
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import type { Answer, Fixture } from "@/lib/answer.ts";
-import { nextStep, noFridayLine } from "@/lib/copy.ts";
+import { nextStep, noFridayLine, routeNote } from "@/lib/copy.ts";
 import { CHIP_CLOSED, CREDIT_LINES, CTA, FRIDAY_LABEL, TICKERS, UNAVAILABLE } from "@/lib/constants.ts";
 import { figureEm } from "@/lib/figure.ts";
 import { checkedLine, ptTime, quotedLine, routeVenues, shares, usd, usdAmount, usdCompact } from "@/lib/format.ts";
-import { type Gap, gapLines, SIGNED_USD } from "@/lib/gap.ts";
+import { type Gap, gapLines } from "@/lib/gap.ts";
 import { checkAmount } from "@/lib/request.ts";
 import { isStale } from "@/lib/stale.ts";
 
@@ -40,16 +40,17 @@ function Pool({ address, name }: { address: string; name: string }) {
   return <a href={poolUrl(address)}>{name} pool</a>;
 }
 
-/** Times ("9:56 PM PT") and signed amounts ("−$3.48") as nowrap spans, so they never split across lines. */
-const UNBROKEN = new RegExp(`(\\d{1,2}:\\d{2} [AP]M PT|${SIGNED_USD.source})`, "g");
+/** Times ("9:56 PM PT") as nowrap spans, so they never split across lines. */
+const UNBROKEN = /(\d{1,2}:\d{2} [AP]M PT)/g;
 function keepTogether(text: string): ReactNode {
   return text.split(UNBROKEN).map((part, i) => (i % 2 ? <span key={i} className="nowrap">{part}</span> : part));
 }
 
+/** Up to three lines, one source each: the total (Jupiter), the price move (CoinGecko), the sale's impact (Jupiter). */
 function Moved({ gap, amount }: { gap: Gap; amount: number }) {
   return (
-    <p className={`moved${gap.kind === "drift" ? "" : " moved-split"}`}>
-      {gapLines(gap, amount).map((line) => <span key={line}>{keepTogether(line)}</span>)}
+    <p className="moved">
+      {gapLines(gap, amount).map((line) => <span key={line}>{line}</span>)}
     </p>
   );
 }
@@ -60,7 +61,7 @@ function Stamp({ line, stale, onRefresh, pending }: { line: string; stale: boole
   return (
     <div className="stamp stamp-stale" role="status">
       <Icon kind="clock" />
-      <span>{keepTogether(line)}. Over 2 minutes old.</span>
+      <span>{keepTogether(line)}. <span className="nowrap">Over 2 minutes old.</span></span>
       <button type="button" onClick={onRefresh} disabled={pending}>Refresh</button>
     </div>
   );
@@ -114,7 +115,7 @@ function Result({ answer, stale, reload, pending }: { answer: Answer; stale: boo
 
 /** "How we got this number": a footnote under the answer, in short plain sentences. */
 function How({ answer }: { answer: Answer }) {
-  const { friday, quote, ticker, amount, pool, coin, gap } = answer;
+  const { friday, quote, ticker, amount, pool, coin } = answer;
   const bag = friday.ok ? `${shares(friday.shares)} ${ticker}` : answer.sharesNow !== null ? `${shares(answer.sharesNow)} ${ticker}` : ticker;
   const items: { lead: string; body: ReactNode }[] = [];
 
@@ -158,12 +159,13 @@ function How({ answer }: { answer: Answer }) {
       const venue = pool.label && pool.label !== "unknown" ? pool.label : dexName(pool.info.dex);
       liquidity = <>GeckoTerminal says the {venue} {link} on this route holds {size}.</>;
     } else {
-      const noRoute = pool.onRoute ? "GeckoTerminal doesn't say how much the pools on this route hold. " : "";
+      const note = routeNote(pool.look);
+      const who = note ? "It" : "GeckoTerminal";
       liquidity =
         size === null ? (
-          <>{noRoute}GeckoTerminal doesn't say how much the deepest {link} holds.</>
+          <>{note && `${note} `}{who} doesn't say how much the deepest {link} holds.</>
         ) : (
-          <>{noRoute}{pool.onRoute ? "It says" : "GeckoTerminal says"} the deepest {link} holds {size}.</>
+          <>{note && `${note} `}{who} says the deepest {link} holds {size}.</>
         );
     }
   }

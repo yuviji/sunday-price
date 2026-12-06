@@ -110,10 +110,13 @@ ul { list-style: none; }
   font-weight: 600;
 }
 .stamp-stale .icon { width: 20px; height: 20px; flex: none; }
-.stamp-stale span { flex: 1; padding: 10px 0; }
+.stamp-stale > span { flex: 1; padding: 10px 0; }
 .stamp-stale button { align-self: stretch; min-height: 44px; padding: 0 14px; border: 0; background: none; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 
-.moved { display: flex; flex-direction: column; min-height: 2.8em; margin-top: 10px; color: var(--press-brown); }
+/* Reserves the total plus the CoinGecko line (3 lines on a phone, 2 wide): that line can come and go between
+   refreshes at the same amount, so the input below stays put. The impact line only appears for big sales. */
+.moved { display: flex; flex-direction: column; gap: 4px; min-height: calc(4.2em + 4px); margin-top: 10px; color: var(--press-brown); }
+.moved span { text-wrap: pretty; }
 
 .verdict { margin-top: 14px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
 .verdict-word { display: flex; align-items: center; gap: 0.2em; font-size: var(--t-word); line-height: 1; font-weight: 750; letter-spacing: -0.03em; }
@@ -193,8 +196,7 @@ button:focus-visible, a:focus-visible, .stamp-stale button:focus-visible { outli
   .chip { line-height: 26px; padding: 2px 12px; }
   .then .stamp { margin-top: 4px; }
   .now-row { margin-top: 22px; }
-  .moved { flex-direction: row; flex-wrap: wrap; gap: 0 0.3em; min-height: 0; }
-  .moved-split { flex-direction: column; }
+  .moved { min-height: calc(2.8em + 4px); }
   .ask-row { flex-direction: row; }
   .field { flex: 0 1 320px; }
   .names { display: flex; align-items: center; gap: 24px; }
