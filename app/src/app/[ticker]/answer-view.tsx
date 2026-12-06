@@ -117,7 +117,7 @@ function How({ answer }: { answer: Answer }) {
       lead: `Friday's price: ${usd(friday.priceUiShare)} a share.`,
       body: (
         <>
-          The last {ticker} trade on Solana at or before 1:00 PM PT was at {ptTime(friday.candleStartPt)}. It comes from GeckoTerminal's minute candles for the <Pool address={friday.pool.address} name={friday.pool.name} />, after the xStock multiplier.
+          The last {ticker} trade on Solana before 1:00 PM PT Friday came at {ptTime(friday.candleStartPt)}. The price is from GeckoTerminal's one-minute data for the <Pool address={friday.pool.address} name={friday.pool.name} />, adjusted for the xStock multiplier.
         </>
       ),
     });
@@ -126,17 +126,17 @@ function How({ answer }: { answer: Answer }) {
     const why = noFridayLine(ticker, friday.noTrade);
     items.push({
       lead: "No Friday price.",
-      body: `${why} The sale is sized at CoinGecko's price now${answer.sharesNow !== null ? `: ${bag}` : ""}.`,
+      body: answer.sharesNow !== null ? `${why} So we ask Jupiter about ${usdAmount(amount)} worth at CoinGecko's price now: ${bag}.` : why,
     });
   }
 
   const venues = quote.kind === "ok" ? routeVenues(quote.route) : "";
-  const route = venues ? ` This one goes through ${venues}.` : "";
+  const route = venues ? ` This quote goes through ${venues}.` : "";
   items.push({
     lead: "Selling it now.",
     body:
       quote.kind === "ok"
-        ? `We ask Jupiter what ${bag} sells for in USDC, a digital dollar. Jupiter looks across Solana's exchanges for the best price.${route} It's a quote only: nothing is bought or sold.`
+        ? `We ask Jupiter what ${bag} sells for in USDC, a digital dollar. Jupiter looks across Solana's exchanges for the best price.${route} It's only a quote. Nothing is bought or sold.`
         : quote.kind === "cant_sell"
           ? `We asked Jupiter to sell ${bag} for USDC, a digital dollar. It found no way to do it. Nothing is bought or sold here.`
           : "We ask Jupiter for a live quote in USDC, a digital dollar. It didn't answer this time.",
@@ -146,18 +146,18 @@ function How({ answer }: { answer: Answer }) {
   if (pool.which === "missing") {
     liquidity = `We couldn't read it right now: ${pool.detail}.`;
   } else {
-    const held = pool.info.reserveUsd === null ? "an amount GeckoTerminal didn't report" : usdCompact(pool.info.reserveUsd);
     const link = <Pool address={pool.info.address} name={pool.info.name} />;
-    liquidity =
-      pool.which === "route" ? (
-        <>The {link} on {dexName(pool.info.dex)} holds {held}, per GeckoTerminal.</>
-      ) : (
-        <>
-          {pool.routeLabel ? `GeckoTerminal doesn't list the ${pool.routeLabel} pool Jupiter used. ` : ""}The deepest {link} holds {held}, per GeckoTerminal.
-        </>
-      );
+    const which = pool.which === "route" ? <>the {link} on {dexName(pool.info.dex)}</> : <>the deepest {link}</>;
+    const holds =
+      pool.info.reserveUsd === null ? <>GeckoTerminal doesn't say how much {which} holds.</> : <>GeckoTerminal says {which} holds {usdCompact(pool.info.reserveUsd)}.</>;
+    liquidity = (
+      <>
+        {pool.which === "deepest" && pool.routeLabel ? `GeckoTerminal doesn't list the ${pool.routeLabel} pool Jupiter used. ` : ""}
+        {holds}
+      </>
+    );
   }
-  const bigSale = gap?.kind === "split" ? " This sale is large next to that money, so it pushes the price down as it sells." : "";
+  const bigSale = gap?.kind === "split" ? " This sale is big enough to push the price down as it sells." : "";
   items.push({ lead: "Liquidity", body: <>is the money in a pool, ready to pay sellers. The more there is, the less one sale moves the price. {liquidity}{bigSale}</> });
 
   items.push(

@@ -42,5 +42,5 @@ export function gapLines(gap: Gap, fridayAmount: number): string[] {
     return [`${usd(Math.abs(gap.total))} ${gap.total < 0 ? "less" : "more"} than Friday's ${usdAmount(fridayAmount)}.`, `${PRICE_MOVED}.`];
   }
   const drift = isZero(gap.drift) ? "Price hasn't moved since Friday." : `${PRICE_MOVED}: ${signedUsd(gap.drift)}`;
-  return [drift, `Selling this much moves the price ${impactPercent(gap.impactPct)}: ${signedUsd(gap.impact)} (Jupiter's estimate).`];
+  return [drift, `Selling this much moves the price ${impactPercent(gap.impactPct)}: ${signedUsd(gap.impact)}, by Jupiter's estimate.`];
 }

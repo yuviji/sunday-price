@@ -46,7 +46,7 @@ test("a 73.9% impact splits into a small price move and the sale's own impact, s
   const lines = gapLines(gap, 1_000_000);
   assert.deepEqual(lines, [
     "Price moved since Friday: +$298.23",
-    "Selling this much moves the price 73.9%: −$739,096.39 (Jupiter's estimate).",
+    "Selling this much moves the price 73.9%: −$739,096.39, by Jupiter's estimate.",
   ]);
   for (const line of lines) assert.doesNotMatch(line, words);
   assert.equal(routeVenues(q.route), "Raydium CLMM and Manifest");
@@ -57,14 +57,14 @@ test("a 0.35% impact is real: two lines, percent to 2 decimals", () => {
   assert.equal(gap.kind, "split");
   assert.deepEqual(gapLines(gap, 1000), [
     "Price moved since Friday: −$6.52",
-    "Selling this much moves the price 0.35%: −$3.48 (Jupiter's estimate).",
+    "Selling this much moves the price 0.35%: −$3.48, by Jupiter's estimate.",
   ]);
 });
 
 test("a price that rose since Friday shows a plus, with the impact still a minus", () => {
   assert.deepEqual(gapLines(splitGap(103.2, 100, 0.35), 100), [
     "Price moved since Friday: +$3.56",
-    "Selling this much moves the price 0.35%: −$0.36 (Jupiter's estimate).",
+    "Selling this much moves the price 0.35%: −$0.36, by Jupiter's estimate.",
   ]);
   assert.deepEqual(gapLines(splitGap(101.25, 100, 0.005), 100), ["$1.25 more than Friday's $100.", "Price moved since Friday."]);
 });

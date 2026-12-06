@@ -42,7 +42,7 @@ export function classifyReply(reply: HttpResult, host: string, symbol: string): 
     const outRaw = dig(body, "outAmount");
     if (typeof outRaw === "string" && /^\d+$/.test(outRaw)) {
       if (BigInt(outRaw) === 0n) {
-        return { kind: "cant_sell", code: "ZERO_OUT", reason: `Jupiter found a route, but selling this ${symbol} would return nothing.`, quotedAt: reply.at };
+        return { kind: "cant_sell", code: "ZERO_OUT", reason: `Jupiter says this much ${symbol} would sell for $0.`, quotedAt: reply.at };
       }
       const impact = num(dig(body, "priceImpactPct"));
       const plan = (dig(body, "routePlan") as unknown[] | undefined) ?? [];
@@ -68,7 +68,7 @@ export function classifyReply(reply: HttpResult, host: string, symbol: string): 
     const code = typeof dig(body, "errorCode") === "string" ? (dig(body, "errorCode") as string) : null;
     const message = String(dig(body, "error") ?? reply.text ?? "");
     if ((code && NO_ROUTE_CODES.has(code)) || /no routes? found|could not find any route|route not found/i.test(message)) {
-      return { kind: "cant_sell", code: code ?? "NO_ROUTES_FOUND", reason: `Jupiter found no way to sell this much ${symbol} for dollars (USDC) right now.`, quotedAt: reply.at };
+      return { kind: "cant_sell", code: code ?? "NO_ROUTES_FOUND", reason: `Jupiter found no way to sell this much ${symbol} right now.`, quotedAt: reply.at };
     }
     if ((code && NOT_TRADABLE_CODES.has(code)) || /not tradable|cannot be traded/i.test(message)) {
       return { kind: "cant_sell", code: code ?? "TOKEN_NOT_TRADABLE", reason: `Jupiter says ${symbol} can't be traded right now.`, quotedAt: reply.at };
