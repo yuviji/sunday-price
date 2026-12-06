@@ -125,7 +125,7 @@ By ticker, Friday prices: NVDAx 25 of 26, SPYx 24, CRCLx 24, TSLAx 25, QQQx 20, 
 
 ## Size
 
-Committed: about 19.8 MB in all (raw 18.2 MB across 594 gzipped files: 549 GeckoTerminal pages, 18 CoinGecko chunks, 6 mint reads and 21 probe responses, which unpack to 57.9 MB; `manifest.json` 0.67 MB; `weekends.v1.json` 0.95 MB). Per ticker: NVDAx 4.8 MB, SPYx 4.0, CRCLx 2.8, TSLAx 2.5, QQQx 2.1, AAPLx 1.9.
+Committed: about 19.9 MB in all (raw 18.2 MB across 594 gzipped files: 549 GeckoTerminal pages, 18 CoinGecko chunks, 6 mint reads and 21 probe responses, which unpack to 57.9 MB; `manifest.json` 0.67 MB; `weekends.v1.json` 0.95 MB). Per ticker: NVDAx 4.8 MB, SPYx 4.0, CRCLx 2.8, TSLAx 2.5, QQQx 2.1, AAPLx 1.9.
 
 ## Known gaps
 
