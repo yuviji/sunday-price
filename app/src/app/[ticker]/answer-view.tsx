@@ -42,6 +42,54 @@ function liquidityText({ pool }: Answer): string {
   return `${skipped}The deepest ${pool.info.name} pool holds ${held}, per GeckoTerminal.`;
 }
 
+function sellingText({ quote, friday, ticker, pool }: Answer): string {
+  const which = friday.ok ? "those" : "that";
+  switch (quote.kind) {
+    case "ok":
+      return `A live Jupiter quote to sell ${which} ${ticker} for USDC, a dollar stablecoin${pool.routeLabel ? `, routed through ${pool.routeLabel}` : ""}. A quote only: nothing is bought or sold.`;
+    case "cant_sell":
+      return `Jupiter was asked to sell ${which} ${ticker} for USDC and found no way to do it. Nothing is bought or sold here.`;
+    default:
+      return "We ask Jupiter for a live quote to sell for USDC, a dollar stablecoin. It didn't answer this time.";
+  }
+}
+
+function ErrorVerdict({ message, onRetry, pending }: { message: string; onRetry: () => void; pending: boolean }) {
+  return (
+    <div className="verdict verdict-error">
+      <p className="verdict-word"><Icon kind="offline" />{message}</p>
+      <button type="button" className="secondary" onClick={onRetry} disabled={pending}>Retry</button>
+    </div>
+  );
+}
+
+/** The hero slot: the dollars, Can't sell with its reason, or what went wrong with a Retry. */
+function Result({ answer, onRetry, pending }: { answer: Answer; onRetry: () => void; pending: boolean }) {
+  const { quote, amount, gapUsd } = answer;
+  switch (quote.kind) {
+    case "ok": {
+      const figure = usd(quote.outUsdc);
+      return (
+        <>
+          <p className="figure" style={{ "--chars": figure.length } as React.CSSProperties}>{figure}</p>
+          {gapUsd !== null && <p className="moved">{movedLine(gapUsd, amount)}</p>}
+        </>
+      );
+    }
+    case "cant_sell":
+      return (
+        <div className="verdict verdict-risk">
+          <p className="verdict-word"><Icon kind="blocked" />Can't sell</p>
+          <p className="verdict-reason">{quote.reason}</p>
+        </div>
+      );
+    case "unavailable":
+      return <ErrorVerdict message="Couldn't get a quote from Jupiter right now." onRetry={onRetry} pending={pending} />;
+    case "not_sized":
+      return <ErrorVerdict message={quote.detail} onRetry={onRetry} pending={pending} />;
+  }
+}
+
 export function AnswerView({ initial }: { initial: Answer }) {
   const [answer, setAnswer] = useState(initial);
   const [text, setText] = useState(String(initial.amount));
@@ -96,7 +144,6 @@ export function AnswerView({ initial }: { initial: Answer }) {
   const clock = now === null ? null : now + (fixture === "stale" ? 3 * 60_000 : 0);
   const quoted = quote.kind === "ok" || quote.kind === "cant_sell";
   const stale = clock !== null && quoted && isStale(quote.quotedAt, clock);
-  const figure = quote.kind === "ok" ? usd(quote.outUsdc) : "";
 
   return (
     <main className="page">
@@ -126,28 +173,9 @@ export function AnswerView({ initial }: { initial: Answer }) {
         </div>
 
         {reachError ? (
-          <div className="verdict verdict-error">
-            <p className="verdict-word"><Icon kind="offline" />Couldn't reach this page's server.</p>
-            <button type="button" className="secondary" onClick={() => load(amount)} disabled={pending}>Retry</button>
-          </div>
-        ) : quote.kind === "ok" ? (
-          <>
-            <p className="figure" style={{ "--chars": figure.length } as React.CSSProperties}>{figure}</p>
-            {answer.gapUsd !== null && <p className="moved">{movedLine(answer.gapUsd, amount)}</p>}
-          </>
-        ) : quote.kind === "cant_sell" ? (
-          <div className="verdict verdict-risk">
-            <p className="verdict-word"><Icon kind="blocked" />Can't sell</p>
-            <p className="verdict-reason">{quote.reason}</p>
-          </div>
+          <ErrorVerdict message="Couldn't reach this page's server." onRetry={() => load(amount)} pending={pending} />
         ) : (
-          <div className="verdict verdict-error">
-            <p className="verdict-word">
-              <Icon kind="offline" />
-              {quote.kind === "unavailable" ? "Couldn't get a quote from Jupiter right now." : quote.detail}
-            </p>
-            <button type="button" className="secondary" onClick={() => load(amount)} disabled={pending}>Retry</button>
-          </div>
+          <Result answer={answer} onRetry={() => load(amount)} pending={pending} />
         )}
 
         <div className="notes">
@@ -204,11 +232,7 @@ export function AnswerView({ initial }: { initial: Answer }) {
           <div>
             <dt>Selling it now</dt>
             <dd>
-              {quote.kind === "ok"
-                ? `A live Jupiter quote to sell ${friday.ok ? "those" : "that"} ${ticker} for USDC, a dollar stablecoin${answer.pool.routeLabel ? `, routed through ${answer.pool.routeLabel}` : ""}. A quote only: nothing is bought or sold.`
-                : quote.kind === "cant_sell"
-                  ? `Jupiter was asked to sell ${friday.ok ? "those" : "that"} ${ticker} for USDC and found no way to do it. Nothing is bought or sold here.`
-                  : "We ask Jupiter for a live quote to sell for USDC, a dollar stablecoin. It didn't answer this time."}
+              {sellingText(answer)}
             </dd>
           </div>
           <div>

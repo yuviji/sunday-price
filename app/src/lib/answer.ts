@@ -1,7 +1,7 @@
 // One answer for one name and one Friday amount: Friday's reference, a live Jupiter sell quote for the
 // tokens that amount bought, CoinGecko's price and name, the pool's liquidity, and the session clock.
 // Server only. Every number comes from the committed Friday file or a live call made here.
-import { TOKENS, type Ticker, XSTOCK_DECIMALS } from "./constants.ts";
+import { TOKENS, type Ticker } from "./constants.ts";
 import { cachedMarkets, type CoinInfo } from "./coingecko.ts";
 import { FRIDAY_FILE, fridayRef, type OnchainFile, rawInFor, sharesFor } from "./friday.ts";
 import { cachedPool, type PoolInfo } from "./geckoterminal.ts";
@@ -116,9 +116,9 @@ export async function getAnswer(ticker: Ticker, amount: number, fixture: Fixture
       const mult = mintInfo.ok ? multiplierNow(mintInfo.info) : null;
       const at = new Date().toISOString();
       if (!price) return { kind: "not_sized", detail: `CoinGecko's price for ${ticker} is missing right now, so we can't size the sale.`, quotedAt: at };
-      if (!mult || !mintInfo.ok) return { kind: "not_sized", detail: `Couldn't read ${ticker}'s share multiplier from Solana right now, so we can't size the sale.`, quotedAt: at };
+      if (!mintInfo.ok || !mult) return { kind: "not_sized", detail: `Couldn't read ${ticker}'s share multiplier from Solana right now, so we can't size the sale.`, quotedAt: at };
       sharesNow = amount / price;
-      rawIn = rawForShares(sharesNow, mult, mintInfo.info.decimals ?? XSTOCK_DECIMALS);
+      rawIn = rawForShares(sharesNow, mult, mintInfo.info.decimals);
       sizedBy = "coingecko_now";
       return quoteFor(mint, rawIn, ticker, fixture);
     })();
