@@ -1700,6 +1700,34 @@
    "ticker": "AAPLx",
    "url": "https://api.geckoterminal.com/api/v2/networks/solana/pools/ApniVWuZbZoruTAJdyJcLBA4AVw4DKGdV5fHxo6qrAZT/ohlcv/minute?aggregate=1&before_timestamp=1796595840&limit=1000&currency=usd&token=base"
   },
+  "raw/AAPLx/solana-rpc/getAccountInfo-XsbEhLAtcf6HdfpFZ5xEMdqW8nfAvcsP5bdudRLJzJp-20261206T223547Z.json.gz": {
+   "attempts": [
+    {
+     "fetched_at_utc": "2026-12-06T22:35:47Z",
+     "http_status": 200
+    }
+   ],
+   "bytes_raw": 1785,
+   "fetched_at_utc": "2026-12-06T22:35:47Z",
+   "http_status": 200,
+   "kind": "mint_account",
+   "mint": "XsbEhLAtcf6HdfpFZ5xEMdqW8nfAvcsP5bdudRLJzJp",
+   "request": {
+    "id": 1,
+    "jsonrpc": "2.0",
+    "method": "getAccountInfo",
+    "params": [
+     "XsbEhLAtcf6HdfpFZ5xEMdqW8nfAvcsP5bdudRLJzJp",
+     {
+      "encoding": "jsonParsed"
+     }
+    ]
+   },
+   "sha256_raw": "8d08e0b1f1d4d729488196fdeddfdc6cfa539e44d8589fb0fd78c05b8002579b",
+   "source": "solana-rpc",
+   "ticker": "AAPLx",
+   "url": "https://api.mainnet-beta.solana.com"
+  },
   "raw/CRCLx/coingecko/circle-xstock_1781287200_1788631200.json.gz": {
    "attempts": [
     {
@@ -3628,6 +3656,34 @@
    "source": "geckoterminal",
    "ticker": "CRCLx",
    "url": "https://api.geckoterminal.com/api/v2/networks/solana/pools/Hv44BZaqT5URrrAtGk6jvfbWKL2PytWA4ur2r1QnvtQa/ohlcv/minute?aggregate=1&before_timestamp=1796595360&limit=1000&currency=usd&token=base"
+  },
+  "raw/CRCLx/solana-rpc/getAccountInfo-XsueG8BtpquVJX9LVLLEGuViXUungE6WmK5YZ3p3bd1-20261206T223543Z.json.gz": {
+   "attempts": [
+    {
+     "fetched_at_utc": "2026-12-06T22:35:43Z",
+     "http_status": 200
+    }
+   ],
+   "bytes_raw": 1745,
+   "fetched_at_utc": "2026-12-06T22:35:43Z",
+   "http_status": 200,
+   "kind": "mint_account",
+   "mint": "XsueG8BtpquVJX9LVLLEGuViXUungE6WmK5YZ3p3bd1",
+   "request": {
+    "id": 1,
+    "jsonrpc": "2.0",
+    "method": "getAccountInfo",
+    "params": [
+     "XsueG8BtpquVJX9LVLLEGuViXUungE6WmK5YZ3p3bd1",
+     {
+      "encoding": "jsonParsed"
+     }
+    ]
+   },
+   "sha256_raw": "ae33264bac163ef00cea3254075731a1a56f20ae4932b57e27df93f3159d4e90",
+   "source": "solana-rpc",
+   "ticker": "CRCLx",
+   "url": "https://api.mainnet-beta.solana.com"
   },
   "raw/NVDAx/coingecko/nvidia-xstock_1781287200_1788631200.json.gz": {
    "attempts": [
@@ -6892,6 +6948,34 @@
    "ticker": "NVDAx",
    "url": "https://api.geckoterminal.com/api/v2/networks/solana/pools/6R4r93V5fcMzc13CL2enEepDSYcr4Qx3ptZBDwudTXCo/ohlcv/minute?aggregate=1&before_timestamp=1796594880&limit=1000&currency=usd&token=base"
   },
+  "raw/NVDAx/solana-rpc/getAccountInfo-Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh-20261206T223540Z.json.gz": {
+   "attempts": [
+    {
+     "fetched_at_utc": "2026-12-06T22:35:40Z",
+     "http_status": 200
+    }
+   ],
+   "bytes_raw": 1785,
+   "fetched_at_utc": "2026-12-06T22:35:40Z",
+   "http_status": 200,
+   "kind": "mint_account",
+   "mint": "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh",
+   "request": {
+    "id": 1,
+    "jsonrpc": "2.0",
+    "method": "getAccountInfo",
+    "params": [
+     "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh",
+     {
+      "encoding": "jsonParsed"
+     }
+    ]
+   },
+   "sha256_raw": "2d93cd443f80649763f4514fddfd6db305c6e9032155ead339a2deee810784da",
+   "source": "solana-rpc",
+   "ticker": "NVDAx",
+   "url": "https://api.mainnet-beta.solana.com"
+  },
   "raw/QQQx/coingecko/nasdaq-xstock_1781287200_1788631200.json.gz": {
    "attempts": [
     {
@@ -8498,6 +8582,34 @@
    "source": "geckoterminal",
    "ticker": "QQQx",
    "url": "https://api.geckoterminal.com/api/v2/networks/solana/pools/FSLSua26xaXSLUG31SnyifgS6wgkRh5SirbCZW9zXNoG/ohlcv/minute?aggregate=1&before_timestamp=1796595660&limit=1000&currency=usd&token=base"
+  },
+  "raw/QQQx/solana-rpc/getAccountInfo-Xs8S1uUs1zvS2p7iwtsG3b6fkhpvmwz4GYU3gWAmWHZ-20261206T223546Z.json.gz": {
+   "attempts": [
+    {
+     "fetched_at_utc": "2026-12-06T22:35:46Z",
+     "http_status": 200
+    }
+   ],
+   "bytes_raw": 1783,
+   "fetched_at_utc": "2026-12-06T22:35:46Z",
+   "http_status": 200,
+   "kind": "mint_account",
+   "mint": "Xs8S1uUs1zvS2p7iwtsG3b6fkhpvmwz4GYU3gWAmWHZ",
+   "request": {
+    "id": 1,
+    "jsonrpc": "2.0",
+    "method": "getAccountInfo",
+    "params": [
+     "Xs8S1uUs1zvS2p7iwtsG3b6fkhpvmwz4GYU3gWAmWHZ",
+     {
+      "encoding": "jsonParsed"
+     }
+    ]
+   },
+   "sha256_raw": "ad0cc93e43643ec27bba1de0822d0c73cfb7b869f7070fd197c3b270e1ceacd0",
+   "source": "solana-rpc",
+   "ticker": "QQQx",
+   "url": "https://api.mainnet-beta.solana.com"
   },
   "raw/SPYx/coingecko/sp500-xstock_1781287200_1788631200.json.gz": {
    "attempts": [
@@ -11302,6 +11414,34 @@
    "ticker": "SPYx",
    "url": "https://api.geckoterminal.com/api/v2/networks/solana/pools/4pCZCVEiYyT4efNdXUdL2tJF8VGMgiMXrZWq6FiNXhRw/ohlcv/minute?aggregate=1&before_timestamp=1796595120&limit=1000&currency=usd&token=base"
   },
+  "raw/SPYx/solana-rpc/getAccountInfo-XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W-20261206T223541Z.json.gz": {
+   "attempts": [
+    {
+     "fetched_at_utc": "2026-12-06T22:35:41Z",
+     "http_status": 200
+    }
+   ],
+   "bytes_raw": 1780,
+   "fetched_at_utc": "2026-12-06T22:35:41Z",
+   "http_status": 200,
+   "kind": "mint_account",
+   "mint": "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W",
+   "request": {
+    "id": 1,
+    "jsonrpc": "2.0",
+    "method": "getAccountInfo",
+    "params": [
+     "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W",
+     {
+      "encoding": "jsonParsed"
+     }
+    ]
+   },
+   "sha256_raw": "fd58688a7db9958d148b89c2833fba69453a917f947da29530f4151f5bd9506b",
+   "source": "solana-rpc",
+   "ticker": "SPYx",
+   "url": "https://api.mainnet-beta.solana.com"
+  },
   "raw/TSLAx/coingecko/tesla-xstock_1781287200_1788631200.json.gz": {
    "attempts": [
     {
@@ -13023,6 +13163,370 @@
    "source": "geckoterminal",
    "ticker": "TSLAx",
    "url": "https://api.geckoterminal.com/api/v2/networks/solana/pools/6FQQyf7UcyU86TZC1cmAcfC4a18SJyDggEKtQfTJWmfs/ohlcv/minute?aggregate=1&before_timestamp=1796595480&limit=1000&currency=usd&token=base"
+  },
+  "raw/TSLAx/solana-rpc/getAccountInfo-XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB-20261206T223544Z.json.gz": {
+   "attempts": [
+    {
+     "fetched_at_utc": "2026-12-06T22:35:44Z",
+     "http_status": 200
+    }
+   ],
+   "bytes_raw": 1743,
+   "fetched_at_utc": "2026-12-06T22:35:44Z",
+   "http_status": 200,
+   "kind": "mint_account",
+   "mint": "XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB",
+   "request": {
+    "id": 1,
+    "jsonrpc": "2.0",
+    "method": "getAccountInfo",
+    "params": [
+     "XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB",
+     {
+      "encoding": "jsonParsed"
+     }
+    ]
+   },
+   "sha256_raw": "39cdb3922a19eb3aa05cbb484c2f96682e85a7fbac645dbd08bbac3adf331e15",
+   "source": "solana-rpc",
+   "ticker": "TSLAx",
+   "url": "https://api.mainnet-beta.solana.com"
+  },
+  "raw/_window-probe/20261206T223548Z/before-1780642800.json.gz": {
+   "attempts": [
+    {
+     "fetched_at_utc": "2026-12-06T22:35:48Z",
+     "http_status": 401
+    }
+   ],
+   "before_timestamp": 1780642800,
+   "bytes_raw": 315,
+   "fetched_at_utc": "2026-12-06T22:35:48Z",
+   "http_status": 401,
+   "kind": "window_probe",
+   "sha256_raw": "6ff0fabf9665cb1ac8d32048c341981414a1eeb478d08e0651344028c232ef8b",
+   "source": "geckoterminal",
+   "url": "https://api.geckoterminal.com/api/v2/networks/solana/pools/49iMatQtoyabsYAQc8GafVq6aeBFVDxSRH44oiatyyw6/ohlcv/minute?aggregate=1&before_timestamp=1780642800&limit=2&currency=usd&token=base"
+  },
+  "raw/_window-probe/20261206T223548Z/before-1780664400.json.gz": {
+   "attempts": [
+    {
+     "fetched_at_utc": "2026-12-06T22:35:50Z",
+     "http_status": 401
+    }
+   ],
+   "before_timestamp": 1780664400,
+   "bytes_raw": 315,
+   "fetched_at_utc": "2026-12-06T22:35:50Z",
+   "http_status": 401,
+   "kind": "window_probe",
+   "sha256_raw": "15e582280fd26030cf6ea66dc1d26163f86ced47ce75a5541cec3e61b53bc252",
+   "source": "geckoterminal",
+   "url": "https://api.geckoterminal.com/api/v2/networks/solana/pools/49iMatQtoyabsYAQc8GafVq6aeBFVDxSRH44oiatyyw6/ohlcv/minute?aggregate=1&before_timestamp=1780664400&limit=2&currency=usd&token=base"
+  },
+  "raw/_window-probe/20261206T223548Z/before-1780686000.json.gz": {
+   "attempts": [
+    {
+     "fetched_at_utc": "2026-12-06T22:35:52Z",
+     "http_status": 401
+    }
+   ],
+   "before_timestamp": 1780686000,
+   "bytes_raw": 315,
+   "fetched_at_utc": "2026-12-06T22:35:52Z",
+   "http_status": 401,
+   "kind": "window_probe",
+   "sha256_raw": "aa912177dfaa40ad7a84c88dd0da1b4c65694695de0d85a26b82fa0de7a8cd99",
+   "source": "geckoterminal",
+   "url": "https://api.geckoterminal.com/api/v2/networks/solana/pools/49iMatQtoyabsYAQc8GafVq6aeBFVDxSRH44oiatyyw6/ohlcv/minute?aggregate=1&before_timestamp=1780686000&limit=2&currency=usd&token=base"
+  },
+  "raw/_window-probe/20261206T223548Z/before-1780707600.json.gz": {
+   "attempts": [
+    {
+     "fetched_at_utc": "2026-12-06T22:35:54Z",
+     "http_status": 401
+    }
+   ],
+   "before_timestamp": 1780707600,
+   "bytes_raw": 315,
+   "fetched_at_utc": "2026-12-06T22:35:54Z",
+   "http_status": 401,
+   "kind": "window_probe",
+   "sha256_raw": "92f6187cfc89c6ce84e708307d553343985b736ca1330f6807fc329e30709209",
+   "source": "geckoterminal",
+   "url": "https://api.geckoterminal.com/api/v2/networks/solana/pools/49iMatQtoyabsYAQc8GafVq6aeBFVDxSRH44oiatyyw6/ohlcv/minute?aggregate=1&before_timestamp=1780707600&limit=2&currency=usd&token=base"
+  },
+  "raw/_window-probe/20261206T223548Z/before-1780729200.json.gz": {
+   "attempts": [
+    {
+     "fetched_at_utc": "2026-12-06T22:35:56Z",
+     "http_status": 401
+    }
+   ],
+   "before_timestamp": 1780729200,
+   "bytes_raw": 315,
+   "fetched_at_utc": "2026-12-06T22:35:56Z",
+   "http_status": 401,
+   "kind": "window_probe",
+   "sha256_raw": "710dcabf233b75d60296b36943a107af048d7f986cda9d1f135eb97a687bfe2f",
+   "source": "geckoterminal",
+   "url": "https://api.geckoterminal.com/api/v2/networks/solana/pools/49iMatQtoyabsYAQc8GafVq6aeBFVDxSRH44oiatyyw6/ohlcv/minute?aggregate=1&before_timestamp=1780729200&limit=2&currency=usd&token=base"
+  },
+  "raw/_window-probe/20261206T223548Z/before-1780750800.json.gz": {
+   "attempts": [
+    {
+     "fetched_at_utc": "2026-12-06T22:35:59Z",
+     "http_status": 401
+    }
+   ],
+   "before_timestamp": 1780750800,
+   "bytes_raw": 315,
+   "fetched_at_utc": "2026-12-06T22:35:59Z",
+   "http_status": 401,
+   "kind": "window_probe",
+   "sha256_raw": "6c039847b58631689e4052d3c54a2764eeb8661a8d3afda97f4113725d2417cd",
+   "source": "geckoterminal",
+   "url": "https://api.geckoterminal.com/api/v2/networks/solana/pools/49iMatQtoyabsYAQc8GafVq6aeBFVDxSRH44oiatyyw6/ohlcv/minute?aggregate=1&before_timestamp=1780750800&limit=2&currency=usd&token=base"
+  },
+  "raw/_window-probe/20261206T223548Z/before-1780772400.json.gz": {
+   "attempts": [
+    {
+     "fetched_at_utc": "2026-12-06T22:36:01Z",
+     "http_status": 401
+    }
+   ],
+   "before_timestamp": 1780772400,
+   "bytes_raw": 315,
+   "fetched_at_utc": "2026-12-06T22:36:01Z",
+   "http_status": 401,
+   "kind": "window_probe",
+   "sha256_raw": "c1a0bbbb7c6c77ee017798e1f1bb49e8e244fe513bad324a8bb4b581312b1cf0",
+   "source": "geckoterminal",
+   "url": "https://api.geckoterminal.com/api/v2/networks/solana/pools/49iMatQtoyabsYAQc8GafVq6aeBFVDxSRH44oiatyyw6/ohlcv/minute?aggregate=1&before_timestamp=1780772400&limit=2&currency=usd&token=base"
+  },
+  "raw/_window-probe/20261206T223548Z/before-1780794000.json.gz": {
+   "attempts": [
+    {
+     "fetched_at_utc": "2026-12-06T22:36:03Z",
+     "http_status": 200
+    }
+   ],
+   "before_timestamp": 1780794000,
+   "bytes_raw": 606,
+   "fetched_at_utc": "2026-12-06T22:36:03Z",
+   "http_status": 200,
+   "kind": "window_probe",
+   "sha256_raw": "37f309cc722584be07d1f0126e3cdb1ec8345c22afd7d207535b83b2d62ce7b0",
+   "source": "geckoterminal",
+   "url": "https://api.geckoterminal.com/api/v2/networks/solana/pools/49iMatQtoyabsYAQc8GafVq6aeBFVDxSRH44oiatyyw6/ohlcv/minute?aggregate=1&before_timestamp=1780794000&limit=2&currency=usd&token=base"
+  },
+  "raw/_window-probe/20261206T223548Z/before-1780815600.json.gz": {
+   "attempts": [
+    {
+     "fetched_at_utc": "2026-12-06T22:36:05Z",
+     "http_status": 200
+    }
+   ],
+   "before_timestamp": 1780815600,
+   "bytes_raw": 606,
+   "fetched_at_utc": "2026-12-06T22:36:05Z",
+   "http_status": 200,
+   "kind": "window_probe",
+   "sha256_raw": "adbc84bc0532a1cd125eb945d7d1f31b196394fcd1518d67adbcffc5d534346b",
+   "source": "geckoterminal",
+   "url": "https://api.geckoterminal.com/api/v2/networks/solana/pools/49iMatQtoyabsYAQc8GafVq6aeBFVDxSRH44oiatyyw6/ohlcv/minute?aggregate=1&before_timestamp=1780815600&limit=2&currency=usd&token=base"
+  },
+  "raw/_window-probe/20261206T223548Z/before-1780837200.json.gz": {
+   "attempts": [
+    {
+     "fetched_at_utc": "2026-12-06T22:36:07Z",
+     "http_status": 200
+    }
+   ],
+   "before_timestamp": 1780837200,
+   "bytes_raw": 613,
+   "fetched_at_utc": "2026-12-06T22:36:07Z",
+   "http_status": 200,
+   "kind": "window_probe",
+   "sha256_raw": "af1677a6025af23fac248c980ef0dd049bd244905c7c3db78295596c4e7621e8",
+   "source": "geckoterminal",
+   "url": "https://api.geckoterminal.com/api/v2/networks/solana/pools/49iMatQtoyabsYAQc8GafVq6aeBFVDxSRH44oiatyyw6/ohlcv/minute?aggregate=1&before_timestamp=1780837200&limit=2&currency=usd&token=base"
+  },
+  "raw/_window-probe/20261206T223548Z/before-1780858800.json.gz": {
+   "attempts": [
+    {
+     "fetched_at_utc": "2026-12-06T22:36:10Z",
+     "http_status": 200
+    }
+   ],
+   "before_timestamp": 1780858800,
+   "bytes_raw": 611,
+   "fetched_at_utc": "2026-12-06T22:36:10Z",
+   "http_status": 200,
+   "kind": "window_probe",
+   "sha256_raw": "f6be1194622661f65d87b93bceb2a6a0db1f525674d5ff4a753bc414aa1f672a",
+   "source": "geckoterminal",
+   "url": "https://api.geckoterminal.com/api/v2/networks/solana/pools/49iMatQtoyabsYAQc8GafVq6aeBFVDxSRH44oiatyyw6/ohlcv/minute?aggregate=1&before_timestamp=1780858800&limit=2&currency=usd&token=base"
+  },
+  "raw/_window-probe/20261206T223548Z/before-1780880400.json.gz": {
+   "attempts": [
+    {
+     "fetched_at_utc": "2026-12-06T22:36:12Z",
+     "http_status": 200
+    }
+   ],
+   "before_timestamp": 1780880400,
+   "bytes_raw": 610,
+   "fetched_at_utc": "2026-12-06T22:36:12Z",
+   "http_status": 200,
+   "kind": "window_probe",
+   "sha256_raw": "3070211b417418897051de8daa22fb883c197f9accf799bc87e6771f3a879a2e",
+   "source": "geckoterminal",
+   "url": "https://api.geckoterminal.com/api/v2/networks/solana/pools/49iMatQtoyabsYAQc8GafVq6aeBFVDxSRH44oiatyyw6/ohlcv/minute?aggregate=1&before_timestamp=1780880400&limit=2&currency=usd&token=base"
+  },
+  "raw/_window-probe/20261206T223548Z/before-1780902000.json.gz": {
+   "attempts": [
+    {
+     "fetched_at_utc": "2026-12-06T22:36:14Z",
+     "http_status": 200
+    }
+   ],
+   "before_timestamp": 1780902000,
+   "bytes_raw": 613,
+   "fetched_at_utc": "2026-12-06T22:36:14Z",
+   "http_status": 200,
+   "kind": "window_probe",
+   "sha256_raw": "6b70af71559cff5a1afb870e4859c25cb65fc292c86e6c375fefc612c13ed842",
+   "source": "geckoterminal",
+   "url": "https://api.geckoterminal.com/api/v2/networks/solana/pools/49iMatQtoyabsYAQc8GafVq6aeBFVDxSRH44oiatyyw6/ohlcv/minute?aggregate=1&before_timestamp=1780902000&limit=2&currency=usd&token=base"
+  },
+  "raw/_window-probe/20261206T223548Z/before-1780923600.json.gz": {
+   "attempts": [
+    {
+     "fetched_at_utc": "2026-12-06T22:36:16Z",
+     "http_status": 200
+    }
+   ],
+   "before_timestamp": 1780923600,
+   "bytes_raw": 605,
+   "fetched_at_utc": "2026-12-06T22:36:16Z",
+   "http_status": 200,
+   "kind": "window_probe",
+   "sha256_raw": "0ce7f2c131a0962ad9c5ee1657b4ea8784a131c81e10e500b55e4bcf03629c15",
+   "source": "geckoterminal",
+   "url": "https://api.geckoterminal.com/api/v2/networks/solana/pools/49iMatQtoyabsYAQc8GafVq6aeBFVDxSRH44oiatyyw6/ohlcv/minute?aggregate=1&before_timestamp=1780923600&limit=2&currency=usd&token=base"
+  },
+  "raw/_window-probe/20261206T223548Z/before-1780945200.json.gz": {
+   "attempts": [
+    {
+     "fetched_at_utc": "2026-12-06T22:36:18Z",
+     "http_status": 200
+    }
+   ],
+   "before_timestamp": 1780945200,
+   "bytes_raw": 609,
+   "fetched_at_utc": "2026-12-06T22:36:18Z",
+   "http_status": 200,
+   "kind": "window_probe",
+   "sha256_raw": "07d0ced62aaf11decbcecb9c03486ab4b9c50b49d0a569d93475f2ffba6d6cd4",
+   "source": "geckoterminal",
+   "url": "https://api.geckoterminal.com/api/v2/networks/solana/pools/49iMatQtoyabsYAQc8GafVq6aeBFVDxSRH44oiatyyw6/ohlcv/minute?aggregate=1&before_timestamp=1780945200&limit=2&currency=usd&token=base"
+  },
+  "raw/_window-probe/20261206T223548Z/before-1780966800.json.gz": {
+   "attempts": [
+    {
+     "fetched_at_utc": "2026-12-06T22:36:21Z",
+     "http_status": 200
+    }
+   ],
+   "before_timestamp": 1780966800,
+   "bytes_raw": 611,
+   "fetched_at_utc": "2026-12-06T22:36:21Z",
+   "http_status": 200,
+   "kind": "window_probe",
+   "sha256_raw": "732149ddad884412aa2ba54b58ea3db8f03f50033d866ff150920ece81d4ba2d",
+   "source": "geckoterminal",
+   "url": "https://api.geckoterminal.com/api/v2/networks/solana/pools/49iMatQtoyabsYAQc8GafVq6aeBFVDxSRH44oiatyyw6/ohlcv/minute?aggregate=1&before_timestamp=1780966800&limit=2&currency=usd&token=base"
+  },
+  "raw/_window-probe/20261206T223548Z/before-1780988400.json.gz": {
+   "attempts": [
+    {
+     "fetched_at_utc": "2026-12-06T22:36:23Z",
+     "http_status": 200
+    }
+   ],
+   "before_timestamp": 1780988400,
+   "bytes_raw": 607,
+   "fetched_at_utc": "2026-12-06T22:36:23Z",
+   "http_status": 200,
+   "kind": "window_probe",
+   "sha256_raw": "515749f9492ade632ca91b99987839c29e5ba89f8d233e54115886b501f3535a",
+   "source": "geckoterminal",
+   "url": "https://api.geckoterminal.com/api/v2/networks/solana/pools/49iMatQtoyabsYAQc8GafVq6aeBFVDxSRH44oiatyyw6/ohlcv/minute?aggregate=1&before_timestamp=1780988400&limit=2&currency=usd&token=base"
+  },
+  "raw/_window-probe/20261206T223548Z/before-1781010000.json.gz": {
+   "attempts": [
+    {
+     "fetched_at_utc": "2026-12-06T22:36:25Z",
+     "http_status": 200
+    }
+   ],
+   "before_timestamp": 1781010000,
+   "bytes_raw": 612,
+   "fetched_at_utc": "2026-12-06T22:36:25Z",
+   "http_status": 200,
+   "kind": "window_probe",
+   "sha256_raw": "16055aba5ad866915036a272e945529fbef465e8f626024d568f82f1ff26d695",
+   "source": "geckoterminal",
+   "url": "https://api.geckoterminal.com/api/v2/networks/solana/pools/49iMatQtoyabsYAQc8GafVq6aeBFVDxSRH44oiatyyw6/ohlcv/minute?aggregate=1&before_timestamp=1781010000&limit=2&currency=usd&token=base"
+  },
+  "raw/_window-probe/20261206T223548Z/before-1781031600.json.gz": {
+   "attempts": [
+    {
+     "fetched_at_utc": "2026-12-06T22:36:27Z",
+     "http_status": 200
+    }
+   ],
+   "before_timestamp": 1781031600,
+   "bytes_raw": 612,
+   "fetched_at_utc": "2026-12-06T22:36:27Z",
+   "http_status": 200,
+   "kind": "window_probe",
+   "sha256_raw": "0d378a5d7d08b85b657b829e308722b0f25d92eeac7fbfd4bafaf223cbbf0654",
+   "source": "geckoterminal",
+   "url": "https://api.geckoterminal.com/api/v2/networks/solana/pools/49iMatQtoyabsYAQc8GafVq6aeBFVDxSRH44oiatyyw6/ohlcv/minute?aggregate=1&before_timestamp=1781031600&limit=2&currency=usd&token=base"
+  },
+  "raw/_window-probe/20261206T223548Z/before-1781053200.json.gz": {
+   "attempts": [
+    {
+     "fetched_at_utc": "2026-12-06T22:36:29Z",
+     "http_status": 200
+    }
+   ],
+   "before_timestamp": 1781053200,
+   "bytes_raw": 607,
+   "fetched_at_utc": "2026-12-06T22:36:29Z",
+   "http_status": 200,
+   "kind": "window_probe",
+   "sha256_raw": "97de5890d841907539a1f35242e0a7839cecde9f9e9a081fcb94531e803b3112",
+   "source": "geckoterminal",
+   "url": "https://api.geckoterminal.com/api/v2/networks/solana/pools/49iMatQtoyabsYAQc8GafVq6aeBFVDxSRH44oiatyyw6/ohlcv/minute?aggregate=1&before_timestamp=1781053200&limit=2&currency=usd&token=base"
+  },
+  "raw/_window-probe/20261206T223548Z/before-1781074800.json.gz": {
+   "attempts": [
+    {
+     "fetched_at_utc": "2026-12-06T22:36:32Z",
+     "http_status": 200
+    }
+   ],
+   "before_timestamp": 1781074800,
+   "bytes_raw": 608,
+   "fetched_at_utc": "2026-12-06T22:36:32Z",
+   "http_status": 200,
+   "kind": "window_probe",
+   "sha256_raw": "f7005cdc413887c092e5d80c8102d1933b0a8bf60702f1a61a21d33730077896",
+   "source": "geckoterminal",
+   "url": "https://api.geckoterminal.com/api/v2/networks/solana/pools/49iMatQtoyabsYAQc8GafVq6aeBFVDxSRH44oiatyyw6/ohlcv/minute?aggregate=1&before_timestamp=1781074800&limit=2&currency=usd&token=base"
   }
  },
  "onchain_credit": "On-chain data by GeckoTerminal",
@@ -15062,7 +15566,7 @@
    "window_start_utc": "2026-12-04T20:00:00Z"
   },
   "SPYx/second/2026-06-12": {
-   "outcome": "no_progress",
+   "outcome": "ok_data_ends",
    "pages": [
     "raw/SPYx/geckoterminal/second-4pCZCVEiYyT4efNdXUdL2tJF8VGMgiMXrZWq6FiNXhRw/2026-06-12/before-1781532000.json.gz",
     "raw/SPYx/geckoterminal/second-4pCZCVEiYyT4efNdXUdL2tJF8VGMgiMXrZWq6FiNXhRw/2026-06-12/before-1781527620.json.gz"
@@ -15777,8 +16281,167 @@
    "argv": [],
    "ended_at_utc": "2026-12-06T22:24:34Z",
    "started_at_utc": "2026-12-06T22:03:33Z"
+  },
+  {
+   "argv": [
+    "--steps",
+    "archive",
+    "--tickers",
+    "SPYx",
+    "--fridays",
+    "2026-06-12",
+    "--no-coingecko"
+   ],
+   "ended_at_utc": "2026-12-06T22:35:40Z",
+   "started_at_utc": "2026-12-06T22:35:40Z"
+  },
+  {
+   "argv": [
+    "--steps",
+    "multipliers,probe"
+   ],
+   "ended_at_utc": "2026-12-06T22:36:32Z",
+   "started_at_utc": "2026-12-06T22:35:40Z"
   }
  ],
  "schema": "weekend-history-manifest/v1",
- "what": "Raw GeckoTerminal 1-minute OHLCV (deep + cross-check pool) and CoinGecko hourly market_chart/range, Fri 12:00 PM PT to Mon 7:00 AM PT, every weekend Jun 12 to Dec 4 2026, archived keyless."
+ "what": "Raw GeckoTerminal 1-minute OHLCV (deep + cross-check pool) and CoinGecko hourly market_chart/range, Fri 12:00 PM PT to Mon 7:00 AM PT, every weekend Jun 12 to Dec 4 2026, archived keyless.",
+ "window_probes": [
+  {
+   "ended_at_utc": "2026-12-06T22:36:32Z",
+   "first_served_before_pt": "2026-06-06T18:00:00-07:00",
+   "last_refused_before_pt": "2026-06-06T12:00:00-07:00",
+   "pool": "49iMatQtoyabsYAQc8GafVq6aeBFVDxSRH44oiatyyw6",
+   "results": [
+    {
+     "before_pt": "2026-06-05T00:00:00-07:00",
+     "fetched_at_utc": "2026-12-06T22:35:48Z",
+     "file": "raw/_window-probe/20261206T223548Z/before-1780642800.json.gz",
+     "http_status": 401
+    },
+    {
+     "before_pt": "2026-06-05T06:00:00-07:00",
+     "fetched_at_utc": "2026-12-06T22:35:50Z",
+     "file": "raw/_window-probe/20261206T223548Z/before-1780664400.json.gz",
+     "http_status": 401
+    },
+    {
+     "before_pt": "2026-06-05T12:00:00-07:00",
+     "fetched_at_utc": "2026-12-06T22:35:52Z",
+     "file": "raw/_window-probe/20261206T223548Z/before-1780686000.json.gz",
+     "http_status": 401
+    },
+    {
+     "before_pt": "2026-06-05T18:00:00-07:00",
+     "fetched_at_utc": "2026-12-06T22:35:54Z",
+     "file": "raw/_window-probe/20261206T223548Z/before-1780707600.json.gz",
+     "http_status": 401
+    },
+    {
+     "before_pt": "2026-06-06T00:00:00-07:00",
+     "fetched_at_utc": "2026-12-06T22:35:56Z",
+     "file": "raw/_window-probe/20261206T223548Z/before-1780729200.json.gz",
+     "http_status": 401
+    },
+    {
+     "before_pt": "2026-06-06T06:00:00-07:00",
+     "fetched_at_utc": "2026-12-06T22:35:59Z",
+     "file": "raw/_window-probe/20261206T223548Z/before-1780750800.json.gz",
+     "http_status": 401
+    },
+    {
+     "before_pt": "2026-06-06T12:00:00-07:00",
+     "fetched_at_utc": "2026-12-06T22:36:01Z",
+     "file": "raw/_window-probe/20261206T223548Z/before-1780772400.json.gz",
+     "http_status": 401
+    },
+    {
+     "before_pt": "2026-06-06T18:00:00-07:00",
+     "fetched_at_utc": "2026-12-06T22:36:03Z",
+     "file": "raw/_window-probe/20261206T223548Z/before-1780794000.json.gz",
+     "http_status": 200
+    },
+    {
+     "before_pt": "2026-06-07T00:00:00-07:00",
+     "fetched_at_utc": "2026-12-06T22:36:05Z",
+     "file": "raw/_window-probe/20261206T223548Z/before-1780815600.json.gz",
+     "http_status": 200
+    },
+    {
+     "before_pt": "2026-06-07T06:00:00-07:00",
+     "fetched_at_utc": "2026-12-06T22:36:07Z",
+     "file": "raw/_window-probe/20261206T223548Z/before-1780837200.json.gz",
+     "http_status": 200
+    },
+    {
+     "before_pt": "2026-06-07T12:00:00-07:00",
+     "fetched_at_utc": "2026-12-06T22:36:10Z",
+     "file": "raw/_window-probe/20261206T223548Z/before-1780858800.json.gz",
+     "http_status": 200
+    },
+    {
+     "before_pt": "2026-06-07T18:00:00-07:00",
+     "fetched_at_utc": "2026-12-06T22:36:12Z",
+     "file": "raw/_window-probe/20261206T223548Z/before-1780880400.json.gz",
+     "http_status": 200
+    },
+    {
+     "before_pt": "2026-06-08T00:00:00-07:00",
+     "fetched_at_utc": "2026-12-06T22:36:14Z",
+     "file": "raw/_window-probe/20261206T223548Z/before-1780902000.json.gz",
+     "http_status": 200
+    },
+    {
+     "before_pt": "2026-06-08T06:00:00-07:00",
+     "fetched_at_utc": "2026-12-06T22:36:16Z",
+     "file": "raw/_window-probe/20261206T223548Z/before-1780923600.json.gz",
+     "http_status": 200
+    },
+    {
+     "before_pt": "2026-06-08T12:00:00-07:00",
+     "fetched_at_utc": "2026-12-06T22:36:18Z",
+     "file": "raw/_window-probe/20261206T223548Z/before-1780945200.json.gz",
+     "http_status": 200
+    },
+    {
+     "before_pt": "2026-06-08T18:00:00-07:00",
+     "fetched_at_utc": "2026-12-06T22:36:21Z",
+     "file": "raw/_window-probe/20261206T223548Z/before-1780966800.json.gz",
+     "http_status": 200
+    },
+    {
+     "before_pt": "2026-06-09T00:00:00-07:00",
+     "fetched_at_utc": "2026-12-06T22:36:23Z",
+     "file": "raw/_window-probe/20261206T223548Z/before-1780988400.json.gz",
+     "http_status": 200
+    },
+    {
+     "before_pt": "2026-06-09T06:00:00-07:00",
+     "fetched_at_utc": "2026-12-06T22:36:25Z",
+     "file": "raw/_window-probe/20261206T223548Z/before-1781010000.json.gz",
+     "http_status": 200
+    },
+    {
+     "before_pt": "2026-06-09T12:00:00-07:00",
+     "fetched_at_utc": "2026-12-06T22:36:27Z",
+     "file": "raw/_window-probe/20261206T223548Z/before-1781031600.json.gz",
+     "http_status": 200
+    },
+    {
+     "before_pt": "2026-06-09T18:00:00-07:00",
+     "fetched_at_utc": "2026-12-06T22:36:29Z",
+     "file": "raw/_window-probe/20261206T223548Z/before-1781053200.json.gz",
+     "http_status": 200
+    },
+    {
+     "before_pt": "2026-06-10T00:00:00-07:00",
+     "fetched_at_utc": "2026-12-06T22:36:32Z",
+     "file": "raw/_window-probe/20261206T223548Z/before-1781074800.json.gz",
+     "http_status": 200
+    }
+   ],
+   "started_at_utc": "2026-12-06T22:35:48Z",
+   "ticker": "NVDAx"
+  }
+ ]
 }

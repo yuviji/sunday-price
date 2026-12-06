@@ -11,7 +11,9 @@ For each ticker and each weekend (Fri 12:00 PM PT through Mon 7:00 AM PT):
     (<= 85 days) that CoinGecko returns hourly points.
 
 Resumable: a page already archived with HTTP 200 is read from disk, not fetched again.
+Also reads each mint's scaledUiAmountConfig from the public Solana RPC and probes where the 180-day cutoff sits.
 Usage: python3 -I fetch.py [--tickers NVDAx,AAPLx] [--fridays 2026-11-20,...] [--no-coingecko] [--no-geckoterminal]
+                           [--steps archive,multipliers,probe]
 """
 import argparse
 import datetime as dt
@@ -38,7 +40,11 @@ GT = "https://api.geckoterminal.com/api/v2/networks/solana"
 CG = "https://api.coingecko.com/api/v3"
 GT_HEADERS = {"Accept": "application/json;version=20230302", "User-Agent": "weekend-history-archive/1.0"}
 CG_HEADERS = {"Accept": "application/json", "User-Agent": "weekend-history-archive/1.0"}
-MIN_GAP_S = {"api.geckoterminal.com": 2.2, "api.coingecko.com": 6.5}
+SOLANA_RPC = "https://api.mainnet-beta.solana.com"
+RPC_HEADERS = {"Content-Type": "application/json", "User-Agent": "weekend-history-archive/1.0"}
+MIN_GAP_S = {"api.geckoterminal.com": 2.2, "api.coingecko.com": 6.5, "api.mainnet-beta.solana.com": 1.5}
+PROBE_POOL_TICKER = "NVDAx"
+PROBE_STEP_S = 6 * 3600
 TIMEOUT_S = 120
 RETRY_WAITS_S = [30, 60, 120, 240]
 PAGE_LIMIT = 1000
@@ -103,8 +109,9 @@ class Fetcher:
     def __init__(self):
         self.last_call = {}
 
-    def get(self, url, headers):
-        """Returns (status, body_bytes, fetched_at_utc, attempts). Retries 429, 5xx and network errors."""
+    def get(self, url, headers, data=None):
+        """Returns (status, body_bytes, fetched_at_utc, attempts). Retries 429, 5xx and network errors.
+        With data, POSTs it (Solana JSON-RPC)."""
         host = urllib.parse.urlsplit(url).hostname
         attempts = []
         for wait in [0] + RETRY_WAITS_S:
@@ -116,7 +123,7 @@ class Fetcher:
             fetched_at = now_utc()
             self.last_call[host] = time.monotonic()
             try:
-                with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=TIMEOUT_S) as r:
+                with urllib.request.urlopen(urllib.request.Request(url, data=data, headers=headers), timeout=TIMEOUT_S) as r:
                     status, body = r.status, r.read()
             except urllib.error.HTTPError as e:
                 status, body = e.code, e.read()
@@ -284,12 +291,56 @@ def archive_coingecko(fetcher, man, ticker, coin_id, frs):
         a = b
 
 
+def archive_multipliers(fetcher, man, src, tickers):
+    """The mint's scaledUiAmountConfig (multiplier, newMultiplier, newMultiplierEffectiveTimestamp), read now."""
+    for t in tickers:
+        mint = src[t]["mint"]
+        payload = {"jsonrpc": "2.0", "id": 1, "method": "getAccountInfo", "params": [mint, {"encoding": "jsonParsed"}]}
+        status, body, fetched_at, attempts = fetcher.get(SOLANA_RPC, RPC_HEADERS, json.dumps(payload).encode())
+        stamp = fetched_at.replace("-", "").replace(":", "")
+        rel = f"raw/{t}/solana-rpc/getAccountInfo-{mint}-{stamp}.json.gz"
+        if body is not None:
+            write_gz(os.path.join(HERE, rel), body)
+        record(man, rel, SOLANA_RPC, status, body, fetched_at, attempts,
+               {"source": "solana-rpc", "kind": "mint_account", "ticker": t, "mint": mint, "request": payload})
+        man.save()
+        print(f"{fetched_at} {status} {t} getAccountInfo", flush=True)
+
+
+def probe_window(fetcher, man, src):
+    """Where GeckoTerminal's keyless 180-day cutoff sits right now: 2-candle requests every 6 hours, Jun 5 to Jun 10
+    12:00 AM PT, on the NVDAx deep pool. Saves every response."""
+    pool = src[PROBE_POOL_TICKER]["deep_pool"]
+    lo, hi = pt_ts(dt.date(2026, 6, 5), 0, 0), pt_ts(dt.date(2026, 6, 10), 0, 0)
+    probe = {"pool": pool, "ticker": PROBE_POOL_TICKER, "started_at_utc": now_utc(), "results": []}
+    for before in range(lo, hi + 1, PROBE_STEP_S):
+        url = f"{GT}/pools/{pool}/ohlcv/minute?aggregate=1&before_timestamp={before}&limit=2&currency=usd&token=base"
+        status, body, fetched_at, attempts = fetcher.get(url, GT_HEADERS)
+        rel = f"raw/_window-probe/{probe['started_at_utc'].replace('-', '').replace(':', '')}/before-{before}.json.gz"
+        if body is not None:
+            write_gz(os.path.join(HERE, rel), body)
+        record(man, rel, url, status, body, fetched_at, attempts,
+               {"source": "geckoterminal", "kind": "window_probe", "before_timestamp": before})
+        probe["results"].append({"before_pt": dt.datetime.fromtimestamp(before, PT).isoformat(),
+                                 "fetched_at_utc": fetched_at, "http_status": status, "file": rel})
+        print(f"{fetched_at} {status} probe before {dt.datetime.fromtimestamp(before, PT):%a %b %d %H:%M} PT", flush=True)
+    probe["ended_at_utc"] = now_utc()
+    refused = [r for r in probe["results"] if r["http_status"] == 401]
+    served = [r for r in probe["results"] if r["http_status"] == 200]
+    probe["last_refused_before_pt"] = refused[-1]["before_pt"] if refused else None
+    probe["first_served_before_pt"] = served[0]["before_pt"] if served else None
+    man.m.setdefault("window_probes", []).append(probe)
+    man.save()
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--tickers", default=",".join(TICKERS))
     ap.add_argument("--fridays", default="")
     ap.add_argument("--no-coingecko", action="store_true")
     ap.add_argument("--no-geckoterminal", action="store_true")
+    ap.add_argument("--steps", default="archive,multipliers,probe",
+                    help="any of archive (pool pages + CoinGecko), multipliers (mint RPC read), probe (180-day cutoff)")
     args = ap.parse_args()
     tickers = [t for t in args.tickers.split(",") if t]
     frs = fridays([s for s in args.fridays.split(",") if s])
@@ -299,7 +350,8 @@ def main():
     man.m["runs"].append(run)
     man.save()
     fetcher = Fetcher()
-    for t in tickers:
+    steps = set(args.steps.split(","))
+    for t in tickers if "archive" in steps else []:
         if not args.no_geckoterminal:
             for f in frs:
                 for role, pool in (("deep", src[t]["deep_pool"]), ("second", src[t]["second_pool"])):
@@ -307,6 +359,10 @@ def main():
                         archive_pool(fetcher, man, t, role, pool, f)
         if not args.no_coingecko:
             archive_coingecko(fetcher, man, t, src[t]["coingecko_id"], fridays([]) if not args.fridays else frs)
+    if "multipliers" in steps:
+        archive_multipliers(fetcher, man, src, tickers)
+    if "probe" in steps:
+        probe_window(fetcher, man, src)
     run["ended_at_utc"] = now_utc()
     man.save()
     print("run", run["started_at_utc"], "->", run["ended_at_utc"])
