@@ -1,9 +1,14 @@
 // Page sentences that depend on the answer's state, kept out of the view so tests can check them.
-import { ptTime } from "./format.ts";
+import { ptTime, usdAmount } from "./format.ts";
 
 /** Why there is no Friday price: no trade in the window, or a reference we couldn't verify. */
 export function noFridayLine(ticker: string, noTrade: boolean): string {
   return noTrade ? `We found no ${ticker} trade on Solana between 12:55 and 1:00 PM PT Friday.` : "We couldn't verify Friday's price.";
+}
+
+/** The figure's label. Without a Friday price there is no Friday bag for "it" to mean, so the amount stands in, as on the card. */
+export function sellLabel(fridayOk: boolean, amount: number): string {
+  return fridayOk ? "Sell it now:" : `Sell ${usdAmount(amount)} now:`;
 }
 
 /** Can't sell's next step. A token Jupiter won't trade at all has none. */

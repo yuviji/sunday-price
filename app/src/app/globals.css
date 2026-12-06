@@ -44,7 +44,7 @@ ul { list-style: none; }
 .test-tag {
   align-self: flex-start;
   margin-bottom: 16px;
-  padding: 4px 10px;
+  padding: 6px 10px;
   background: var(--ink);
   color: var(--pink-pages);
   font-size: var(--t-small);
@@ -52,16 +52,14 @@ ul { list-style: none; }
 }
 
 /*
- * The first screen holds only the ticker, Friday's amount, the figure and the one input. Everything else
- * (sources, times, the gap lines, credits) starts below the fold. The answer and the input sit together in
- * the middle of the space under the ticker.
+ * The first screen holds only the ticker, Friday's amount, the figure, the one input and a link to the fine
+ * print. Everything else (sources, times, the gap lines, credits) starts below the fold. The answer sits a
+ * short step under the ticker, near the upper third; the space left over falls below it.
  */
-.hero { display: grid; grid-template-rows: auto minmax(24px, 2fr) auto minmax(32px, 3fr) auto; min-height: calc(100svh - var(--top)); padding-bottom: 16px; }
-.top { grid-row: 1; }
-.core { grid-row: 3; }
-.more { grid-row: 5; justify-self: start; padding: 12px 0; color: var(--press-brown); font-size: var(--t-small); font-weight: 600; }
-
-.top { display: flex; align-items: center; gap: 10px; min-height: 32px; font-size: var(--t-then); line-height: 1.1; font-weight: 800; }
+.hero { display: grid; grid-template-rows: auto clamp(32px, 8svh, 72px) auto 1fr; min-height: calc(100svh - var(--top)); padding-bottom: 16px; }
+.core { grid-row: 3; display: flex; flex-direction: column; }
+.more { align-self: flex-start; margin-top: 8px; padding: 12px 0; color: var(--press-brown); font-size: var(--t-small); font-weight: 600; }
+.top { grid-row: 1; display: flex; align-items: center; gap: 10px; min-height: 32px; font-size: var(--t-then); line-height: 1.1; font-weight: 800; }
 .coin { width: 32px; height: 32px; border-radius: 50%; flex: none; }
 .coin-empty { background: var(--pink-tint); }
 

@@ -2,10 +2,10 @@
 
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import type { Answer, Fixture } from "@/lib/answer.ts";
-import { deepestPoolLine, nextStep, noFridayLine } from "@/lib/copy.ts";
+import { deepestPoolLine, nextStep, noFridayLine, sellLabel } from "@/lib/copy.ts";
 import { CHIP_CLOSED, CREDIT_LINES, CTA, FRIDAY_LABEL, TICKERS, UNAVAILABLE } from "@/lib/constants.ts";
 import { figureEm } from "@/lib/figure.ts";
-import { checkedLine, ptTime, quotedLine, routeVenues, shares, usd, usdAmount, usdCompact } from "@/lib/format.ts";
+import { checkedLine, dayTime, ptTime, quotedLine, routeVenues, shares, usd, usdAmount, usdCompact } from "@/lib/format.ts";
 import { gapLines } from "@/lib/gap.ts";
 import { checkAmount } from "@/lib/request.ts";
 import { isStale } from "@/lib/stale.ts";
@@ -46,12 +46,12 @@ function keepTogether(text: string): ReactNode {
   return text.split(UNBROKEN).map((part, i) => (i % 2 ? <span key={i} className="nowrap">{part}</span> : part));
 }
 
-/** Shown under the figure once the quote (or check) is over 2 minutes old: its time and a Refresh. */
-function Stale({ line, onRefresh, pending }: { line: string; onRefresh: () => void; pending: boolean }) {
+/** Under the figure once the quote (or check) is over 2 minutes old: when it was asked, and a Refresh. */
+function Stale({ time, onRefresh, pending }: { time: string; onRefresh: () => void; pending: boolean }) {
   return (
     <div className="stale" role="status">
       <Icon kind="clock" />
-      <span>{keepTogether(line)}. <span className="nowrap">Over 2 minutes old.</span></span>
+      <span>{keepTogether(time)}. <span className="nowrap">Over 2 minutes old.</span></span>
       <button type="button" onClick={onRefresh} aria-disabled={pending || undefined}>Refresh</button>
     </div>
   );
@@ -69,17 +69,17 @@ function NoQuote({ reason, onRetry, pending }: { reason: string; onRetry: () => 
 
 /** The hero slot: the dollars, Can't sell with its reason, or why there is no quote, with a way to try again. */
 function Result({ answer, stale, reload, pending }: { answer: Answer; stale: boolean; reload: () => void; pending: boolean }) {
-  const { quote } = answer;
+  const { quote, friday, amount } = answer;
   switch (quote.kind) {
     case "ok": {
       const figure = usd(quote.outUsdc);
       return (
         <>
-          <p className="now">Sell it now:</p>
+          <p className="now">{sellLabel(friday.ok, amount)}</p>
           <div className="figure-box" style={{ "--em": figureEm(figure) } as React.CSSProperties}>
             <p className="figure">{figure}</p>
           </div>
-          {stale && <Stale line={quotedLine(quote.quotedAt)} onRefresh={reload} pending={pending} />}
+          {stale && <Stale time={dayTime(quote.quotedAt)} onRefresh={reload} pending={pending} />}
         </>
       );
     }
@@ -92,7 +92,7 @@ function Result({ answer, stale, reload, pending }: { answer: Answer; stale: boo
             <p className="verdict-reason">{quote.reason}</p>
             {next && <p className="verdict-next">{next}</p>}
           </div>
-          {stale && <Stale line={checkedLine(quote.quotedAt)} onRefresh={reload} pending={pending} />}
+          {stale && <Stale time={dayTime(quote.quotedAt)} onRefresh={reload} pending={pending} />}
         </>
       );
     }
@@ -103,13 +103,20 @@ function Result({ answer, stale, reload, pending }: { answer: Answer; stale: boo
   }
 }
 
+/** When Jupiter was asked, for the fine print. Null when it gave no quote and no no-route reply. */
+function askedLine(quote: Answer["quote"]): string | null {
+  if (quote.kind === "ok") return `${quotedLine(quote.quotedAt)} · Jupiter`;
+  if (quote.kind === "cant_sell") return checkedLine(quote.quotedAt);
+  return null;
+}
+
 /**
  * The fine print under the hero, one source per line: the gap lines (Jupiter total, CoinGecko move, Jupiter
  * impact), Friday's label with the trade it comes from, and when Jupiter was asked.
  */
 function Fine({ answer, offline }: { answer: Answer; offline: boolean }) {
   const { ticker, amount, friday, quote, gap, session } = answer;
-  const stamp = offline ? null : quote.kind === "ok" ? `${quotedLine(quote.quotedAt)} · Jupiter` : quote.kind === "cant_sell" ? checkedLine(quote.quotedAt) : null;
+  const stamp = offline ? null : askedLine(quote);
   const closed = !session.regularHoursOpen;
   return (
     <div className="fine">
@@ -314,9 +321,9 @@ export function AnswerView({ initial }: { initial: Answer }) {
             </div>
             {inputError && <p id="amount-error" className="ask-error" role="alert">{inputError}</p>}
           </form>
-        </div>
 
-        <a className="more" href="#fine">How we got this number</a>
+          <a className="more" href="#fine">How we got this number</a>
+        </div>
       </div>
 
       <section className="fine-print" id="fine" aria-labelledby="fine-title">
