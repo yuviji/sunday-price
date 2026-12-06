@@ -48,13 +48,16 @@ function Moved({ gap, amount }: { gap: Gap; amount: number }) {
   );
 }
 
+/** "9:56 PM PT" never splits across lines. */
+const keepTime = (text: string) => text.replace(/(\d{1,2}:\d{2}) (AM|PM) PT/g, "$1\u00a0$2\u00a0PT");
+
 /** When it was quoted (or checked), or (once that is over 2 minutes old) the same with a Refresh. */
 function Stamp({ line, stale, onRefresh, pending }: { line: string; stale: boolean; onRefresh: () => void; pending: boolean }) {
-  if (!stale) return <p className="stamp">{line}</p>;
+  if (!stale) return <p className="stamp">{keepTime(line)}</p>;
   return (
     <div className="stamp stamp-stale" role="status">
       <Icon kind="clock" />
-      <span>{line}. Over 2 minutes old.</span>
+      <span>{keepTime(line)}. Over 2 minutes old.</span>
       <button type="button" onClick={onRefresh} disabled={pending}>Refresh</button>
     </div>
   );
@@ -252,7 +255,7 @@ export function AnswerView({ initial }: { initial: Answer }) {
               <p>On Friday this was {usdAmount(amount)}.</p>
               <p className="stamp">{FRIDAY_LABEL}</p>
               <p className="stamp">
-                <a href={poolUrl(friday.pool.address)}>GeckoTerminal · last trade {ptTime(friday.candleStartPt)}</a>
+                <a href={poolUrl(friday.pool.address)}>GeckoTerminal · last trade {keepTime(ptTime(friday.candleStartPt))}</a>
               </p>
             </>
           ) : (

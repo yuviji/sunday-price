@@ -28,9 +28,9 @@ export function impactPercent(pct: number): string {
   return `${pct >= 1 ? pct.toFixed(1) : pct.toFixed(2)}%`;
 }
 
-/** "+$317.23", "−$3.50" (a real minus sign). */
+/** "+$317.23", "−$3.50": a real minus sign, joined to the amount so a line never breaks between them. */
 export function signedUsd(value: number): string {
-  return `${value < 0 ? "−" : "+"}${usd(Math.abs(value))}`;
+  return `${value < 0 ? "−" : "+"}\u2060${usd(Math.abs(value))}`;
 }
 
 const isZero = (value: number) => Math.abs(value) < 0.005;

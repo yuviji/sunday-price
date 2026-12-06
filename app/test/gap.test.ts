@@ -7,6 +7,8 @@ import { classifyReply } from "../src/lib/jupiter.ts";
 import { queryString } from "../src/lib/request.ts";
 
 const close = (a: number, b: number, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} vs ${b}`);
+/** Drop the word joiner signedUsd puts between the sign and the amount. */
+const plain = (lines: string[]) => lines.map((line) => line.replaceAll("\u2060", ""));
 const words = /\b(fee|fees|cost|costs|loss|haircut|trap|safe)\b/i;
 
 // Jupiter's reply for $1,000,000 of AAPLx (the Friday bag) on Sat Dec 5 2026, 9:32 PM PT.
@@ -44,7 +46,7 @@ test("a 73.9% impact splits into a small price move and the sale's own impact, s
   close(gap.impact, -739096.3923058554, 1e-4);
   close(gap.drift + gap.impact, q.outUsdc - 1_000_000, 1e-6);
   const lines = gapLines(gap, 1_000_000);
-  assert.deepEqual(lines, [
+  assert.deepEqual(plain(lines), [
     "Price moved since Friday: +$298.23",
     "Selling this much moves the price 73.9%: −$739,096.39, by Jupiter's estimate.",
   ]);
@@ -55,14 +57,14 @@ test("a 73.9% impact splits into a small price move and the sale's own impact, s
 test("a 0.35% impact is real: two lines, percent to 2 decimals", () => {
   const gap = splitGap(990, 1000, 0.35);
   assert.equal(gap.kind, "split");
-  assert.deepEqual(gapLines(gap, 1000), [
+  assert.deepEqual(plain(gapLines(gap, 1000)), [
     "Price moved since Friday: −$6.52",
     "Selling this much moves the price 0.35%: −$3.48, by Jupiter's estimate.",
   ]);
 });
 
 test("a price that rose since Friday shows a plus, with the impact still a minus", () => {
-  assert.deepEqual(gapLines(splitGap(103.2, 100, 0.35), 100), [
+  assert.deepEqual(plain(gapLines(splitGap(103.2, 100, 0.35), 100)), [
     "Price moved since Friday: +$3.56",
     "Selling this much moves the price 0.35%: −$0.36, by Jupiter's estimate.",
   ]);
@@ -88,8 +90,8 @@ test("impact percent and signed dollars", () => {
   assert.equal(impactPercent(1), "1.0%");
   assert.equal(impactPercent(0.35), "0.35%");
   assert.equal(impactPercent(0.1), "0.10%");
-  assert.equal(signedUsd(-739096.3923), "−$739,096.39");
-  assert.equal(signedUsd(298.229), "+$298.23");
+  assert.equal(signedUsd(-739096.3923), "−\u2060$739,096.39");
+  assert.equal(signedUsd(298.229), "+\u2060$298.23");
 });
 
 test("the route line names every exchange once, in order", () => {
