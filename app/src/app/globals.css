@@ -43,7 +43,7 @@ ul { list-style: none; }
 .test-tag {
   align-self: flex-start;
   margin-bottom: 16px;
-  padding: 2px 8px;
+  padding: 4px 10px;
   background: var(--ink);
   color: var(--pink-pages);
   font-size: var(--t-small);
@@ -67,6 +67,9 @@ ul { list-style: none; }
 .then { display: grid; grid-template-columns: auto 1fr; column-gap: 0.45em; align-items: baseline; color: var(--press-brown); font-size: var(--t-then); line-height: 1.25; }
 .then b { color: var(--ink); font-weight: 800; }
 .then .stamp { grid-column: 2; margin-top: 2px; font-size: var(--t-small); }
+/* The time inside this link is a nowrap span; a text underline would step where it starts, a border does not. */
+.then .stamp a { text-decoration: none; border-bottom: 1px solid; }
+.then .stamp a:hover { border-bottom-width: 2px; }
 
 .now-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-top: 18px; }
 .now { font-size: var(--t-now); line-height: 1.1; font-weight: 700; letter-spacing: -0.015em; white-space: nowrap; }

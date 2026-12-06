@@ -34,7 +34,7 @@ function Icon({ kind }: { kind: "blocked" | "offline" | "clock" }) {
   );
 }
 
-/** Jupiter's price impact at or above this (percent) is called out as the sale pushing the price down. */
+/** At or above this Jupiter price impact (percent), the liquidity note says the sale is more than the route can pay for. */
 const BIG_SALE_PCT = 1;
 
 const poolUrl = (address: string) => `https://www.geckoterminal.com/solana/pools/${address}`;
@@ -153,12 +153,13 @@ function How({ answer }: { answer: Answer }) {
 
   let liquidity: ReactNode;
   if (pool.which === "missing") {
-    liquidity = `We couldn't read it right now: ${pool.detail}.`;
+    liquidity = pool.detail;
   } else {
     const link = <Pool address={pool.info.address} name={pool.info.name} />;
     const size = pool.info.reserveUsd === null ? null : usdCompact(pool.info.reserveUsd);
     if (pool.which === "route") {
-      liquidity = <>GeckoTerminal says the {dexName(pool.info.dex)} {link} on this route holds {size}.</>;
+      const venue = pool.label && pool.label !== "unknown" ? pool.label : dexName(pool.info.dex);
+      liquidity = <>GeckoTerminal says the {venue} {link} on this route holds {size}.</>;
     } else {
       const noRoute = pool.onRoute ? "GeckoTerminal doesn't say how much the pools on this route hold. " : "";
       liquidity =
@@ -169,13 +170,13 @@ function How({ answer }: { answer: Answer }) {
         );
     }
   }
-  const bigSale = gap?.kind === "split" && gap.impactPct >= BIG_SALE_PCT ? " This sale is big enough to push the price down as it sells." : "";
+  const bigSale = gap?.kind === "split" && gap.impactPct >= BIG_SALE_PCT ? " This sale is more than the pools on its route can pay for at today's price." : "";
   items.push({ lead: "Liquidity", body: <>is the money in a pool, ready to pay sellers. The more there is, the less one sale moves the price. {liquidity}{bigSale}</> });
 
   items.push(
     coin?.priceUsd != null
       ? { lead: `CoinGecko's price now: ${usd(coin.priceUsd)} a share.`, body: "A check on the quote, not what a sale pays." }
-      : { lead: "CoinGecko's price now", body: `is missing${answer.coinMissing ? `: ${answer.coinMissing}` : "."}` },
+      : { lead: "CoinGecko's price now", body: `is missing. ${answer.coinMissing ?? ""}`.trim() },
   );
 
   return (

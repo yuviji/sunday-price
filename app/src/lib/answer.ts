@@ -21,7 +21,7 @@ export type Answer = {
   ticker: Ticker;
   amount: number;
   coin: CoinInfo | null;
-  /** Why CoinGecko data is missing, in plain words, or null. */
+  /** Why CoinGecko data is missing, as a plain sentence, or null. */
   coinMissing: string | null;
   friday: FridayView;
   /** Raw token units sold, as a decimal string. */
@@ -33,11 +33,13 @@ export type Answer = {
   /** Proceeds against the Friday amount, when both exist: price drift, plus the sale's own impact when real. */
   gap: Gap | null;
   /**
-   * route: the first pool on Jupiter's route that sells this token and has a GeckoTerminal reserve.
+   * route: the first pool on Jupiter's route that sells this token and has a GeckoTerminal reserve, with
+   * Jupiter's name for its exchange, so it matches the route the page names.
    * deepest: Friday's pool, when no route pool has one; onRoute says whether there was a route to look at.
+   * missing: detail is a plain sentence for the page; the technical reason goes to the server log.
    */
   pool:
-    | { which: "route"; info: PoolInfo }
+    | { which: "route"; info: PoolInfo; label: string }
     | { which: "deepest"; info: PoolInfo; onRoute: boolean }
     | { which: "missing"; detail: string };
   session: SessionClock;
@@ -84,15 +86,17 @@ const MAX_ROUTE_POOLS = 4;
 
 async function poolFor(quote: QuoteView, mint: string, deepest: string | undefined): Promise<Answer["pool"]> {
   const route = quote.kind === "ok" ? quote.route : [];
-  const keys = [...new Set(route.filter((hop) => hop.inputMint === mint && hop.ammKey).map((hop) => hop.ammKey))].slice(0, MAX_ROUTE_POOLS);
+  const labels = new Map(route.filter((hop) => hop.inputMint === mint && hop.ammKey).map((hop) => [hop.ammKey, hop.label]));
+  const keys = [...labels.keys()].slice(0, MAX_ROUTE_POOLS);
   for (const key of keys) {
     const r = await cachedPool(key);
-    if (r.ok && r.pool.reserveUsd !== null) return { which: "route", info: r.pool };
+    if (r.ok && r.pool.reserveUsd !== null) return { which: "route", info: r.pool, label: labels.get(key) ?? "" };
   }
-  if (!deepest) return { which: "missing", detail: "no pool on record" };
+  if (!deepest) return { which: "missing", detail: "We have no pool on record for this stock." };
   const r = await cachedPool(deepest);
   if (r.ok) return { which: "deepest", info: r.pool, onRoute: keys.length > 0 };
-  return { which: "missing", detail: `GeckoTerminal did not return pool data (${r.detail})` };
+  console.warn(`[geckoterminal] ${deepest}: ${r.detail}`);
+  return { which: "missing", detail: "GeckoTerminal didn't answer when we asked how much the pool holds." };
 }
 
 export async function getAnswer(ticker: Ticker, amount: number, fixture: Fixture | null = null): Promise<Answer> {
@@ -122,8 +126,8 @@ export async function getAnswer(ticker: Ticker, amount: number, fixture: Fixture
       const price = markets.ok ? markets.coins[ticker]?.priceUsd : null;
       const mult = mintInfo.ok ? multiplierNow(mintInfo.info) : null;
       const at = new Date().toISOString();
-      if (!price) return { kind: "not_sized", detail: `CoinGecko's price for ${ticker} is missing right now, so we can't size the sale.`, quotedAt: at };
-      if (!mintInfo.ok || !mult) return { kind: "not_sized", detail: `Couldn't read ${ticker}'s share multiplier from Solana right now, so we can't size the sale.`, quotedAt: at };
+      if (!price) return { kind: "not_sized", detail: `CoinGecko's price for ${ticker} is missing right now, so we can't work out how much to sell.`, quotedAt: at };
+      if (!mintInfo.ok || !mult) return { kind: "not_sized", detail: `We couldn't read ${ticker}'s share multiplier from Solana right now, so we can't work out how much to sell.`, quotedAt: at };
       sharesNow = amount / price;
       rawIn = rawForShares(sharesNow, mult, mintInfo.info.decimals);
       sizedBy = "coingecko_now";
@@ -134,8 +138,8 @@ export async function getAnswer(ticker: Ticker, amount: number, fixture: Fixture
   const quote = await quoteP;
   const [markets, session, pool] = await Promise.all([marketsP, sessionP, poolFor(quote, mint, FRIDAY_FILE.tickers[ticker]?.pool?.address)]);
   const coin = markets.ok ? markets.coins[ticker] ?? null : null;
-  const coinMissing = coin ? null : markets.ok ? `CoinGecko returned no data for ${ticker}` : `CoinGecko didn't answer (${markets.detail})`;
-  if (coinMissing) console.warn(`[coingecko] ${coinMissing}`);
+  const coinMissing = coin ? null : markets.ok ? `CoinGecko returned no data for ${ticker}.` : "CoinGecko didn't answer.";
+  if (coinMissing) console.warn(`[coingecko] ${markets.ok ? coinMissing : markets.detail}`);
   if (quote.kind === "unavailable") console.warn(`[jupiter] ${ticker} quote unavailable: ${quote.detail}`);
 
   return {
