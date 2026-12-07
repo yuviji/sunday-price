@@ -114,12 +114,22 @@ async function poolFor(quote: QuoteView, mint: string, deepest: string | undefin
   return pickPool(keys, labels, deepest, found);
 }
 
-export async function getAnswer(ticker: Ticker, amount: number, fixture: Fixture | null = null): Promise<Answer> {
+/** What the figure rests on: Friday's reference (or why there is none), the raw tokens sold, and the live Jupiter quote. */
+export type Sized = Pick<Answer, "friday" | "rawIn" | "sizedBy" | "sharesNow" | "quote">;
+
+/**
+ * The sale the page and the share card both quote: Friday's bag when the reference passes, otherwise the
+ * amount at CoinGecko's price now, then one (cached) Jupiter sell quote for it.
+ */
+export async function sizeAndQuote(
+  ticker: Ticker,
+  amount: number,
+  fixture: Fixture | null = null,
+  marketsP: ReturnType<typeof cachedMarkets> = cachedMarkets(),
+): Promise<Sized> {
   const { mint } = TOKENS[ticker];
   const file = fixture === "unavailable" ? fileWithoutCandle(ticker) : FRIDAY_FILE;
   const ref = fridayRef(ticker, file);
-  const marketsP = cachedMarkets();
-  const sessionP = sessionClock();
 
   let friday: FridayView;
   let rawIn: bigint | null = null;
@@ -151,6 +161,14 @@ export async function getAnswer(ticker: Ticker, amount: number, fixture: Fixture
   }
 
   const quote = await quoteP;
+  return { friday, rawIn: rawIn === null ? null : String(rawIn), sizedBy, sharesNow, quote };
+}
+
+export async function getAnswer(ticker: Ticker, amount: number, fixture: Fixture | null = null): Promise<Answer> {
+  const { mint } = TOKENS[ticker];
+  const marketsP = cachedMarkets();
+  const sessionP = sessionClock();
+  const { friday, rawIn, sizedBy, sharesNow, quote } = await sizeAndQuote(ticker, amount, fixture, marketsP);
   const [markets, session, pool] = await Promise.all([marketsP, sessionP, poolFor(quote, mint, FRIDAY_FILE.tickers[ticker]?.pool?.address)]);
   const coin = markets.ok ? markets.coins[ticker] ?? null : null;
   const coinMissing = coin ? null : markets.ok ? `CoinGecko returned no data for ${ticker}.` : "CoinGecko didn't answer.";
@@ -163,7 +181,7 @@ export async function getAnswer(ticker: Ticker, amount: number, fixture: Fixture
     coin,
     coinMissing,
     friday,
-    rawIn: rawIn === null ? null : String(rawIn),
+    rawIn,
     sizedBy,
     sharesNow,
     quote,

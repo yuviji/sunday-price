@@ -9,7 +9,9 @@ import { checkedLine, dayTime, ptTime, quotedLine, routeVenues, shares, usd, usd
 import { gapLines } from "@/lib/gap.ts";
 import { checkAmount } from "@/lib/request.ts";
 import { isStale } from "@/lib/stale.ts";
+import { shareAmount } from "@/lib/share.ts";
 import { Icon } from "../glyph.tsx";
+import { ShareLink } from "../share-link.tsx";
 
 const FIXTURE_NOTE: Record<Fixture, string> = {
   unavailable: "Friday reference removed for this test. Quote is live.",
@@ -55,7 +57,7 @@ function NoQuote({ reason, onRetry, pending }: { reason: string; onRetry: () => 
   );
 }
 
-/** The hero slot: the dollars, Can't sell with its reason, or why there is no quote, with a way to try again. */
+/** The hero slot: the dollars, Can’t sell with its reason, or why there is no quote, with a way to try again. */
 function Result({ answer, stale, reload, pending }: { answer: Answer; stale: boolean; reload: () => void; pending: boolean }) {
   const { quote, friday, amount } = answer;
   switch (quote.kind) {
@@ -76,7 +78,7 @@ function Result({ answer, stale, reload, pending }: { answer: Answer; stale: boo
       return (
         <>
           <div className="verdict verdict-risk">
-            <p className="verdict-word"><Icon kind="blocked" />Can't sell</p>
+            <p className="verdict-word"><Icon kind="blocked" />Can’t sell</p>
             <p className="verdict-reason">{quote.reason}</p>
             {next && <p className="verdict-next">{next}</p>}
           </div>
@@ -204,7 +206,7 @@ function How({ answer }: { answer: Answer }) {
 /** What the box shows for an amount: "1,000,000", "12.50". */
 const amountText = (amount: number) => usdAmount(amount).slice(1);
 
-export function AnswerView({ initial }: { initial: Answer }) {
+export function AnswerView({ initial, site, fridayDate }: { initial: Answer; site: string; fridayDate: string | null }) {
   const [answer, setAnswer] = useState(initial);
   const [text, setText] = useState(amountText(initial.amount));
   const [pending, setPending] = useState(false);
@@ -310,7 +312,12 @@ export function AnswerView({ initial }: { initial: Answer }) {
             {inputError && <p id="amount-error" className="ask-error" role="alert">{inputError}</p>}
           </form>
 
-          <a className="more" href="#fine">How we got this number</a>
+          <div className="links">
+            <a className="more" href="#fine">How we got this number</a>
+            {friday.ok && quote.kind === "ok" && !stale && !pending && !reachError && shareAmount(amount) === amount && (
+              <ShareLink site={site} ticker={ticker} amount={amount} quotedAt={quote.quotedAt} fridayDate={fridayDate} />
+            )}
+          </div>
         </div>
       </div>
 

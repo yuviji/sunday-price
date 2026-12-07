@@ -4,16 +4,32 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { cachedMarkets } from "@/lib/coingecko.ts";
 import { isTicker, SAMPLE_WALLET, TICKERS } from "@/lib/constants.ts";
+import { fridayDateLabel } from "@/lib/friday.ts";
 import { getHoldings } from "@/lib/holdings.ts";
+import { parseAt, shareAmount } from "@/lib/share.ts";
+import { shareMetadata } from "@/lib/share-meta.ts";
+import { siteUrl } from "@/lib/site.ts";
 import { holdingsHref, parseSource } from "@/lib/source.ts";
 import { DecideView } from "./decide-view.tsx";
 
-export const metadata: Metadata = { title: "Sell or keep" };
+const TITLE = "Sell or keep";
 export const dynamic = "force-dynamic";
 
 type Props = { params: Promise<{ ticker: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+
+/** The card for this holding's Friday value, so the page shares as that name at that amount. Without a Friday value there is no card. */
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+  const { ticker } = await params;
+  const q = await searchParams;
+  const parsed = parseSource(one(q.wallet));
+  if (!isTicker(ticker) || !parsed.ok) return { title: TITLE };
+  const result = await getHoldings(parsed.source, ticker);
+  const holding = result.ok ? (result.holdings[0] ?? null) : null;
+  const amount = holding?.friday.ok ? shareAmount(holding.friday.usd) : null;
+  return amount === null ? { title: TITLE } : { ...shareMetadata(ticker, amount, parseAt(one(q.at))), title: TITLE };
+}
 
 export default async function DecidePage({ params, searchParams }: Props) {
   const { ticker: raw } = await params;
@@ -34,6 +50,8 @@ export default async function DecidePage({ params, searchParams }: Props) {
 
   return (
     <DecideView
+      site={siteUrl()}
+      fridayDate={fridayDateLabel()}
       ticker={raw}
       source={source}
       signer={signer}
