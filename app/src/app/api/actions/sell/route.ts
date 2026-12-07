@@ -17,7 +17,7 @@ export async function GET(req: NextRequest) {
   const p = parsed.params;
   // With a fixed amount the button can carry the live minimum; for "all my tokens" the balance is unknown until POST.
   const quote = p.raw === null ? null : await cachedSellQuote(TOKENS[p.ticker].mint, p.raw, p.ticker);
-  const min = quote?.kind === "ok" ? quote.minOutUsdc : null;
+  const min = quote?.kind === "ok" ? quote.minOutUsdcRaw : null;
   return reply(actionGet(p, new URL("/icon.png", req.nextUrl.origin).toString(), min));
 }
 

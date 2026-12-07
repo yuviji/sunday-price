@@ -30,9 +30,10 @@ function Selling({ h }: { h: Holding }) {
   return <p className="h-fig h-word h-quiet">No quote right now</p>;
 }
 
-function Row({ h, source }: { h: Holding; source: Source }) {
+/** One figure per row: what selling pays. Market price and Friday sit under it, small, never beside it. The first row is the page's hero. */
+function Row({ h, source, first }: { h: Holding; source: Source; first: boolean }) {
   return (
-    <li>
+    <li className={first ? "h-first" : undefined}>
       <a className="h-row" href={holdingsHref(source, h.ticker)}>
         <p className="h-name">
           <b>
@@ -40,20 +41,15 @@ function Row({ h, source }: { h: Holding; source: Source }) {
           </b>{" "}
           <span>{STOCK_NAMES[h.ticker]}</span>
         </p>
-        <div className="h-pair">
-          <div>
-            <p className="h-label">Market price</p>
-            {h.marketUsd === null ? <p className="h-fig h-word h-quiet">Missing</p> : <p className="h-fig">{usd(h.marketUsd)}</p>}
-          </div>
-          <div>
-            <p className="h-label">What selling pays</p>
-            <Selling h={h} />
-          </div>
-        </div>
-        <p className="h-friday">
+        <p className="h-label">What selling pays</p>
+        <Selling h={h} />
+        <p className="h-small">{h.marketUsd === null ? "Market price missing · CoinGecko" : `Market price ${usd(h.marketUsd)} · CoinGecko`}</p>
+        <p className="h-small">
           {h.friday.ok ? (
             <>
-              {FRIDAY_LABEL}: <span className="nowrap">{usd(h.friday.usd)}</span>
+              On Friday: {usd(h.friday.usd)}
+              <br />
+              <span className="h-tag">{FRIDAY_LABEL}</span>
             </>
           ) : (
             UNAVAILABLE
@@ -79,7 +75,7 @@ export default async function HoldingsPage({ searchParams }: Props) {
       <header className="h-head">
         <h1 className="h-title">{wallet ? `Wallet ${shortAddress(source.address)}` : "Sample holdings"}</h1>
         <p className="h-sub">
-          {wallet ? "Read from Solana just now. Read-only: nothing to sign." : "A sample basket, not anyone's wallet. Priced live."}
+          {wallet ? "Read from Solana just now, read-only. What selling pays now, next to Friday." : "A sample basket, not anyone's wallet. What selling pays now, next to Friday."}
         </p>
       </header>
 
@@ -98,8 +94,8 @@ export default async function HoldingsPage({ searchParams }: Props) {
         <p className="h-empty">This wallet holds none of the six stock tokens we cover: {TICKERS.join(", ")}.</p>
       ) : (
         <ul className="h-list">
-          {result.holdings.map((h) => (
-            <Row key={h.ticker} h={h} source={source} />
+          {result.holdings.map((h, i) => (
+            <Row key={h.ticker} h={h} source={source} first={i === 0} />
           ))}
         </ul>
       )}
@@ -121,7 +117,7 @@ export default async function HoldingsPage({ searchParams }: Props) {
               aria-describedby={parsed.ok ? "wallet-help" : "wallet-error"}
             />
           </div>
-          <button type="submit" className="primary">Read wallet</button>
+          <button type="submit" className="outline">Read wallet</button>
         </div>
         {parsed.ok ? (
           <p id="wallet-help" className="h-help">
@@ -150,7 +146,7 @@ export default async function HoldingsPage({ searchParams }: Props) {
             Solana&apos;s exchanges for the best price. It&apos;s only a quote: nothing is bought or sold here.
           </p>
           <p>
-            <b>{FRIDAY_LABEL}</b> is the same tokens at the last trade on Solana before 1:00 PM PT Friday, from GeckoTerminal&apos;s one-minute data.{" "}
+            <b>On Friday</b> is the same tokens at the last trade on Solana before 1:00 PM PT Friday, from GeckoTerminal&apos;s one-minute data, labelled {FRIDAY_LABEL}.{" "}
             {UNAVAILABLE} means no trade in that window, so we show no number.
           </p>
           <p>
