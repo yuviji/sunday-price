@@ -119,7 +119,7 @@ function Strip({ bars, index, onPick, label }: { bars: StripBar[]; index: number
               )}
             </span>
           ))}
-          <span className={`knob${sel.kind !== "move" ? " is-gap" : (sel.pct ?? 0) < 0 ? " is-down" : ""}`} />
+          <span className={`knob${sel.kind !== "move" ? " is-gap" : Math.round((sel.pct ?? 0) * 10) < 0 ? " is-down" : ""}`} />
           {preview === null ? tip(index, stripReadout(sel), false) : tip(preview, `${bars[preview].name} · ${stripReadout(bars[preview])}`, true)}
         </span>
       </div>
