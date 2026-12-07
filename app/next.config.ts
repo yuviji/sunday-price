@@ -7,6 +7,8 @@ const config: NextConfig = {
   // next dev otherwise writes AGENTS.md into app/; nothing here reads it.
   agentRules: false,
   // At most 4 build workers (the box's CPU rule).
+  // The card route reads its font files at run time; the file tracer can't see that.
+  outputFileTracingIncludes: { "/api/card": ["./src/app/fonts/LibreFranklin-*.ttf"] },
   experimental: { agentUpgrade: false, cpus: 4 },
 };
 
