@@ -1,25 +1,31 @@
 # Weekend history archive
 
-Raw on-chain and CoinGecko prices for the six xStocks (NVDAx, SPYx, CRCLx, TSLAx, QQQx, AAPLx) over every weekend from Fri Jun 12 to Fri Dec 4 2026, from Friday 12:00 PM PT to Monday 7:00 AM PT. The weekend replay in `research/scope-v2.md` (scope B) reads from this archive.
+On-chain and CoinGecko prices for the six xStocks (NVDAx, SPYx, CRCLx, TSLAx, QQQx, AAPLx) over every weekend from Fri Jun 12 to Fri Dec 4 2026, from Friday 12:00 PM PT to Monday 7:00 AM PT. The weekend replay in `research/scope-v2.md` (scope B) reads from this archive.
 
 Data by CoinGecko API · Jupiter · xStocks
 On-chain data by GeckoTerminal
 
 ## Why it exists
 
-GeckoTerminal's keyless OHLCV only serves the last 180 days and returns 401 for anything older (`research/scope-v2-feasibility.md` §2). The cutoff moves forward one day per day. A recorded probe (`fetch.py --steps probe`, saved under `raw/_window-probe/` and in `manifest.json` `window_probes`) ran Sun Dec 6 2026 from 2:35:48 to 2:36:32 PM PT on the NVDAx deep pool, one request every 6 hours of `before_timestamp`: everything up to Sat Jun 6 12:00 PM PT returned 401, and everything from Sat Jun 6 6:00 PM PT on returned 200. The Jun 5 weekend's Friday is already gone, and the Jun 12 Friday drops out in about five days. The Analyst key (#19) may not arrive. This archive saves every raw response now, keyless, so the replay depends on neither the window nor a key.
+GeckoTerminal's keyless OHLCV only serves the last 180 days and returns 401 for anything older (`research/scope-v2-feasibility.md` §2). The cutoff moves forward one day per day. A recorded probe (`fetch.py --steps probe`, recorded in `manifest.json` `window_probes`) ran Sun Dec 6 2026 from 2:35:48 to 2:36:32 PM PT on the NVDAx deep pool, one request every 6 hours of `before_timestamp`: everything up to Sat Jun 6 12:00 PM PT returned 401, and everything from Sat Jun 6 6:00 PM PT on returned 200. The Jun 5 weekend's Friday is already gone, and the Jun 12 Friday drops out in about five days. The Analyst key (#19) may not arrive. This archive fetched every weekend while the window still held it, keyless, and kept the derived points, so the replay depends on neither the window nor a key.
+
+## Raw responses are deleted within 24 hours
+
+CoinGecko's hackathon rules say stored API data is cleared every 24 hours, and all of it is deleted after the winners are announced. GeckoTerminal is CoinGecko's on-chain API, so its responses count too. The raw CoinGecko and GeckoTerminal responses were removed from the tree on Sun Dec 6 2026 (about 6 PM PT, within 24 hours of the 2:03 PM PT fetch). Only derived numbers stay: `weekends.v1.json` and `manifest.json` (each file's URL, fetch time, HTTP status, sha256 and byte count, but no body). The six Solana RPC mint reads under `raw/<TICKER>/solana-rpc/` are not CoinGecko data and stay.
+
+From now on, `raw/<TICKER>/geckoterminal/`, `raw/<TICKER>/coingecko/` and `raw/_window-probe/` are gitignored. After a fetch, run `derive.py`, then `python3 -I ../purge_raw.py --all`. `python3 -I ../purge_raw.py` alone deletes anything saved more than 24 hours ago, and `--check` fails if git tracks a raw file. The removed files are still in git history; purging history needs Yuvraj's approval by name.
 
 ## What is here
 
 | File | What |
 | --- | --- |
-| `fetch.py` | Network step. Stdlib Python, no key. Resumable: a page already archived with HTTP 200 is read from disk. |
-| `raw/<TICKER>/geckoterminal/<role>-<pool>/<friday>/before-<unix>.json.gz` | GeckoTerminal 1-minute OHLCV pages, exactly as received and then gzipped. `role` is `deep` (the deepest USDC pool) or `second` (the cross-check pool), both taken from `data/friday-backfill/onchain-reference.v1.json`. |
-| `raw/<TICKER>/coingecko/<id>_<from>_<to>.json.gz` | CoinGecko `coins/{id}/market_chart/range` responses in 85-day chunks, short enough to come back hourly. |
-| `raw/<TICKER>/solana-rpc/getAccountInfo-<mint>-<time>.json.gz` | The mint account from the public Solana RPC (`jsonParsed`), for its `scaledUiAmountConfig`: current multiplier, the one before it, and when that step took effect. |
-| `raw/_window-probe/<time>/before-<unix>.json.gz` | The 180-day cutoff probe responses (401 bodies included). |
-| `manifest.json` | For every raw file: URL, `fetched_at_utc`, HTTP status, every attempt, sha256 and byte count of the raw (ungzipped) body, candle or point count, and first and last candle time. Also the pagination outcome per ticker, pool and weekend, the run start and end times, the window probes, and the `credit` / `onchain_credit` pair from the v1 file. |
-| `derive.py` | Offline step. Reads only this folder (plus the v1 file for pools and credits) and writes `weekends.v1.json`. Stops if any sha256 differs. Deterministic: two runs give the same bytes. |
+| `fetch.py` | Network step. Stdlib Python, no key. Resumable: a page already saved with HTTP 200 is read from disk. |
+| `raw/<TICKER>/geckoterminal/<role>-<pool>/<friday>/before-<unix>.json.gz` | Not committed; deleted within 24 hours. GeckoTerminal 1-minute OHLCV pages, gzipped. `role` is `deep` (the deepest USDC pool) or `second` (the cross-check pool), both taken from `data/friday-backfill/onchain-reference.v1.json`. |
+| `raw/<TICKER>/coingecko/<id>_<from>_<to>.json.gz` | Not committed; deleted within 24 hours. CoinGecko `coins/{id}/market_chart/range` responses in 85-day chunks, short enough to come back hourly. |
+| `raw/<TICKER>/solana-rpc/getAccountInfo-<mint>-<time>.json.gz` | Committed. The mint account from the public Solana RPC (`jsonParsed`), for its `scaledUiAmountConfig`: current multiplier, the one before it, and when that step took effect. |
+| `raw/_window-probe/<time>/before-<unix>.json.gz` | Not committed; deleted within 24 hours. The 180-day cutoff probe responses. |
+| `manifest.json` | For every raw file, kept or deleted: URL, `fetched_at_utc`, HTTP status, every attempt, sha256 and byte count of the raw (ungzipped) body, candle or point count, and first and last candle time. Also the pagination outcome per ticker, pool and weekend, the run start and end times, the window probes, and the `credit` / `onchain_credit` pair from the v1 file. |
+| `derive.py` | Offline step. Reads only this folder (plus the v1 file for pools and credits) and writes `weekends.v1.json`. Stops if any sha256 differs, or if raw files are missing, so it re-runs only within 24 hours of a full fetch. Deterministic: two runs give the same bytes. |
 | `weekends.v1.json` | Friday, Sunday and Monday points per ticker per weekend, each with its second-pool and CoinGecko cross-check and flags. |
 | `test_derive.py` | Tests (below). |
 
@@ -29,7 +35,8 @@ GeckoTerminal's keyless OHLCV only serves the last 180 days and returns 401 for 
 cd data/weekend-history
 python3 -I fetch.py                 # about 22 minutes for everything, about 595 calls
 python3 -I fetch.py --steps multipliers,probe   # only the mint reads and the cutoff probe, about 1 minute
-python3 -I derive.py                # no network
+python3 -I derive.py                # no network; needs the raw files, so run it right after fetch.py
+python3 -I ../purge_raw.py --all    # then delete the raw CoinGecko and GeckoTerminal files
 python3 -I test_derive.py
 ```
 
@@ -111,26 +118,26 @@ By ticker, Friday prices: NVDAx 25 of 26, SPYx 24, CRCLx 24, TSLAx 25, QQQx 20, 
 
 ## Tests
 
-`python3 -I test_derive.py` (24 tests) checks:
+`python3 -I test_derive.py` has 26 tests. Without the raw files, 23 run and 3 skip with `raw purged per CoinGecko 24h rule; derive re-runs only within 24 h of a fetch`: the two "nothing invented" checks against raw pages and the independent re-pick. On Sun Dec 6, just before the raw files were deleted, all 26 passed and `derive.py` rebuilt `weekends.v1.json` byte for byte. The tests check:
 
 - NVDAx and AAPLx Friday, Sunday, Monday 6:30 and last-before-6:30 points equal `research/scope-v2-feasibility/weekends-*.json` for all 25 weekends: the same minute and exact float equality. No mismatches.
 - The Friday Dec 4 point for all six equals the adopted reference in `onchain-reference.v1.json` (minute, close and volume).
 - The Huang weekend (NVDAx, Fri Nov 20): Friday $125.60 (12:59), Sunday $133.58 (12:59), Monday 6:30 $163.26, +22.22% Sunday to Monday, $1,000 → $1,063.55 and $1,299.91. CoinGecko shows $125.99 and $133.28, and its Monday bracket is $154.31 to $167.16 with the 6:30 price inside it. All as stated in `research/scope-v2.md` and the feasibility doc.
-- An independent minimal re-pick of every Friday, Sunday, Monday 6:30 and last-before-6:30 point for all 156 ticker-weekends, straight from the raw pages, equals `weekends.v1.json`, including nulls, `minutes_before_anchor` and `stale`. A one-cent change to one point makes it fail (checked once by hand).
+- (Needs raw.) An independent minimal re-pick of every Friday, Sunday, Monday 6:30 and last-before-6:30 point for all 156 ticker-weekends, straight from the raw pages, equals `weekends.v1.json`, including nulls, `minutes_before_anchor` and `stale`. A one-cent change to one point makes it fail (checked once by hand).
 - Labels: a `1:00 PM PT` label only on a candle opening 12:55 to 12:59 on that day; every other Sunday and last-before-6:30 label contains its own traded minute; every stale point is flagged (SPYx Jul 10 weekend: `Sunday · last trade 5:11 AM PT · on-chain price`).
 - Second-pool checks outside 5 minutes are `null`, never "agrees"; `friday_cross_checks_pass` follows the checks, and AAPLx Sep 25 is `false`.
 - Multiplier: the archived mint reads equal the v1 file; the Dec 4 Friday per-share prices equal v1's `price_usd_per_ui_share` exactly for all six; a per-share price appears only where the multiplier is known. The window probe files are in the manifest, and no pagination outcome reads `no_progress`.
-- Nothing is invented: an empty window gives no point; every null Friday has no traded candle from 12:55 to 12:59 in the raw pages; every point equals a raw candle with volume > 0; NVDAx Jul 3 is null.
-- Every manifest sha256, byte count and candle count matches its file; every raw file is in the manifest; the credit strings equal the v1 file's; `weekends.v1.json` was derived from this exact manifest.
+- Nothing is invented: an empty window gives no point; NVDAx Jul 3 is null; (needs raw) every null Friday has no traded candle from 12:55 to 12:59 in the raw pages, and every point equals a raw candle with volume > 0.
+- Every sha256, byte count and candle count matches for the raw files on disk; every raw file on disk is in the manifest; only CoinGecko and GeckoTerminal files are missing; git tracks no raw file except the Solana RPC mint reads; the credit strings equal the v1 file's; `weekends.v1.json` was derived from this exact manifest.
 
 ## Size
 
-Committed: about 19.9 MB in all (raw 18.2 MB across 594 gzipped files: 549 GeckoTerminal pages, 18 CoinGecko chunks, 6 mint reads and 21 probe responses, which unpack to 57.9 MB; `manifest.json` 0.67 MB; `weekends.v1.json` 0.95 MB). Per ticker: NVDAx 4.8 MB, SPYx 4.0, CRCLx 2.8, TSLAx 2.5, QQQx 2.1, AAPLx 1.9.
+Committed: `manifest.json` 0.67 MB, `weekends.v1.json` 0.95 MB and the six mint reads. The full run saved 594 gzipped raw files (18.2 MB, 57.9 MB unpacked); the 588 CoinGecko and GeckoTerminal ones were deleted on Dec 6.
 
 ## Known gaps
 
 - **Prices, not sales.** Every deep pool is a Raydium CLMM, and there is no keyless history of pool depth (feasibility §3). This archive cannot say what selling would have returned on a past weekend. The replay must say `Replay · on-chain prices, not a sale`.
 - **Multiplier history.** The mint stores only its current multiplier, the previous one and the last step time. Weekends before that step for NVDAx, SPYx, QQQx and AAPLx stay `unknown`. Their per-share price needs transaction history.
 - **Before Jun 12.** The Jun 5 weekend's Friday was already refused (401) when this ran (see the probe above). Anything earlier needs the Analyst plan and, before May 1 2026, a different pool (the NVDAx deep pool did not exist yet).
-- **Dec 4 weekend** stops at the fetch time. Re-running `fetch.py` after Mon Dec 7, 7:00 AM PT fetches it again with a new window end. The earlier partial pages stay in the archive.
+- **Dec 4 weekend** stops at the fetch time. `derive.py` needs every raw page, so adding its Monday means a full `fetch.py` run (about 22 minutes) after Mon Dec 7, 7:00 AM PT, then `derive.py`, then `purge_raw.py --all`. That only works while GeckoTerminal still serves the Jun 12 weekend (about Dec 11); after that a full re-run would lose it, and `weekends.v1.json` stays as it is.
 - Holidays and half days (Jun 19, Jul 3, Sep 7, Nov 27) are not marked here. Label them from the market calendar, not from this data.
