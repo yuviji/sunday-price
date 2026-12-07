@@ -21,12 +21,12 @@ const BOTTOM = CARD_H - 40;
 export const INK_GAP = 12;
 export const MIN_INK_GAP = 8;
 
-export const COLORS = { page: "#f3b299", ink: "#1c1410", brown: "#55301f" } as const;
+export const COLORS = { page: "#f3b299", ink: "#1c1410", brown: "#55301f", risk: "#7a1408" } as const;
 const TRACK = -0.015; // em, the card's letter spacing
 const FIGURE_TRACK = -0.035;
 
 export const NO_QUOTE_WORD = "No quote right now";
-export const CANT_SELL_WORD = "Can't sell";
+export const CANT_SELL_WORD = "Can’t sell";
 
 export type CardInput = {
   ticker: Ticker;
@@ -105,6 +105,8 @@ export type Layout = {
   head: Block & { tickerWidth: number; gap: number; restWidth: number };
   label: Block;
   big: Block & { weight: number };
+  /** Can’t sell's blocked glyph (the page's, circle and slash): ink diameter and where it sits. Not a text element. */
+  glyph: { left: number; top: number; diameter: number; ink: Block["ink"] } | null;
   stamp: (Block & { width: number; height: number }) | null;
 };
 
@@ -113,6 +115,7 @@ const LABEL_SIZE = 50;
 const HEAD_GAP = 16; // the ticker's margin plus the space, as measured on design/screens/sunday-card-hero@2x.png
 const BIG_CAP = 340;
 const WORD_CAP = 190;
+const GLYPH_GAP = 0.2;
 
 export function cardLayout(spec: CardSpec): Layout {
   // Line one: ticker bold, then the rest in press brown.
@@ -157,11 +160,15 @@ export function cardLayout(spec: CardSpec): Layout {
   const em = textWidth(spec.big, weight, 1, FIGURE_TRACK);
   const roomTop = label.ink.bottom + INK_GAP;
   const roomBottom = CORNER.top - INK_GAP;
-  const size = Math.min(spec.state === "figure" ? BIG_CAP : WORD_CAP, (CARD_W - 2 * MARGIN) / em, (roomBottom - roomTop) / (bigInk.top + bigInk.bottom));
-  const inkTop = roomTop + (roomBottom - roomTop - (bigInk.top + bigInk.bottom) * size) / 2;
+  const hasGlyph = spec.state === "cant-sell";
+  // The glyph is as tall as the word's ink, with a gap of a fifth of that to the word; both scale with the size.
+  const inkEm = bigInk.top + bigInk.bottom;
+  const glyphEm = hasGlyph ? inkEm * (1 + GLYPH_GAP) : 0;
+  const size = Math.min(spec.state === "figure" ? BIG_CAP : WORD_CAP, (CARD_W - 2 * MARGIN) / (em + glyphEm), (roomBottom - roomTop) / inkEm);
+  const inkTop = roomTop + (roomBottom - roomTop - inkEm * size) / 2;
   const base = inkTop + bigInk.top * size;
   const boxH = Math.round(size);
-  const left = MARGIN + FIGURE_TRACK * size;
+  const left = MARGIN + FIGURE_TRACK * size + glyphEm * size;
   const big = {
     left,
     top: topFor(base, boxH, size),
@@ -171,6 +178,11 @@ export function cardLayout(spec: CardSpec): Layout {
     ink: { left, right: left + em * size, top: inkTop, bottom: base + bigInk.bottom * size },
   };
 
+  const diameter = inkEm * size;
+  const glyph = hasGlyph
+    ? { left: MARGIN, top: inkTop, diameter, ink: { left: MARGIN, right: MARGIN + diameter, top: inkTop, bottom: inkTop + diameter } }
+    : null;
+
   let stamp: Layout["stamp"] = null;
   if (spec.stamp) {
     const width = textWidth(spec.stamp, 800, FLOOR_PX, 0) + 28;
@@ -179,13 +191,14 @@ export function cardLayout(spec: CardSpec): Layout {
     const t = BOTTOM - height;
     stamp = { left: l, top: t, box: 50, size: FLOOR_PX, width, height, ink: { left: l, right: l + width, top: t, bottom: t + height } };
   }
-  return { head, label, big, stamp };
+  return { head, label, big, glyph, stamp };
 }
 
 const blocks = (l: Layout) => [
   { what: "the head line", ...l.head.ink, size: l.head.size },
   { what: "the label", ...l.label.ink, size: l.label.size },
   { what: "the figure", ...l.big.ink, size: l.big.size },
+  ...(l.glyph ? [{ what: "the glyph", ...l.glyph.ink, size: l.glyph.diameter }] : []),
   ...(l.stamp ? [{ what: "the stamp", ...l.stamp.ink, size: l.stamp.size }] : []),
 ];
 

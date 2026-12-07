@@ -76,7 +76,7 @@ test("exactly three text elements (a fourth only for a dev TEST stamp), and no d
     const spec = cardSpec(input({ quote }));
     const tree = cardTree(spec);
     const kids = tree.props.children as { props: { children: unknown } }[];
-    assert.equal(kids.length, 3);
+    assert.equal(kids.filter((k) => !JSON.stringify(k).includes('"type":"svg"')).length, 3, "the blocked glyph is the only other child");
     const words = JSON.stringify(tree);
     assert.doesNotMatch(words, /GeckoTerminal|CoinGecko|Jupiter|on-chain|1:00 PM|Quoted|Sunday|Saturday|Regular hours|Sunday Price/i);
   }
@@ -84,6 +84,23 @@ test("exactly three text elements (a fourth only for a dev TEST stamp), and no d
   assert.equal(tested.stamp, "TEST");
   assert.equal((cardTree(tested).props.children as unknown[]).length, 4);
   assert.equal(cardSpec(input()).stamp, null);
+});
+
+test("Can’t sell has the page's blocked glyph and risk ink, clear of X's corner, and is not a text element", () => {
+  assert.equal(CANT_SELL_WORD, "Can’t sell");
+  const spec = cardSpec(input({ quote: cantSell }));
+  const layout = cardLayout(spec);
+  assert.ok(layout.glyph && layout.glyph.diameter > 100);
+  assert.ok(layout.glyph.ink.bottom <= CORNER.top - 8, "above X's corner");
+  assert.ok(layout.big.ink.left >= layout.glyph.ink.right, "the word starts after the glyph");
+  assert.deepEqual(layoutProblems(layout), []);
+  assert.equal(cardLayout(cardSpec(input())).glyph, null);
+  assert.equal(cardLayout(cardSpec(input({ quote: outage }))).glyph, null, "No quote right now is not a verdict");
+  const json = JSON.stringify(cardTree(spec));
+  assert.match(json, /#7a1408/);
+  assert.match(json, /"type":"svg"/);
+  assert.equal((cardTree(spec).props.children as unknown[]).length, 4, "three text elements and the glyph");
+  assert.doesNotMatch(JSON.stringify(cardTree(cardSpec(input()))), /svg|#7a1408/);
 });
 
 const AMOUNTS: [number, number][] = [
@@ -212,4 +229,16 @@ test("the card and the page quote through the same engine", () => {
   const route = readFileSync(fileURLToPath(new URL("../src/lib/card-response.ts", import.meta.url)), "utf8");
   assert.match(route, /size: sizeAndQuote/);
   assert.ok(FRIDAY_FILE);
+});
+
+test("route: at is only a cache key, bad or future values are ignored, and the card still draws the live figure", async () => {
+  const deps = quoteDeps(okQuote(1011.88));
+  const plain = new Uint8Array(await (await get("ticker=NVDAx&amount=1000", deps)).arrayBuffer());
+  const future = String(Math.floor(Date.now() / 1000) + 3600);
+  for (const at of ["1796591940", future, "abc", "-1", ""]) {
+    const res = await get(`ticker=NVDAx&amount=1000&at=${at}`, deps);
+    assert.equal(res.status, 200, at);
+    assert.equal(res.headers.get("cache-control"), CACHE_OK);
+    assert.deepEqual(new Uint8Array(await res.arrayBuffer()), plain, `${at} changes nothing drawn`);
+  }
 });

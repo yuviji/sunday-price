@@ -39,6 +39,31 @@ const text = (left: number, top: number, box: number, size: number, weight: numb
     children,
   );
 
+/** The page's blocked glyph (glyph.tsx: circle and slash, stroke 2.25 of 24) as an SVG sized so its ink is `diameter` wide. */
+function blockedGlyph(g: NonNullable<Layout["glyph"]>): El {
+  const ink = 2 * 9 + 2.25; // circle r=9 plus its stroke, in the 24-unit view box
+  const size = (g.diameter * 24) / ink;
+  const offset = (size - g.diameter) / 2;
+  const svg: El = {
+    type: "svg",
+    props: {
+      width: size,
+      height: size,
+      viewBox: "0 0 24 24",
+      fill: "none",
+      stroke: COLORS.risk,
+      strokeWidth: 2.25,
+      strokeLinecap: "round",
+      strokeLinejoin: "round",
+      children: [
+        { type: "circle", props: { cx: 12, cy: 12, r: 9 } },
+        { type: "path", props: { d: "M5.6 5.6l12.8 12.8" } },
+      ],
+    },
+  };
+  return el("div", { position: "absolute", left: g.left - offset, top: g.top - offset, width: size, height: size, display: "flex" }, [svg]);
+}
+
 /** The element tree: exactly three text blocks (the first is the ticker and its Friday words on one line), plus a TEST stamp in dev. */
 export function cardTree(spec: CardSpec, l: Layout = cardLayout(spec)): El {
   const head = text(l.head.left, l.head.top, l.head.box, l.head.size, 500, COLORS.brown, -0.015, [
@@ -46,11 +71,13 @@ export function cardTree(spec: CardSpec, l: Layout = cardLayout(spec)): El {
     el("div", { display: "flex" }, spec.head),
   ]);
   const label = text(l.label.left, l.label.top, l.label.box, l.label.size, 600, COLORS.brown, -0.015, spec.label);
-  const big = text(l.big.left, l.big.top, l.big.box, l.big.size, 700, COLORS.ink, -0.035, spec.big);
+  const bigColor = spec.state === "cant-sell" ? COLORS.risk : COLORS.ink;
+  const big = text(l.big.left, l.big.top, l.big.box, l.big.size, 700, bigColor, -0.035, spec.big);
+  const glyph = l.glyph ? [blockedGlyph(l.glyph)] : [];
   const stamp = l.stamp
     ? [el("div", { position: "absolute", left: l.stamp.left, top: l.stamp.top, width: l.stamp.width, height: l.stamp.height, display: "flex", alignItems: "center", justifyContent: "center", background: COLORS.ink, color: COLORS.page, fontSize: l.stamp.size, fontWeight: 800, lineHeight: "50px" }, spec.stamp)]
     : [];
-  return el("div", { position: "relative", display: "flex", width: CARD_W, height: CARD_H, background: COLORS.page, fontFamily: "Libre Franklin" }, [head, label, big, ...stamp]);
+  return el("div", { position: "relative", display: "flex", width: CARD_W, height: CARD_H, background: COLORS.page, fontFamily: "Libre Franklin" }, [head, label, big, ...glyph, ...stamp]);
 }
 
 /** The card as a PNG, 1200 × 628. */
