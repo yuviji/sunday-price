@@ -4,8 +4,8 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { CARD_H, CARD_W } from "../src/lib/card.ts";
 import { fridayDateLabel } from "../src/lib/friday.ts";
-import { atOf, cardPath, intentUrl, pagePath, parseAt, postText, shareAmount } from "../src/lib/share.ts";
-import { shareMetadata } from "../src/lib/share-meta.ts";
+import { FRESH_AT_S, atOf, cardPath, freshAt, intentUrl, pagePath, parseAt, postText, shareAmount } from "../src/lib/share.ts";
+import { genericMetadata, shareMetadata } from "../src/lib/share-meta.ts";
 import { siteUrl } from "../src/lib/site.ts";
 
 const src = (p: string) => readFileSync(fileURLToPath(new URL(`../src/${p}`, import.meta.url)), "utf8");
@@ -59,6 +59,18 @@ test("at: whole unix seconds, at most two minutes ahead; anything else is ignore
   assert.equal(pagePath("NVDAx", 1000, null), "/NVDAx?amount=1000");
 });
 
+test("freshAt: a figure only for a valid at no more than 10 minutes old", () => {
+  const now = 1796595600_000;
+  const s = now / 1000;
+  assert.equal(FRESH_AT_S, 600);
+  assert.equal(freshAt(String(s), now), s);
+  assert.equal(freshAt(String(s - 600), now), s - 600, "the boundary is fresh");
+  assert.equal(freshAt(String(s - 601), now), null, "one second older is not");
+  assert.equal(freshAt(String(s + 119), now), s + 119, "a little clock drift is fine");
+  assert.equal(freshAt(String(s + 121), now), null, "a future at");
+  for (const bad of [null, undefined, "", "abc", "-5", "1e9", "1796591940.5"]) assert.equal(freshAt(bad as never, now), null, String(bad));
+});
+
 test("share amounts: the page's bounds, cents at most", () => {
   assert.equal(shareAmount(694.9149), 694.91);
   assert.equal(shareAmount(0.4), null);
@@ -67,22 +79,32 @@ test("share amounts: the page's bounds, cents at most", () => {
 });
 
 test("og metadata: the card for that name and amount, a large X card, an absolute base", () => {
-  const m = shareMetadata("NVDAx", 1000);
+  const NOW = 1796595600_000;
+  const m = shareMetadata("NVDAx", 1000, String(NOW / 1000 - 60), NOW);
   const image = (m.openGraph?.images as { url: string; width: number; height: number }[])[0];
-  assert.equal(image.url, "/api/card?ticker=NVDAx&amount=1000");
+  assert.equal(image.url, `/api/card?ticker=NVDAx&amount=1000&at=${NOW / 1000 - 60}`);
   assert.deepEqual([image.width, image.height], [CARD_W, CARD_H]);
   assert.equal((m.twitter as { card: string }).card, "summary_large_image");
   assert.equal(cardPath("AAPLx", 12.5), "/api/card?ticker=AAPLx&amount=12.5");
   // Two shares of the same name and amount at two quote times get two image URLs, so X's per-URL cache can't pair a new post with an old figure.
-  const first = shareMetadata("NVDAx", 1000, 1796591940);
-  const second = shareMetadata("NVDAx", 1000, 1796595540);
+  const first = shareMetadata("NVDAx", 1000, "1796595540", NOW);
+  const second = shareMetadata("NVDAx", 1000, "1796595570", NOW);
   const imageOf = (md: typeof m) => (md.openGraph?.images as { url: string }[])[0].url;
-  assert.equal(imageOf(first), "/api/card?ticker=NVDAx&amount=1000&at=1796591940");
+  assert.equal(imageOf(first), "/api/card?ticker=NVDAx&amount=1000&at=1796595540");
   assert.notEqual(imageOf(first), imageOf(second));
   assert.equal((first.twitter?.images as { url: string }[])[0].url, imageOf(first));
-  assert.equal(first.openGraph?.url, "/NVDAx?amount=1000&at=1796591940");
+  assert.equal(first.openGraph?.url, "/NVDAx?amount=1000&at=1796595540");
   assert.equal(first.alternates?.canonical, "/NVDAx?amount=1000", "the canonical page has no quote time");
-  assert.equal(imageOf(shareMetadata("NVDAx", 1000, null)), "/api/card?ticker=NVDAx&amount=1000");
+  // No figure for a bare paste, an old share or a bad `at`: the figure-free card for the name, with no amount in its URL.
+  for (const at of [null, undefined, "", "abc", String(NOW / 1000 - FRESH_AT_S - 1), String(NOW / 1000 + 3600)]) {
+    const g = shareMetadata("NVDAx", 1000, at, NOW);
+    assert.equal(imageOf(g), "/api/card?ticker=NVDAx&generic=1", String(at));
+    assert.equal((g.twitter?.images as { url: string }[])[0].url, "/api/card?ticker=NVDAx&generic=1");
+    assert.equal(g.alternates?.canonical, "/NVDAx?amount=1000");
+    assert.doesNotMatch(JSON.stringify(g), /amount=1000&|\$1,000|1,000/);
+  }
+  assert.equal(imageOf(shareMetadata("NVDAx", 1000, String(NOW / 1000 - FRESH_AT_S), NOW)), `/api/card?ticker=NVDAx&amount=1000&at=${NOW / 1000 - FRESH_AT_S}`, "exactly 10 minutes old still counts");
+  assert.equal(imageOf(genericMetadata()), "/api/card?generic=1");
   assert.doesNotMatch(JSON.stringify(m), /Sunday Price|\d+\.\d\d\b/, "no figure in the alt text, which would go stale");
   assert.equal(siteUrl({ VERCEL_PROJECT_PRODUCTION_URL: "x.vercel.app", VERCEL_URL: "y.vercel.app" }), "https://x.vercel.app");
   assert.equal(siteUrl({ VERCEL_URL: "y.vercel.app" }), "https://y.vercel.app");
@@ -91,8 +113,8 @@ test("og metadata: the card for that name and amount, a large X card, an absolut
 });
 
 test("the name's page, the decide page and the layout wire it up", () => {
-  assert.match(src("app/[ticker]/page.tsx"), /export async function generateMetadata[\s\S]*shareMetadata\(ticker,[^;]*parseAt\(/);
-  assert.match(src("app/holdings/[ticker]/page.tsx"), /export async function generateMetadata[\s\S]*shareMetadata\(ticker, amount, parseAt\(/);
+  assert.match(src("app/[ticker]/page.tsx"), /export async function generateMetadata[\s\S]*shareMetadata\(ticker,[^;]*one\(q\.at\)/);
+  assert.match(src("app/holdings/[ticker]/page.tsx"), /export async function generateMetadata[\s\S]*shareMetadata\(ticker, amount, one\(q\.at\)/);
   assert.match(src("app/layout.tsx"), /metadataBase: new URL\(siteUrl\(\)\)/);
   assert.match(src("app/[ticker]/answer-view.tsx"), /<ShareLink /);
   assert.match(src("app/holdings/[ticker]/decide-view.tsx"), /<ShareLink /);

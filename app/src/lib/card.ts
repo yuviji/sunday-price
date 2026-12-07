@@ -202,10 +202,10 @@ const blocks = (l: Layout) => [
   ...(l.stamp ? [{ what: "the stamp", ...l.stamp.ink, size: l.stamp.size }] : []),
 ];
 
-/** The layout rules from design/mocks/layout-check.mjs, as a list of what breaks them. Empty when the card is fine. */
-export function layoutProblems(l: Layout): string[] {
+type Ink = { what: string; left: number; right: number; top: number; bottom: number; size: number };
+
+function inkProblems(all: Ink[]): string[] {
   const out: string[] = [];
-  const all = blocks(l);
   for (const b of all) {
     if (b.size < FLOOR_PX) out.push(`${b.what} is ${b.size.toFixed(1)}px, under the ${FLOOR_PX}px floor`);
     if (b.right > CARD_W - MARGIN + 0.5) out.push(`${b.what} runs past the right margin (${b.right.toFixed(1)})`);
@@ -219,9 +219,95 @@ export function layoutProblems(l: Layout): string[] {
       if (a.right > b.left + 1 && a.left < b.right - 1 && a.bottom > b.top + 1 && a.top < b.bottom - 1) out.push(`${a.what} overlaps ${b.what}`);
     }
   }
+  return out;
+}
+
+/** The layout rules from design/mocks/layout-check.mjs, as a list of what breaks them. Empty when the card is fine. */
+export function layoutProblems(l: Layout): string[] {
+  const out = inkProblems(blocks(l));
   const gapAbove = l.big.ink.top - l.label.ink.bottom;
   const gapBelow = CORNER.top - l.big.ink.bottom;
   if (gapAbove < MIN_INK_GAP) out.push(`the figure's ink is ${gapAbove.toFixed(1)}px under the label (needs ${MIN_INK_GAP})`);
   if (gapBelow < MIN_INK_GAP) out.push(`the figure's ink is ${gapBelow.toFixed(1)}px over X's corner (needs ${MIN_INK_GAP})`);
   return out;
+}
+
+// ---------- the figure-free card ----------
+
+/**
+ * The card for every link that carries no dated share: a headline and a mark, no number, day, time, credit or product
+ * name. It never reads a quote, so it is static and caches for a day.
+ */
+export type GenericSpec = {
+  state: "generic";
+  /** The name's mark, or null for the site-wide card. */
+  ticker: Ticker | null;
+  /** The text elements, top to bottom: a ticker card has the mark and one headline, the site card three lines. */
+  lines: { text: string; weight: number; color: "ink" | "brown" }[];
+  stamp: null;
+  cacheControl: string;
+};
+
+export const CACHE_STATIC = "public, s-maxage=86400";
+/** The headline under a name's mark. */
+export const TICKER_HEADLINE = "See what you’d get selling it.";
+/** The site-wide card's three lines. */
+export const SITE_LINES = ["What you’d get", "selling your", "tokenized stock."] as const;
+
+export function genericSpec(ticker: Ticker | null): GenericSpec {
+  const lines: GenericSpec["lines"] = ticker
+    ? [
+        { text: ticker, weight: 800, color: "ink" },
+        { text: TICKER_HEADLINE, weight: 600, color: "brown" },
+      ]
+    : [
+        { text: SITE_LINES[0], weight: 800, color: "ink" },
+        { text: SITE_LINES[1], weight: 800, color: "ink" },
+        { text: SITE_LINES[2], weight: 800, color: "ink" },
+      ];
+  return { state: "generic", ticker, lines, stamp: null, cacheControl: CACHE_STATIC };
+}
+
+export type GenericLayout = { lines: (Block & { text: string })[] };
+
+const MARK_CAP = 280;
+const HEADLINE_SIZE = 64;
+const SITE_CAP = 150;
+const SITE_LEAD = 1.14; // line pitch of the site card, in em
+const MARK_GAP = 56; // ink to ink between a name's mark and its headline, in the file
+
+/** The group sits centred in the room above X's corner, at the left margin. */
+export function genericLayout(spec: GenericSpec): GenericLayout {
+  const room = { top: MARGIN, bottom: CORNER.top - INK_GAP };
+  const col = CARD_W - 2 * MARGIN;
+  const inks = spec.lines.map((l) => ink(l.text, l.weight));
+  const em = spec.lines.map((l) => textWidth(l.text, l.weight, 1, TRACK));
+  // A name's card: the mark as wide as the column allows, then its headline. The site card: three lines at one size.
+  const sizes = spec.ticker ? [Math.min(MARK_CAP, col / em[0]), HEADLINE_SIZE] : spec.lines.map(() => Math.min(SITE_CAP, col / Math.max(...em)));
+  const last = spec.lines.length - 1;
+  // Baselines relative to the first line's baseline.
+  const rel = spec.ticker
+    ? [0, inks[0].bottom * sizes[0] + MARK_GAP + inks[1].top * sizes[1]]
+    : spec.lines.map((_, i) => i * SITE_LEAD * sizes[0]);
+  const stackTop = inks[0].top * sizes[0];
+  const stackBottom = rel[last] + inks[last].bottom * sizes[last];
+  const base0 = room.top + (room.bottom - room.top - (stackTop + stackBottom)) / 2 + stackTop;
+  const lines = spec.lines.map((l, i) => {
+    const size = sizes[i];
+    const baseline = base0 + rel[i];
+    const box = Math.round(size);
+    return {
+      text: l.text,
+      left: MARGIN,
+      top: topFor(baseline, box, size),
+      box,
+      size,
+      ink: { left: MARGIN, right: MARGIN + em[i] * size, top: baseline - inks[i].top * size, bottom: baseline + inks[i].bottom * size },
+    };
+  });
+  return { lines };
+}
+
+export function genericProblems(l: GenericLayout): string[] {
+  return inkProblems(l.lines.map((b, i) => ({ what: `line ${i + 1}`, ...b.ink, size: b.size })));
 }

@@ -6,8 +6,8 @@ import { cachedMarkets } from "@/lib/coingecko.ts";
 import { isTicker, SAMPLE_WALLET, TICKERS } from "@/lib/constants.ts";
 import { fridayDateLabel } from "@/lib/friday.ts";
 import { getHoldings } from "@/lib/holdings.ts";
-import { parseAt, shareAmount } from "@/lib/share.ts";
-import { shareMetadata } from "@/lib/share-meta.ts";
+import { shareAmount } from "@/lib/share.ts";
+import { genericMetadata, shareMetadata } from "@/lib/share-meta.ts";
 import { siteUrl } from "@/lib/site.ts";
 import { holdingsHref, parseSource } from "@/lib/source.ts";
 import { DecideView } from "./decide-view.tsx";
@@ -24,11 +24,12 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const { ticker } = await params;
   const q = await searchParams;
   const parsed = parseSource(one(q.wallet));
-  if (!isTicker(ticker) || !parsed.ok) return { title: TITLE };
+  if (!isTicker(ticker)) return { title: TITLE };
+  if (!parsed.ok) return { ...genericMetadata(ticker), title: TITLE };
   const result = await getHoldings(parsed.source, ticker);
   const holding = result.ok ? (result.holdings[0] ?? null) : null;
   const amount = holding?.friday.ok ? shareAmount(holding.friday.usd) : null;
-  return amount === null ? { title: TITLE } : { ...shareMetadata(ticker, amount, parseAt(one(q.at))), title: TITLE };
+  return { ...(amount === null ? genericMetadata(ticker) : shareMetadata(ticker, amount, one(q.at))), title: TITLE };
 }
 
 export default async function DecidePage({ params, searchParams }: Props) {
