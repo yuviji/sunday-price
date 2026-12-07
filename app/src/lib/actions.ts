@@ -1,10 +1,11 @@
 // The Solana Action behind "Sell for at least $Y (or not at all)" (Solana Actions spec v2.4): GET describes the
 // sale, POST {account} returns Jupiter's real unsigned mainnet transaction for that wallet. We never sign or send it.
 import { isAddress } from "./base58.ts";
-import { isTicker, SAMPLE_WALLET, TOKENS, type Ticker, USDC_DECIMALS } from "./constants.ts";
+import { isTicker, SAMPLE_WALLET, SLIPPAGE_BPS, TOKENS, type Ticker, USDC_DECIMALS } from "./constants.ts";
 import { tokenCount, usdFloor } from "./format.ts";
 import { buildSwap, type QuoteWithBody, sellQuoteWithBody, type Swap } from "./jupiter.ts";
 import { cachedMints, readXstockBalances, sharesForRaw, type WalletRead } from "./solana.ts";
+import { minOutFor } from "./tx.ts";
 
 export const ACTION_VERSION = "2.4";
 /** CAIP-2 id of Solana mainnet. */
@@ -80,6 +81,8 @@ export type ActionPost = {
     heldRaw: string;
     inAmountRaw: string;
     minOutUsdcRaw: string | null;
+    /** Slippage the transaction was built with: 50 by default, tightened toward the pressed minimum. */
+    slippageBps: number;
     quotedAt: string;
     lastValidBlockHeight: number | null;
     simulationError: string | null;
@@ -90,6 +93,18 @@ export type ActionPost = {
 /** 409: the price moved and the fresh minimum is below the one the button showed. Nothing was built. */
 export type Moved = { message: string; minOutUsdcRaw: string; outUsdcRaw: string; quotedAt: string };
 
+/**
+ * The slippage (whole basis points, 0 to 50) whose minimum, Jupiter's ceil(out × (10000 − bps) / 10000), is the
+ * smallest one at or above `min`. Assumes out ≥ min.
+ */
+export function slippageFor(out: bigint, min: bigint): number {
+  if (out <= 0n || min >= out) return 0;
+  let bps = Number(((out - min) * 10_000n) / out);
+  bps = Math.max(0, Math.min(SLIPPAGE_BPS, bps));
+  while (bps > 0 && minOutFor(out, bps) < min) bps--;
+  return bps;
+}
+
 export type PostResult =
   | { status: 200; body: ActionPost }
   | { status: 409; body: Moved }
@@ -98,7 +113,7 @@ export type PostResult =
 export type SellDeps = {
   balances: (account: string) => Promise<WalletRead>;
   shares: (ticker: Ticker, raw: bigint) => Promise<number | null>;
-  quote: (ticker: Ticker, raw: bigint) => Promise<QuoteWithBody>;
+  quote: (ticker: Ticker, raw: bigint, slippageBps: number) => Promise<QuoteWithBody>;
   swap: (quoteBody: unknown, account: string) => Promise<Swap>;
 };
 
@@ -108,7 +123,7 @@ const liveDeps: SellDeps = {
     const m = await cachedMints();
     return m.ok ? sharesForRaw(raw, m.mints[ticker].multiplier, m.mints[ticker].decimals) : null;
   },
-  quote: (ticker, raw) => sellQuoteWithBody(TOKENS[ticker].mint, raw, ticker),
+  quote: (ticker, raw, bps) => sellQuoteWithBody(TOKENS[ticker].mint, raw, ticker, undefined, bps),
   swap: (body, account) => buildSwap(body, account),
 };
 
@@ -124,17 +139,33 @@ export async function postSell(p: SellParams, body: unknown, deps: SellDeps = li
   if (!sample && p.raw !== null && held < p.raw) return { status: 422, body: { message: `This wallet holds less ${p.ticker} than this sale needs.` } };
   const raw = p.raw ?? held;
 
-  const { outcome, body: quoteBody } = await deps.quote(p.ticker, raw);
+  // Without a pressed minimum (another Actions client), Jupiter's default 50 bps. With one, tighten the slippage so the
+  // transaction's own minimum lands at or just above it: re-quote at most twice if the price shifts between quotes.
+  let bps = SLIPPAGE_BPS;
+  let quoted: QuoteWithBody | null = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    quoted = await deps.quote(p.ticker, raw, bps);
+    const o = quoted.outcome;
+    if (o.kind !== "ok" || o.minOutUsdcRaw === null || p.min === null) break;
+    const out = BigInt(o.outUsdcRaw);
+    if (out < p.min) break; // the quote itself is below the promise: 409 below
+    const target = slippageFor(out, p.min);
+    if (target === bps && BigInt(o.minOutUsdcRaw) >= p.min) break;
+    bps = target;
+  }
+  const { outcome, body: quoteBody } = quoted as QuoteWithBody;
   if (outcome.kind === "cant_sell") return { status: 422, body: { message: outcome.reason } };
   if (outcome.kind === "unavailable") return { status: 503, body: { message: "Jupiter didn't answer. Try again in a minute." } };
   if (outcome.minOutUsdcRaw === null) return { status: 503, body: { message: "Jupiter's quote came without a minimum, so we won't build it. Try again." } };
   const freshMin = BigInt(outcome.minOutUsdcRaw);
   if (p.min !== null && freshMin < p.min) {
+    // What the button can honestly promise now: the fresh quote less the default 50 bps.
+    const best = minOutFor(BigInt(outcome.outUsdcRaw), SLIPPAGE_BPS);
     return {
       status: 409,
       body: {
-        message: `The price moved. The least this sale can pay is now ${usdFloor(Number(freshMin) / 10 ** USDC_DECIMALS)}.`,
-        minOutUsdcRaw: outcome.minOutUsdcRaw,
+        message: `The price moved. The least this sale can pay is now ${usdFloor(Number(best) / 10 ** USDC_DECIMALS)}.`,
+        minOutUsdcRaw: String(best),
         outUsdcRaw: outcome.outUsdcRaw,
         quotedAt: outcome.quotedAt,
       },
@@ -160,6 +191,7 @@ export async function postSell(p: SellParams, body: unknown, deps: SellDeps = li
         heldRaw: String(held),
         inAmountRaw: String(raw),
         minOutUsdcRaw: outcome.minOutUsdcRaw,
+        slippageBps: bps,
         quotedAt: outcome.quotedAt,
         lastValidBlockHeight: swap.lastValidBlockHeight,
         simulationError: swap.simulationError,

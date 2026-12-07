@@ -31,8 +31,8 @@ export type QuoteOutcome = Quote | CantSell | QuoteUnavailable;
 const NO_ROUTE_CODES = new Set(["NO_ROUTES_FOUND", "COULD_NOT_FIND_ANY_ROUTE", "ROUTE_NOT_FOUND"]);
 const NOT_TRADABLE_CODES = new Set(["TOKEN_NOT_TRADABLE", "NOT_TRADABLE"]);
 
-export function quoteUrl(host: string, mint: string, rawIn: bigint): string {
-  const params = new URLSearchParams({ inputMint: mint, outputMint: USDC_MINT, amount: rawIn.toString(), slippageBps: String(SLIPPAGE_BPS) });
+export function quoteUrl(host: string, mint: string, rawIn: bigint, slippageBps: number = SLIPPAGE_BPS): string {
+  const params = new URLSearchParams({ inputMint: mint, outputMint: USDC_MINT, amount: rawIn.toString(), slippageBps: String(slippageBps) });
   return `${host}/swap/v1/quote?${params}`;
 }
 
@@ -96,11 +96,17 @@ export type Fetcher = (url: string) => Promise<HttpResult>;
 export type QuoteWithBody = { outcome: QuoteOutcome; body: unknown };
 
 /** The quote and Jupiter's reply body, which buildSwap must send back unchanged. */
-export async function sellQuoteWithBody(mint: string, rawIn: bigint, symbol: string, fetcher: Fetcher = (u) => getJson(u)): Promise<QuoteWithBody> {
+export async function sellQuoteWithBody(
+  mint: string,
+  rawIn: bigint,
+  symbol: string,
+  fetcher: Fetcher = (u) => getJson(u),
+  slippageBps: number = SLIPPAGE_BPS,
+): Promise<QuoteWithBody> {
   const details: string[] = [];
   let last: HttpResult | null = null;
   for (const host of JUP_HOSTS) {
-    const reply = await fetcher(quoteUrl(host, mint, rawIn));
+    const reply = await fetcher(quoteUrl(host, mint, rawIn, slippageBps));
     last = reply;
     const outcome = classifyReply(reply, host, symbol);
     if (outcome) return { outcome, body: reply.json };

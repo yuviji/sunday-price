@@ -85,8 +85,11 @@ export function notSentPanel(post: ActionPost, tx: Described, ticker: Ticker, sh
 
   const notes = tx.note ? [tx.note] : [];
   if (min && buttonMinRaw && BigInt(min) > BigInt(buttonMinRaw)) {
+    const over = `${usdcExact(String(BigInt(min) - BigInt(buttonMinRaw)))} above the button's ${usdFloor(Number(buttonMinRaw) / 10 ** USDC_DECIMALS)}`;
     notes.unshift(
-      `Higher than the button's ${usdFloor(Number(buttonMinRaw) / 10 ** USDC_DECIMALS)}: Jupiter quoted again and the price came back a little higher. The chain enforces this transaction's own minimum.`,
+      post.details.slippageBps >= 50
+        ? `${over}: the price rose since the page loaded, so Jupiter's usual 0.50% allowance already lands above it. The chain enforces this transaction's own minimum.`
+        : `${over}: Jupiter sets slippage in whole steps of 0.01%, and this is the nearest step at or above the button. The chain enforces this transaction's own minimum.`,
     );
   }
 

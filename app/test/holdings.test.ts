@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { ACTION_HEADERS, ACTIONS_JSON, actionGet, parseSellParams, postSell, type SellDeps, SOLANA_MAINNET } from "../src/lib/actions.ts";
+import { ACTION_HEADERS, ACTIONS_JSON, actionGet, parseSellParams, postSell, type SellDeps, slippageFor, SOLANA_MAINNET } from "../src/lib/actions.ts";
 import { base58Decode, base58Encode, isAddress } from "../src/lib/base58.ts";
 import { SAMPLE_WALLET, TOKENS } from "../src/lib/constants.ts";
 import { AVERAGE_LINE, buttonLabel } from "../src/lib/copy.ts";
@@ -131,7 +131,7 @@ const post = (over: Record<string, unknown> = {}) => ({
   message: "m",
   details: {
     ticker: "NVDAx" as const, account: SAMPLE_WALLET, sample: true, heldRaw: "0", inAmountRaw: FIX.quote.inAmount,
-    minOutUsdcRaw: FIX.quote.otherAmountThreshold, quotedAt: "2026-12-07T06:01:00Z", lastValidBlockHeight: FIX.sample_wallet.lastValidBlockHeight,
+    minOutUsdcRaw: FIX.quote.otherAmountThreshold, slippageBps: 50, quotedAt: "2026-12-07T06:01:00Z", lastValidBlockHeight: FIX.sample_wallet.lastValidBlockHeight,
     simulationError: FIX.sample_wallet.simulationError.error as string | null, simulationSlot: FIX.sample_wallet.simulationSlot, ...over,
   },
 });
@@ -161,8 +161,10 @@ const check_note = (p: ReturnType<typeof noTransactionPanel>) => p.rows.find((r)
 
 test("Not sent panel: a built minimum above the button's says why, in one line; equal says nothing", async () => {
   const tx = await describeTransaction(TX, missing);
-  const higher = notSentPanel(post(), tx, "NVDAx", 1e-8, "sample", "135000000");
-  assert.equal(higher.notes[0], "Higher than the button's $135.00: Jupiter quoted again and the price came back a little higher. The chain enforces this transaction's own minimum.");
+  const capped = notSentPanel(post(), tx, "NVDAx", 1e-8, "sample", "135000000");
+  assert.equal(capped.notes[0], "$0.252782 above the button's $135.00: the price rose since the page loaded, so Jupiter's usual 0.50% allowance already lands above it. The chain enforces this transaction's own minimum.");
+  const higher = notSentPanel(post({ slippageBps: 49 }), tx, "NVDAx", 1e-8, "sample", "135200000");
+  assert.equal(higher.notes[0], "$0.052782 above the button's $135.20: Jupiter sets slippage in whole steps of 0.01%, and this is the nearest step at or above the button. The chain enforces this transaction's own minimum.");
   assert.deepEqual(notSentPanel(post(), tx, "NVDAx", 1e-8, "sample", FIX.quote.otherAmountThreshold).notes, tx.note ? [tx.note] : []);
   assert.doesNotMatch(words(higher), FINISHED);
 });
@@ -262,20 +264,71 @@ test("Action POST: the team's sample wallet is built even when it holds too litt
   assert.equal(whole.status, 422);
 });
 
-test("Action POST: a fresh minimum below the pressed one builds nothing (409 with the new figure); equal or higher builds", async () => {
+/** A Jupiter stand-in that honours slippageBps the way Jupiter does: threshold = ceil(out × (10000 − bps) / 10000). */
+const jupiterAt = (outs: bigint[], asked: number[]) => async (_t: string, _r: bigint, bps: number) => {
+  asked.push(bps);
+  const out = outs[Math.min(asked.length - 1, outs.length - 1)];
+  const json = { inAmount: "100000000", outAmount: String(out), otherAmountThreshold: String(minOutFor(out, bps)), slippageBps: bps, priceImpactPct: "0", routePlan: [] };
+  return { outcome: classifyReply({ status: 200, json, text: "", error: null, at: "2026-12-07T06:30:00Z" }, "h", "NVDAx")!, body: json };
+};
+
+test("slippageFor: the smallest minimum at or above the button, in whole bps, clamped to 0..50", () => {
+  assert.equal(slippageFor(680_000_000n, 676_600_000n), 50);
+  assert.equal(slippageFor(680_000_000n, 600_000_000n), 50); // a far lower button never loosens past 50
+  assert.equal(slippageFor(680_000_000n, 680_000_000n), 0);
+  assert.equal(slippageFor(680_000_000n, 679_000_000n), 14);
+  for (const [out, min] of [[680_123_457n, 677_000_001n], [135_932_444n, 135_300_000n], [999_999n, 995_001n], [680_000_000n, 679_999_999n]]) {
+    const bps = slippageFor(out, min);
+    assert.ok(bps >= 0 && bps <= 50);
+    assert.ok(minOutFor(out, bps) >= min, `${out} ${min} ${bps}`);
+    if (bps < 50) assert.ok(bps === 0 || minOutFor(out, bps + 1) < min, `bps+1 would also clear: ${out} ${min}`);
+  }
+});
+
+test("Action POST with the pressed minimum: fresh quote at or above it builds with threshold ≥ min, as close as whole bps allow", async () => {
+  const asked: number[] = [];
+  let builtWith: unknown = null;
+  const r = await postSell({ ...NVDA_100, min: 676_700_000n }, { account: STRANGER }, deps(500_000_000n, {
+    quote: jupiterAt([680_010_000n], asked),
+    swap: async (b, a) => { builtWith = b; return deps(1n).swap(b, a); },
+  }));
+  assert.equal(r.status, 200);
+  if (r.status !== 200) return;
+  const threshold = BigInt(r.body.details.minOutUsdcRaw ?? "0");
+  assert.ok(threshold >= 676_700_000n);
+  assert.equal(r.body.details.slippageBps, 48);
+  assert.equal(threshold, minOutFor(680_010_000n, 48));
+  assert.ok(threshold - 676_700_000n < 68_001n, "within one bp of the quote");
+  assert.deepEqual(asked, [50, 48]);
+  assert.equal((builtWith as { slippageBps: number }).slippageBps, 48);
+});
+
+test("Action POST: the quote itself below the pressed minimum is 409 and builds nothing; no min keeps 50 bps", async () => {
   let builds = 0;
-  const counting = (held: bigint) => deps(held, { swap: async (b, a) => { builds++; return deps(1n).swap(b, a); } });
-  const moved = await postSell({ ...NVDA_100, min: 135252783n }, { account: STRANGER }, counting(500_000_000n));
+  const swap = async (b: unknown, a: string) => { builds++; return deps(1n).swap(b, a); };
+  const moved = await postSell({ ...NVDA_100, min: 680_000_001n }, { account: STRANGER }, deps(500_000_000n, { quote: jupiterAt([680_000_000n], []), swap }));
   assert.equal(moved.status, 409);
   assert.equal(builds, 0);
   if (moved.status === 409) {
-    assert.equal(moved.body.minOutUsdcRaw, "135252782");
-    assert.match(moved.body.message, /^The price moved\. The least this sale can pay is now \$135\.25\.$/);
-    assert.ok(!("transaction" in moved.body));
+    assert.equal(moved.body.minOutUsdcRaw, String(minOutFor(680_000_000n, 50)));
+    assert.match(moved.body.message, /^The price moved\. The least this sale can pay is now \$676\.60\.$/);
   }
-  assert.equal((await postSell({ ...NVDA_100, min: 135252782n }, { account: STRANGER }, counting(500_000_000n))).status, 200);
-  assert.equal((await postSell({ ...NVDA_100, min: 1n }, { account: STRANGER }, counting(500_000_000n))).status, 200);
-  assert.equal(builds, 2);
+  const asked: number[] = [];
+  const plain = await postSell(NVDA_100, { account: STRANGER }, deps(500_000_000n, { quote: jupiterAt([680_000_000n], asked), swap }));
+  assert.equal(plain.status, 200);
+  assert.deepEqual(asked, [50]);
+  const exact = await postSell({ ...NVDA_100, min: 680_000_000n }, { account: STRANGER }, deps(500_000_000n, { quote: jupiterAt([680_000_000n], []), swap }));
+  assert.equal(exact.status === 200 && exact.body.details.slippageBps, 0);
+});
+
+test("Action POST: a quote that drops between the tries still never builds below the button", async () => {
+  let builds = 0;
+  const swap = async (b: unknown, a: string) => { builds++; return deps(1n).swap(b, a); };
+  // 50 bps quote fine, then the tightened re-quotes come back lower each time.
+  const r = await postSell({ ...NVDA_100, min: 679_000_000n }, { account: STRANGER }, deps(500_000_000n, { quote: jupiterAt([680_000_000n, 679_500_000n, 679_100_000n], []), swap }));
+  if (r.status === 200) assert.ok(BigInt(r.body.details.minOutUsdcRaw ?? "0") >= 679_000_000n);
+  else assert.equal(r.status, 409);
+  assert.equal(builds, r.status === 200 ? 1 : 0);
 });
 
 test("wallet source: paste parsing and links", () => {
