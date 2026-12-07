@@ -271,15 +271,22 @@ button:focus-visible, a:focus-visible, .stale button:focus-visible { outline: 3p
 .ring { position: absolute; left: 50%; top: calc(var(--top) * 100%); width: 8px; height: 8px; transform: translate(-50%, -50%); border: 1.5px solid var(--press-brown); border-radius: 50%; background: var(--pink-pages); }
 .col.is-sel .bar { background: var(--ink); opacity: 1; }
 .col.is-sel .ring { border-color: var(--ink); border-width: 2px; }
+/* A 1px leader from 3px under the chosen readout to 3px above its mark, so the readout over the Huang bar's tip on
+   Nov 27 still reads as its own. The ring's leader sits in its padding box, 2px inside its border. */
+.col.is-sel .bar::before, .col.is-sel .ring::before { content: ""; position: absolute; left: 50%; width: 1px; transform: translateX(-50%); background: var(--ink); bottom: calc(100% + 3px); }
+.col.is-sel .bar.up::before { height: calc(var(--top) * (1 - var(--h)) * var(--plot)); }
+.col.is-sel .bar.down::before { height: calc(var(--top) * var(--plot)); }
+.col.is-sel .ring::before { bottom: calc(100% + 5px); height: calc(var(--top) * var(--plot) - 4px); }
+.cols:has(.readout.is-preview) .col.is-sel ::before { display: none; }
 .col.is-hover .bar { opacity: 1; }
 .col.is-hover .ring { border-color: var(--ink); }
 .axis { position: absolute; left: 0; right: 0; top: calc(var(--readout) + var(--top) * var(--plot)); height: 1px; background: var(--rule); pointer-events: none; }
-.cols::after { content: ""; position: absolute; left: 0; right: 0; top: calc(100% + 10px); height: 1px; background: var(--rule); pointer-events: none; }
+.cols::after { content: ""; position: absolute; left: 0; right: 0; top: calc(100% + 16px); height: 1px; background: var(--rule); pointer-events: none; }
 .knob {
   position: absolute;
   z-index: 1;
   left: calc((var(--i) + 0.5) / var(--n) * 100%);
-  top: calc(100% + 10px);
+  top: calc(100% + 16px);
   width: 12px;
   height: 12px;
   transform: translate(-50%, -50%);
@@ -289,7 +296,8 @@ button:focus-visible, a:focus-visible, .stale button:focus-visible { outline: 3p
   pointer-events: none;
   transition: left 140ms var(--ease);
 }
-.knob.is-gap { background: var(--pink-pages); border: 2px solid var(--ink); }
+/* Hollow for a gap, and for a drop: a solid dot under a short ink drop reads as "!". */
+.knob.is-gap, .knob.is-down { background: var(--pink-pages); border: 2px solid var(--ink); }
 .readout {
   position: absolute;
   z-index: 2;
@@ -306,7 +314,7 @@ button:focus-visible, a:focus-visible, .stale button:focus-visible { outline: 3p
 .readout.is-end { transform: translateX(calc(4px - 100%)); }
 /* The hover preview names its weekend, so it can be longer than the space beside its bar; it slides along instead. */
 .readout.is-preview { transform: translateX(calc(var(--i) / (var(--n) - 1) * -100%)); color: var(--press-brown); font-weight: 600; transition: none; }
-.months { position: relative; height: 20px; margin-top: 20px; color: var(--press-brown); font-size: var(--t-small); line-height: 20px; font-weight: 600; }
+.months { position: relative; height: 20px; margin-top: 26px; color: var(--press-brown); font-size: var(--t-small); line-height: 20px; font-weight: 600; }
 .months span { position: absolute; left: calc(var(--i) / var(--n) * 100%); }
 
 /* ---- amount: an underlined field on its own row, three quick amounts as plain text buttons under it ---- */
@@ -365,7 +373,7 @@ button:focus-visible, a:focus-visible, .stale button:focus-visible { outline: 3p
   .result { margin-top: 8px; }
   .points .now { margin-top: 8px; }
   .strip-wrap { margin-top: 12px; }
-  .strip { --plot: 68px; }
+  .strip { --plot: 62px; }
   .amount { margin-top: 4px; }
 }
 
