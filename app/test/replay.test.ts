@@ -11,7 +11,10 @@ import {
   shortLabel,
   staleSundayLine,
   STOCK_NAMES,
+  settledAmountText,
   stripBars,
+  stripMonths,
+  stripReadout,
   stripScale,
   stripValueText,
   weekendLong,
@@ -331,4 +334,29 @@ test("a replay link reproduces the view", () => {
   assert.equal(q.weekend.friday, "2026-08-07");
   assert.deepEqual(q.amount, { ok: true, amount: 10000 });
   assert.equal(q.notice, null);
+});
+
+test("strip readout names its reference: the percent is Friday to Monday", () => {
+  const nv = stripBars("NVDAx");
+  assert.equal(stripReadout(nv[23]), "+30.0% by Monday");
+  assert.equal(stripReadout(nv.find((b) => b.friday === "2026-11-06")!), "−7.2% by Monday");
+  assert.equal(stripReadout(nv[3]), "No Friday price");
+  const noMon = stripBars("AAPLx").find((b) => b.kind === "no_monday");
+  assert.ok(noMon);
+  assert.equal(stripReadout(noMon), "No Monday trade");
+});
+
+test("strip months: only the first and the last month, each where it starts", () => {
+  for (const t of TICKERS) assert.deepEqual(stripMonths(stripBars(t)), [{ i: 0, month: "Jun" }, { i: 21, month: "Nov" }], t);
+  assert.deepEqual(stripMonths([{ friday: "2026-06-12" }, { friday: "2026-06-19" }]), [{ i: 0, month: "Jun" }]);
+  assert.deepEqual(stripMonths([]), []);
+});
+
+test("amount field on blur: commas restored, an empty field shows the $1,000 the figures use, a bad amount stays as typed", () => {
+  assert.equal(settledAmountText("2500"), "2,500");
+  assert.equal(settledAmountText("$1000000"), "1,000,000");
+  assert.equal(settledAmountText(""), "1,000");
+  assert.equal(settledAmountText("   "), "1,000");
+  assert.equal(settledAmountText("12.50"), "12.50");
+  assert.equal(settledAmountText("0"), "0");
 });

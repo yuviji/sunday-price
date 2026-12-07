@@ -218,8 +218,7 @@ button:focus-visible, a:focus-visible, .stale button:focus-visible { outline: 3p
 .replay-tag { align-self: flex-start; color: var(--press-brown); font-size: var(--t-small); font-weight: 600; line-height: 1.3; }
 .replay-notice { margin-top: 8px; color: var(--risk-ink); font-size: var(--t-small); font-weight: 600; }
 
-.who { margin-top: 18px; }
-.stock { position: relative; display: flex; align-self: flex-start; width: fit-content; }
+.stock { position: relative; display: flex; align-self: flex-start; width: fit-content; margin-top: 18px; }
 .stock-face { display: flex; align-items: center; gap: 10px; min-height: 44px; }
 .stock-name { font-size: var(--t-now); line-height: 1.1; font-weight: 800; letter-spacing: -0.015em; }
 .stock-ticker { color: var(--press-brown); font-size: var(--t-body); font-weight: 600; }
@@ -227,6 +226,12 @@ button:focus-visible, a:focus-visible, .stale button:focus-visible { outline: 3p
 .stock select { position: absolute; inset: 0; width: 100%; opacity: 0; font-size: 16px; cursor: pointer; }
 .stock:focus-within { outline: 3px solid var(--ink); outline-offset: 3px; }
 .stock:hover .stock-name { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+
+/* Phone: one column, in reading order stock → weekend → result → picker. The control box dissolves so its two parts can sit around the result. */
+.control { display: contents; }
+.when-block { order: 1; }
+.replay-hero > .result { order: 2; }
+.picker { order: 3; }
 
 .weekend-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .weekend { min-width: 0; font-size: var(--t-body); font-weight: 600; text-wrap: balance; }
@@ -238,7 +243,7 @@ button:focus-visible, a:focus-visible, .stale button:focus-visible { outline: 3p
 .notes p + p { margin-top: 2px; }
 .notes .story { color: var(--ink); font-weight: 600; }
 
-.result { container-type: inline-size; margin-top: clamp(16px, 3.5svh, 40px); }
+.result { container-type: inline-size; margin-top: clamp(12px, 3svh, 40px); }
 .points { list-style: none; }
 .points .then + .then { margin-top: 2px; }
 .points .now { margin-top: 14px; }
@@ -250,60 +255,75 @@ button:focus-visible, a:focus-visible, .stale button:focus-visible { outline: 3p
 .result > .missing { margin-top: 0; }
 .amount-problem { color: var(--risk-ink); font-size: var(--t-then); line-height: 1.3; font-weight: 700; }
 
-/* ---- the strip: one bar per weekend, Friday to Monday 6:30 AM PT ---- */
-.strip-wrap { margin-top: 26px; }
-.strip { --readout: 32px; --plot: 92px; position: relative; height: calc(var(--readout) * 2 + var(--plot)); touch-action: pan-y; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+/*
+ * The strip: one bar per weekend, Friday to Monday 6:30 AM PT. Room for the readout on top only: it sits above an
+ * up bar's tip, or just above the baseline for a down bar or a gap. The knob on the baseline is the slider's thumb.
+ */
+.strip-wrap { margin-top: clamp(10px, 2.5svh, 26px); }
+.strip { --readout: 24px; --plot: clamp(64px, 11svh, 92px); position: relative; height: calc(var(--readout) + var(--plot)); touch-action: pan-y; cursor: ew-resize; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 .strip:focus-visible { outline: 3px solid var(--ink); outline-offset: 6px; }
-.cols { position: absolute; inset: var(--readout) 0; display: flex; }
+.cols { position: absolute; top: var(--readout); left: 0; right: 0; bottom: 0; display: flex; }
 .col { position: relative; flex: 1; }
 .bar { position: absolute; left: 50%; width: min(8px, 62%); transform: translateX(-50%); background: var(--press-brown); opacity: 0.65; }
 .bar.up { bottom: calc((1 - var(--top)) * 100%); height: max(2px, calc(var(--h) * var(--top) * 100%)); border-radius: 2px 2px 0 0; }
 .bar.down { top: calc(var(--top) * 100%); height: max(2px, calc(var(--h) * (1 - var(--top)) * 100%)); border-radius: 0 0 2px 2px; }
 .ring { position: absolute; left: 50%; top: calc(var(--top) * 100%); width: 8px; height: 8px; transform: translate(-50%, -50%); border: 1.5px solid var(--press-brown); border-radius: 50%; background: var(--pink-pages); }
-/* The chosen weekend: its bar in ink, its move printed at the bar's tip. */
 .col.is-sel .bar { background: var(--ink); opacity: 1; }
-.col.is-sel .ring { border-color: var(--ink); border-width: 2px; width: 12px; height: 12px; }
-.readout {
+.col.is-sel .ring { visibility: hidden; }
+.col.is-hover .bar { opacity: 1; }
+.col.is-hover .ring { border-color: var(--ink); }
+.axis { position: absolute; left: 0; right: 0; top: calc(var(--readout) + var(--top) * var(--plot)); height: 1px; background: var(--rule); pointer-events: none; }
+.knob {
   position: absolute;
   z-index: 1;
   left: calc((var(--i) + 0.5) / var(--n) * 100%);
+  top: calc(var(--top) * 100%);
+  width: 14px;
+  height: 14px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 0 0 2px var(--pink-pages);
+  pointer-events: none;
+  transition: left 140ms var(--ease);
+}
+.knob.is-gap { background: var(--pink-pages); border: 2.5px solid var(--ink); }
+.readout {
+  position: absolute;
+  z-index: 2;
+  left: calc((var(--i) + 0.5) / var(--n) * 100%);
+  bottom: calc((1 - var(--top)) * 100% + max(2px, var(--h) * var(--top) * 100%) + 8px);
   transform: translateX(calc(var(--i) / (var(--n) - 1) * -100%));
+  padding: 0 3px;
+  background: var(--pink-pages);
   font-size: var(--t-small);
   line-height: 1;
   font-weight: 750;
   white-space: nowrap;
   pointer-events: none;
-  transition: left 140ms var(--ease), transform 140ms var(--ease), bottom 140ms var(--ease), top 140ms var(--ease);
+  transition: left 140ms var(--ease), transform 140ms var(--ease), bottom 140ms var(--ease);
 }
-.readout.above { bottom: calc((1 - var(--top)) * 100% + max(2px, var(--h) * var(--top) * 100%) + 8px); }
-.readout.below { top: calc(var(--top) * 100% + max(2px, var(--h) * (1 - var(--top)) * 100%) + 8px); }
-.axis { position: absolute; left: 0; right: 0; top: calc(var(--readout) + var(--top) * var(--plot)); height: 1px; background: var(--rule); pointer-events: none; }
-.months { position: relative; height: 22px; margin-top: 0; color: var(--press-brown); font-size: var(--t-small); font-weight: 600; }
+.readout.is-preview { color: var(--press-brown); font-weight: 600; transition: none; }
+.months { position: relative; height: 20px; margin-top: 4px; color: var(--press-brown); font-size: var(--t-small); line-height: 20px; font-weight: 600; }
 .months span { position: absolute; left: calc(var(--i) / var(--n) * 100%); }
 
-/* ---- amount: a field and three quick amounts ---- */
-.amount { margin-top: 22px; }
-.amount label { display: block; margin-bottom: 8px; color: var(--press-brown); font-size: var(--t-small); font-weight: 600; }
-.amount-row { display: flex; }
-.amount .field { flex: 1 1 auto; min-width: 0; padding: 0 10px; height: 48px; font-size: var(--t-body); }
-.presets { display: flex; flex: none; margin-left: -2px; }
-.presets button { height: 48px; padding: 0 10px; border: 2px solid var(--ink); background: none; font-weight: 700; cursor: pointer; white-space: nowrap; }
-.presets button + button { margin-left: -2px; }
-.presets button[aria-pressed="true"] { background: var(--ink); color: var(--pink-pages); }
-.presets button:hover:not([aria-pressed="true"]) { background: rgb(28 20 16 / 0.08); }
-.presets button:focus-visible { position: relative; z-index: 1; }
-.amount .field:focus-within { position: relative; z-index: 1; }
-@media (max-width: 359px) {
-  .amount-row { flex-wrap: wrap; gap: 8px; }
-  .amount .field { flex-basis: 100%; }
-  .presets { margin-left: 0; }
-}
+/* ---- amount: an underlined field on its own row, three quick amounts as plain text buttons under it ---- */
+.amount { margin-top: clamp(4px, 1svh, 16px); }
+.amount-field { display: flex; align-items: center; gap: 2px; max-width: 360px; height: 46px; border-bottom: 2px solid var(--ink); font-size: var(--t-then); font-weight: 700; }
+.amount-field:focus-within { outline: 3px solid var(--ink); outline-offset: 4px; }
+.amount-field.field-error { border-color: var(--risk-ink); }
+.amount-field input { flex: 1; width: 0; min-width: 0; height: 100%; border: 0; background: none; outline: none; font-weight: 700; }
+.amount-field input::placeholder { color: var(--press-brown); opacity: 1; }
+.amount-field label { flex: none; padding-left: 8px; color: var(--press-brown); font-size: var(--t-small); font-weight: 600; cursor: text; }
+.presets { display: flex; flex-wrap: wrap; margin-left: -10px; }
+.presets button { min-height: 44px; padding: 0 10px; border: 0; background: none; color: var(--press-brown); font-size: var(--t-small); font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; cursor: pointer; white-space: nowrap; }
+.presets button:hover { color: var(--ink); text-decoration-thickness: 2px; }
 
-.live-step { margin-top: 22px; font-size: var(--t-body); font-weight: 600; }
-.live-step a { white-space: nowrap; }
+.live-step { margin-top: 0; font-size: var(--t-body); line-height: 44px; font-weight: 600; }
+.live-step a { display: inline-block; min-height: 44px; white-space: nowrap; }
 
 /* ---- under the fold ---- */
-.replay-fine .fine > p { text-wrap: pretty; }
+.replay-fine .fine p { max-width: 62ch; line-height: 1.55; text-wrap: pretty; }
 .d-points { display: grid; gap: 16px; margin: 16px 0; }
 .d-points li p + p { margin-top: 2px; }
 .d-label { color: var(--ink); font-weight: 700; }
@@ -312,23 +332,22 @@ button:focus-visible, a:focus-visible, .stale button:focus-visible { outline: 3p
 .all { margin-top: 20px; }
 .all summary { display: flex; align-items: center; min-height: 44px; color: var(--ink); font-weight: 700; cursor: pointer; }
 .all table { width: 100%; margin-top: 6px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-.all th, .all td { padding: 9px 8px 9px 0; border-bottom: 1px solid var(--rule); text-align: left; font-weight: 500; vertical-align: baseline; }
-.all thead th { color: var(--ink); font-weight: 700; }
+.all th, .all td { padding: 0 8px 0 0; border-bottom: 1px solid var(--rule); text-align: left; font-weight: 500; vertical-align: middle; }
+.all thead th { padding-top: 9px; padding-bottom: 9px; color: var(--ink); font-weight: 700; }
 .all tbody th { white-space: nowrap; }
 .all td, .all thead th + th { text-align: right; padding-right: 0; padding-left: 12px; }
-.all tbody th a { color: var(--ink); font-weight: 600; }
+.all tbody th a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink); font-weight: 600; }
 .all tr[aria-current] { background: rgb(28 20 16 / 0.08); }
 .t-note { color: var(--press-brown); }
 
-/* Wide screens: the answer on the left, the picker on the right, the strip level with the figure. */
+/* Wide screens: the answer on the left; on the right the weekend, its ‹ ›, the strip they drive and the amount. */
 @media (min-width: 1024px) {
   .page.replay { max-width: 1160px; }
   .replay-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 80px; align-content: center; }
-  .weekend-row { justify-content: flex-start; gap: 20px; }
-  .replay-hero > .head { grid-column: 1 / -1; }
+  .replay-hero > .head { grid-column: 1; grid-row: 1; }
   .replay-hero > .result { grid-column: 1; grid-row: 2; }
-  .replay-hero > .picker { grid-column: 2; grid-row: 2; align-self: end; }
-  .picker .strip-wrap { margin-top: 0; }
+  .control { display: block; grid-column: 2; grid-row: 1 / 3; align-self: end; }
+  .weekend-row { justify-content: space-between; }
 }
 
 @media (min-width: 720px) {
@@ -338,5 +357,5 @@ button:focus-visible, a:focus-visible, .stale button:focus-visible { outline: 3p
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .readout { transition: none; }
+  .readout, .knob { transition: none; }
 }

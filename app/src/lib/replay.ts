@@ -282,6 +282,24 @@ export function stripScale(bars: StripBar[], floor = 5): { up: number; down: num
   return { up: Math.max(floor, ...moves), down: Math.max(floor, ...moves.map((m) => -m)) };
 }
 
+/** The label at the chosen bar's tip. The percent says what it measures, so the strip needs no axis. */
+export function stripReadout(bar: StripBar): string {
+  if (bar.kind === "no_friday") return "No Friday price";
+  if (bar.kind === "no_monday") return "No Monday trade";
+  return `${pctText(bar.pct ?? 0)} by Monday`;
+}
+
+const MONTH = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short" });
+
+/** Month names under the strip: only the first and the last month, each at the first weekend it starts. */
+export function stripMonths(bars: Pick<StripBar, "friday">[]): { i: number; month: string }[] {
+  if (!bars.length) return [];
+  const month = (i: number) => MONTH.format(new Date(`${bars[i].friday}T00:00:00Z`));
+  const last = month(bars.length - 1);
+  const lastStart = bars.findIndex((_, i) => month(i) === last);
+  return lastStart === 0 ? [{ i: 0, month: last }] : [{ i: 0, month: month(0) }, { i: lastStart, month: last }];
+}
+
 /** What a screen reader hears for one weekend on the strip. */
 export function stripValueText(bar: StripBar): string {
   const what =
@@ -319,6 +337,12 @@ export function markLine(w: ReplayWeekend): string | null {
 export function staleSundayLine(w: ReplayWeekend): string | null {
   const p = w.sundayPoint;
   return p.stale ? `Sunday's last trade before 1:00 PM PT was at ${p.tradedLine.replace(/^Traded /, "")}.` : null;
+}
+
+/** The field after it loses focus: a good amount gets its commas, an empty field shows the $1,000 the figures use, a bad one stays as typed. */
+export function settledAmountText(text: string): string {
+  const check = checkReplayAmount(text);
+  return check.ok ? check.amount.toLocaleString("en-US") : text;
 }
 
 /** `/replay?t=NVDAx&w=2026-11-20&a=1000`: a link reproduces the view. */

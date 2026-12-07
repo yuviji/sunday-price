@@ -12,16 +12,20 @@ import {
   markLine,
   NOT_FOR_US,
   pctText,
+  REPLAY_DEFAULT_AMOUNT,
   REPLAY_FILE,
   REPLAY_LABEL,
   replay,
   replayHref,
   replayWeekends,
+  settledAmountText,
   shortLabel,
   SOURCE_LINE,
   staleSundayLine,
   STOCK_NAMES,
   stripBars,
+  stripMonths,
+  stripReadout,
   stripScale,
   stripValueText,
   type ReplayPoint,
@@ -34,8 +38,6 @@ import {
 } from "@/lib/replay.ts";
 
 const PRESETS = [100, 1000, 10000] as const;
-const MONTH = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short" });
-const monthOf = (iso: string) => MONTH.format(new Date(`${iso}T00:00:00Z`));
 
 type Props = { ticker: Ticker; friday: string; amountText: string; notice: string | null };
 
@@ -48,22 +50,28 @@ function Chevron({ dir }: { dir: "left" | "right" | "down" }) {
   );
 }
 
-/** The strip: one bar per weekend, Friday to Monday 6:30 AM PT. A slider: drag, tap, or arrow keys. */
+/** The strip: one bar per weekend, Friday to Monday 6:30 AM PT. A slider: drag, tap, or arrow keys; a mouse previews on hover. */
 function Strip({ bars, index, onPick, label }: { bars: StripBar[]; index: number; onPick: (i: number) => void; label: string }) {
   const ref = useRef<HTMLDivElement>(null);
+  const [hover, setHover] = useState<number | null>(null);
   const scale = useMemo(() => stripScale(bars), [bars]);
   const top = scale.up / (scale.up + scale.down);
   const at = (clientX: number) => {
     const r = ref.current?.getBoundingClientRect();
-    if (!r) return;
-    onPick(Math.min(bars.length - 1, Math.max(0, Math.floor(((clientX - r.left) / r.width) * bars.length))));
+    if (!r) return null;
+    return Math.min(bars.length - 1, Math.max(0, Math.floor(((clientX - r.left) / r.width) * bars.length)));
   };
   const down = (e: PointerEvent<HTMLDivElement>) => {
     e.currentTarget.setPointerCapture(e.pointerId);
-    at(e.clientX);
+    setHover(null);
+    const i = at(e.clientX);
+    if (i !== null) onPick(i);
   };
   const move = (e: PointerEvent<HTMLDivElement>) => {
-    if (e.currentTarget.hasPointerCapture(e.pointerId)) at(e.clientX);
+    const i = at(e.clientX);
+    if (i === null) return;
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) onPick(i);
+    else if (e.pointerType === "mouse") setHover(i);
   };
   const key = (e: KeyboardEvent<HTMLDivElement>) => {
     const last = bars.length - 1;
@@ -72,11 +80,18 @@ function Strip({ bars, index, onPick, label }: { bars: StripBar[]; index: number
     e.preventDefault();
     onPick(Math.min(last, Math.max(0, to)));
   };
+  const height = (b: StripBar) => (b.pct === null ? 0 : b.pct >= 0 ? b.pct / scale.up : -b.pct / scale.down);
+  // Readouts sit above the bar's tip, or just above the baseline for a down bar or a gap, so the strip reserves room on top only.
+  const tip = (i: number, text: string, quiet: boolean) => {
+    const b = bars[i];
+    return (
+      <span className={`readout${quiet ? " is-preview" : ""}`} style={{ "--i": i, "--h": b.pct !== null && b.pct > 0 ? height(b) : 0 } as CSSProperties}>
+        {text}
+      </span>
+    );
+  };
   const sel = bars[index];
-  const readout = sel.kind === "move" ? pctText(sel.pct ?? 0) : sel.kind === "no_friday" ? "No Friday price" : "No Monday trade";
-  const selH = sel.pct === null ? 0 : sel.pct >= 0 ? sel.pct / scale.up : -sel.pct / scale.down;
-  const side = sel.pct !== null && sel.pct < 0 ? "below" : "above";
-  const months = bars.flatMap((b, i) => (i === 0 || monthOf(b.friday) !== monthOf(bars[i - 1].friday) ? [{ i, m: monthOf(b.friday) }] : []));
+  const preview = hover !== null && hover !== index ? hover : null;
 
   return (
     <div className="strip-wrap">
@@ -92,31 +107,30 @@ function Strip({ bars, index, onPick, label }: { bars: StripBar[]; index: number
         aria-valuetext={stripValueText(sel)}
         onPointerDown={down}
         onPointerMove={move}
+        onPointerLeave={() => setHover(null)}
         onKeyDown={key}
         style={{ "--n": bars.length, "--i": index, "--top": top } as CSSProperties}
       >
-        <span className="cols" aria-hidden="true">
-          <span className={`readout ${side}`} style={{ "--h": selH } as CSSProperties}>
-            {readout}
-          </span>
-          {bars.map((b, i) => {
-            const h = b.pct === null ? 0 : b.pct >= 0 ? b.pct / scale.up : -b.pct / scale.down;
-            return (
-              <span key={b.friday} className={`col${i === index ? " is-sel" : ""}`}>
-                {b.kind === "move" ? (
-                  <span className={`bar ${(b.pct ?? 0) >= 0 ? "up" : "down"}`} style={{ "--h": h } as CSSProperties} />
-                ) : (
-                  <span className="ring" />
-                )}
-              </span>
-            );
-          })}
-        </span>
         <span className="axis" aria-hidden="true" />
+        <span className="cols" aria-hidden="true">
+          {bars.map((b, i) => (
+            <span key={b.friday} className={`col${i === index ? " is-sel" : ""}${i === preview ? " is-hover" : ""}`}>
+              {b.kind === "move" ? (
+                <span className={`bar ${(b.pct ?? 0) >= 0 ? "up" : "down"}`} style={{ "--h": height(b) } as CSSProperties} />
+              ) : (
+                <span className="ring" />
+              )}
+            </span>
+          ))}
+          <span className={`knob${sel.kind === "move" ? "" : " is-gap"}`} />
+          {preview === null ? tip(index, stripReadout(sel), false) : tip(preview, `${bars[preview].name} · ${stripReadout(bars[preview])}`, true)}
+        </span>
       </div>
       <div className="months" aria-hidden="true" style={{ "--n": bars.length } as CSSProperties}>
-        {months.map(({ i, m }) => (
-          <span key={m} style={{ "--i": i } as CSSProperties}>{m}</span>
+        {stripMonths(bars).map(({ i, month }) => (
+          <span key={month} style={{ "--i": i } as CSSProperties}>
+            {month}
+          </span>
         ))}
       </div>
     </div>
@@ -186,10 +200,9 @@ function Points({ view, ticker, amountError }: { view: View; ticker: Ticker; amo
 }
 
 function PointDetail({ p, point }: { p: ReplayPointView; point: ReplayPoint | null }) {
-  const label = point?.stale ? point.archiveLabel : p.label;
   return (
     <li>
-      <p className="d-label">{label}</p>
+      <p className="d-label">{p.label}</p>
       <p className="d-value">
         {p.dollarsText ?? p.note}
         {p.pctVsFridayText && <span className="d-pct"> · {p.pctVsFridayText} from Friday</span>}
@@ -256,18 +269,17 @@ export function ReplayView(props: Props) {
     <main className="page replay">
       <div className="replay-hero">
         <div className="head">
-        <p className="replay-tag">{REPLAY_LABEL}</p>
-        {notice && (
-          <p className="replay-notice" role="status">
-            {notice} Showing {name}, {weekendName(weekend)}.
-          </p>
-        )}
+          <p className="replay-tag">{REPLAY_LABEL}</p>
+          {notice && (
+            <p className="replay-notice" role="status">
+              {notice} Showing {name}, {weekendName(weekend)}.
+            </p>
+          )}
 
-        <h1 className="sr-only">
-          What {amount === null ? "your amount" : usdAmount(amount)} of {name} ({ticker}) at Friday&apos;s price was worth, {weekendLong(weekend)}
-        </h1>
+          <h1 className="sr-only">
+            What {amount === null ? "your amount" : usdAmount(amount)} of {name} ({ticker}) at Friday&apos;s price was worth, {weekendLong(weekend)}
+          </h1>
 
-        <div className="who">
           <div className="stock">
             <span className="stock-face" aria-hidden="true">
               <span className="stock-name">{name}</span>
@@ -289,73 +301,78 @@ export function ReplayView(props: Props) {
               ))}
             </select>
           </div>
-
-          <div className="weekend-row">
-            <p className="weekend">{weekendLong(weekend)}</p>
-            <div className="steps">
-              <button type="button" onClick={() => step(-1)} aria-disabled={index === 0 || undefined} aria-label="Earlier weekend">
-                <Chevron dir="left" />
-              </button>
-              <button type="button" onClick={() => step(1)} aria-disabled={index === weekends.length - 1 || undefined} aria-label="Later weekend">
-                <Chevron dir="right" />
-              </button>
-            </div>
-          </div>
-          {(story || weekend.market || staleNote || mark) && (
-            <div className="notes">
-              {story && <p className="story">{story}</p>}
-              {weekend.market && <p>{weekend.market.note}</p>}
-              {staleNote && <p>{staleNote}</p>}
-              {mark && (
-                <p>
-                  {mark} <a href="#where">See the checks</a>
-                </p>
-              )}
-            </div>
-          )}
-        </div>
         </div>
 
         <section className="result" aria-label="At your amount">
           <Points view={view} ticker={ticker} amountError={amountError} />
         </section>
 
-        <div className="picker">
-        <Strip bars={bars} index={index} onPick={pick} label={`Weekend, ${name}`} />
-
-        <div className="amount">
-          <label htmlFor="replay-amount">{"If you'd put in this much on Friday"}</label>
-          <div className="amount-row">
-            <div className={`field${amountError ? " field-error" : ""}`}>
-              <span aria-hidden="true">$</span>
-              <input
-                id="replay-amount"
-                inputMode="numeric"
-                autoComplete="off"
-                enterKeyHint="done"
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                onBlur={() => amount !== null && setText(amount.toLocaleString("en-US"))}
-                aria-invalid={amountError ? true : undefined}
-                aria-describedby={amountError ? "amount-error" : undefined}
-              />
-            </div>
-            <div className="presets" role="group" aria-label="Quick amounts">
-              {PRESETS.map((p) => (
-                <button key={p} type="button" aria-pressed={amount === p} onClick={() => setText(p.toLocaleString("en-US"))}>
-                  {usdAmount(p)}
+        {/* On a phone these flow around the result (CSS order); on a wide screen they stack beside it, the date and ‹ › right above the strip. */}
+        <div className="control">
+          <div className="when-block">
+            <div className="weekend-row">
+              <p className="weekend">{weekendLong(weekend)}</p>
+              <div className="steps">
+                <button type="button" onClick={() => step(-1)} aria-disabled={index === 0 || undefined} aria-label="Earlier weekend">
+                  <Chevron dir="left" />
                 </button>
-              ))}
+                <button type="button" onClick={() => step(1)} aria-disabled={index === weekends.length - 1 || undefined} aria-label="Later weekend">
+                  <Chevron dir="right" />
+                </button>
+              </div>
             </div>
+            {(story || weekend.market || staleNote || mark) && (
+              <div className="notes">
+                {story && <p className="story">{story}</p>}
+                {weekend.market && <p>{weekend.market.note}</p>}
+                {staleNote && <p>{staleNote}</p>}
+                {mark && (
+                  <p>
+                    {mark} <a href="#where">See the checks</a>
+                  </p>
+                )}
+              </div>
+            )}
           </div>
-        </div>
 
-        <p className="live-step">
-          Holding {ticker} now?{" "}
-          <Link href={amount === null ? `/${ticker}` : `/${ticker}?amount=${amount}`} prefetch={false}>
-            See what selling pays
-          </Link>
-        </p>
+          <div className="picker">
+            <Strip bars={bars} index={index} onPick={pick} label={`Weekend, ${name}`} />
+
+            <div className="amount">
+              <div className={`amount-field${amountError ? " field-error" : ""}`}>
+                <span aria-hidden="true">$</span>
+                <input
+                  id="replay-amount"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  enterKeyHint="done"
+                  placeholder={REPLAY_DEFAULT_AMOUNT.toLocaleString("en-US")}
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                  onBlur={() => setText(settledAmountText(text))}
+                  aria-invalid={amountError ? true : undefined}
+                  aria-describedby={amountError ? "amount-error" : undefined}
+                />
+                <label htmlFor="replay-amount">
+                  <span className="sr-only">Amount </span>on Friday
+                </label>
+              </div>
+              <div className="presets" role="group" aria-label="Quick amounts">
+                {PRESETS.map((p) => (
+                  <button key={p} type="button" onClick={() => setText(p.toLocaleString("en-US"))}>
+                    {usdAmount(p)}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <p className="live-step">
+              Holding {ticker}?{" "}
+              <Link href={amount === null ? `/${ticker}` : `/${ticker}?amount=${amount}`} prefetch={false}>
+                See what selling pays
+              </Link>
+            </p>
+          </div>
         </div>
       </div>
 
@@ -370,6 +387,7 @@ export function ReplayView(props: Props) {
             Your Friday amount, scaled by the token&apos;s on-chain price at each time. These are prices, not a sale. We have no record of how much
             these pools could take back then, so the replay never says what selling would have paid.
           </p>
+          <p>On a normal week, US regular trading ends Friday at <span className="nowrap">1:00 PM PT</span> and opens again Monday at <span className="nowrap">6:30 AM PT</span>.</p>
           <ul className="d-points">
             {view.points.map((p, i) => (
               <PointDetail key={p.slot} p={amountError ? { ...p, dollarsText: null } : p} point={[weekend.fridayPoint, weekend.sundayPoint, weekend.mondayPoint][i]} />
