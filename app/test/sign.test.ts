@@ -108,3 +108,39 @@ test("no route signs a client-supplied figure: only getAnswer calls signShare, a
     assert.doesNotMatch(text, /signShare|signFields|get\("(f|s|figure|cents)"\)/, f);
   }
 });
+
+test("canonical base64url only: the spare bits of the last character must be zero", () =>
+  with_(SECRET, () => {
+    const fields = ["NVDAx", "1000.00", 101188, 1796591940];
+    const token = signFields("share-card", fields)!;
+    const stem = token.slice(0, -1);
+    const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+    const accepted = [...alphabet].filter((c) => verifyFields("share-card", fields, stem + c));
+    assert.deepEqual(accepted, [token.slice(-1)], "exactly one spelling of the MAC verifies");
+    const t = token.slice(-1);
+    const alias = alphabet[alphabet.indexOf(t) ^ 1];
+    for (const c of ["s", "t", "u", "v"]) if (c !== t) assert.equal(verifyFields("share-card", fields, stem + c), false, c);
+    assert.equal(verifyFields("share-card", fields, stem + alias), false);
+  }));
+
+test("in production a missing or short secret warns once, without any value", () => {
+  const warns: string[] = [];
+  const warn = console.warn;
+  const env = process.env.VERCEL_ENV;
+  console.warn = (m: string) => void warns.push(String(m));
+  try {
+    process.env.VERCEL_ENV = "production";
+    with_("short-secret-value", () => {
+      signFields("share-card", ["a"]);
+      verifyFields("share-card", ["a"], "x");
+    });
+    with_(undefined, () => signFields("share-card", ["a"]));
+    assert.equal(warns.length, 1, "once");
+    assert.match(warns[0], /SHARE_HMAC_SECRET is missing or shorter than 32/);
+    assert.doesNotMatch(warns[0], /short-secret-value/);
+  } finally {
+    console.warn = warn;
+    if (env === undefined) delete process.env.VERCEL_ENV;
+    else process.env.VERCEL_ENV = env;
+  }
+});

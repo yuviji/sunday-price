@@ -6,7 +6,6 @@ import type { QuoteView } from "../src/lib/answer.ts";
 import {
   CACHE_NONE,
   CACHE_OK,
-  CACHE_SIGNED,
   CACHE_STATIC,
   CANT_SELL_WORD,
   CARD_H,
@@ -18,6 +17,7 @@ import {
   TICKER_HEADLINE,
   type CardInput,
   cardLayout,
+  signedCache,
   cardSpec,
   genericLayout,
   genericProblems,
@@ -198,12 +198,13 @@ const signed = (ticker: Ticker, amount: number, outUsdc: number, at = nowS() - 5
 const same = (a: Uint8Array, b: Uint8Array) => Buffer.from(a).equals(b);
 const bytes = async (res: Response) => new Uint8Array(await res.arrayBuffer());
 
-test("route: a signed, fresh link draws exactly the signed figure, immutable, with no quote asked for", async () => {
+test("route: a signed, fresh link draws exactly the signed figure, cached only until its window closes", async () => {
   const link = signed("NVDAx", 1000, 1011.88);
   const res = await get(link.query);
   assert.equal(res.status, 200);
   assert.equal(res.headers.get("content-type"), "image/png");
-  assert.equal(res.headers.get("cache-control"), CACHE_SIGNED);
+  assert.match(res.headers.get("cache-control") ?? "", /^public, max-age=\d{1,3}, s-maxage=\d{1,3}$/);
+  assert.doesNotMatch(res.headers.get("cache-control") ?? "", /immutable|31536000/);
   assert.deepEqual(drawn.at(-1), "$1,011.88");
   const first = await bytes(res);
   const png = decodePng(first);
@@ -249,7 +250,12 @@ test("route: unsigned, forged, stale or future links get the figure-free card, s
   const now = 1796595600_000;
   const edge = signed("NVDAx", 1000, 1011.88, now / 1000 - 600);
   const over = signed("NVDAx", 1000, 1011.88, now / 1000 - 601);
-  assert.equal((await get(edge.query, deps, now)).headers.get("cache-control"), CACHE_SIGNED);
+  assert.equal((await get(edge.query, deps, now)).headers.get("cache-control"), "public, max-age=1, s-maxage=1", "the last second of the window");
+  const young = signed("NVDAx", 1000, 1011.88, now / 1000 - 5);
+  assert.equal((await get(young.query, deps, now)).headers.get("cache-control"), "public, max-age=595, s-maxage=595", "a cached figure dies when the window does");
+  assert.equal(signedCache(0), "public, max-age=1, s-maxage=1");
+  assert.equal(signedCache(-30), "public, max-age=1, s-maxage=1");
+  assert.equal(signedCache(412.9), "public, max-age=412, s-maxage=412");
   assert.equal((await get(over.query, deps, now)).headers.get("cache-control"), CACHE_STATIC);
 });
 
@@ -296,7 +302,7 @@ test("route: inputs are checked like the page's", async () => {
   for (const [amount, text] of [[1, "1"], [1000, "1,000"], [12.5, "12.50"], [1000000, "1000000"]] as const) {
     const l = signed("NVDAx", amount, 5);
     const res = await get(l.query.replace(`amount=${amount}`, `amount=${encodeURIComponent(text)}`));
-    assert.equal(res.headers.get("cache-control"), CACHE_SIGNED, text);
+    assert.match(res.headers.get("cache-control") ?? "", /^public, max-age=\d+, s-maxage=\d+$/, text);
   }
 });
 
@@ -358,6 +364,6 @@ test("generic card draws as a 1200 × 628 PNG with the corner empty and the ink 
 test("the card route draws a figure only from a verified signature, and never calls Jupiter or the answer engine", () => {
   const route = readFileSync(fileURLToPath(new URL("../src/lib/card-response.ts", import.meta.url)), "utf8");
   assert.match(route, /verifyShare\(raw, checked\.amount, params\.get\("f"\), at, params\.get\("s"\)\)/);
-  assert.match(route, /if \(cents === null \|\| !checked\.ok\) return drawGeneric/);
+  assert.match(route, /if \(at === null \|\| cents === null \|\| !checked\.ok\) return drawGeneric/);
   assert.doesNotMatch(route, /sizeAndQuote|answer\.ts|jupiter\.ts|fetch\(/);
 });

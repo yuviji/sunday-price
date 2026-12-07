@@ -5,7 +5,7 @@ import { type CardInput, CACHE_NONE, genericSpec, signedSpec } from "./card.ts";
 import { renderCardPng } from "./card-image.ts";
 import { TICKERS, isTicker } from "./constants.ts";
 import { checkAmount } from "./request.ts";
-import { freshAt } from "./share.ts";
+import { FRESH_AT_S, freshAt } from "./share.ts";
 import { verifyShare } from "./share-sign.ts";
 
 export type CardDeps = { render: typeof renderCardPng };
@@ -42,8 +42,8 @@ export async function cardResponse(params: URLSearchParams, deps: CardDeps = rea
   const at = freshAt(params.get("at"), nowMs);
   const checked = checkAmount(params.get("amount"));
   const cents = !wantsGeneric && at !== null && checked.ok ? verifyShare(raw, checked.amount, params.get("f"), at, params.get("s")) : null;
-  if (cents === null || !checked.ok) return drawGeneric(raw, deps);
-  const spec = signedSpec(raw, checked.amount, cents);
+  if (at === null || cents === null || !checked.ok) return drawGeneric(raw, deps);
+  const spec = signedSpec(raw, checked.amount, cents, FRESH_AT_S - (nowMs / 1000 - at));
   try {
     const png = await deps.render(spec);
     return new Response(Buffer.from(png), { headers: { "Content-Type": "image/png", "Cache-Control": spec.cacheControl } });

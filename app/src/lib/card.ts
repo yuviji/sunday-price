@@ -55,12 +55,15 @@ export type CardSpec = {
 
 export const CACHE_OK = "public, s-maxage=60, stale-while-revalidate=60";
 export const CACHE_NONE = "no-store";
-/** A signed figure never changes for its URL (name, amount, figure and time are all in the signature). */
-export const CACHE_SIGNED = "public, max-age=31536000, immutable";
+/** A signed figure is cached only until its 10-minute window closes, so no cache can serve it as fresh after that. */
+export const signedCache = (secondsLeft: number): string => {
+  const left = Math.max(1, Math.floor(secondsLeft));
+  return `public, max-age=${left}, s-maxage=${left}`;
+};
 
 /** The card for a figure our server signed: the same three elements as a live figure, drawn from the signed cents. */
-export function signedSpec(ticker: Ticker, amount: number, cents: number): CardSpec {
-  return { ticker, head: `Friday: ${usdAmount(amount)}`, label: sellLabel(true, amount), big: usd(cents / 100), state: "figure", stamp: null, cacheControl: CACHE_SIGNED };
+export function signedSpec(ticker: Ticker, amount: number, cents: number, secondsLeft: number): CardSpec {
+  return { ticker, head: `Friday: ${usdAmount(amount)}`, label: sellLabel(true, amount), big: usd(cents / 100), state: "figure", stamp: null, cacheControl: signedCache(secondsLeft) };
 }
 
 export function cardSpec(input: CardInput): CardSpec {

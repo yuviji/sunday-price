@@ -1,5 +1,6 @@
 // What the share link vouches for: this name, this Friday amount, this figure (in cents) quoted at this time.
 // Only the server that quoted the figure signs it (getAnswer); the card route verifies and draws it as signed.
+if (typeof window !== "undefined") throw new Error("share-sign.ts is server only");
 import type { Ticker } from "./constants.ts";
 import { usd } from "./format.ts";
 import { signFields, verifyFields } from "./sign.ts";

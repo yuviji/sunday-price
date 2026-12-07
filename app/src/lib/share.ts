@@ -10,7 +10,7 @@ export function shareAmount(amount: number): number | null {
 
 /**
  * "What Friday Dec 4's $1,000 of NVDAx would sell for at 1:19 PM PT Sunday Dec 6." Both ends are dated so the post reads
- * true after the next Friday. The card's figure is live, so this line dates it. "would sell", never "sold" or "now".
+ * true after the next Friday. The signed figure on the card is the server's quote at that time, so this line dates it. "would sell", never "sold" or "now".
  */
 export function postText(ticker: string, amount: number, quotedAt: string, fridayDate: string | null): string {
   const friday = fridayDate ? `Friday ${fridayDate}'s` : "Friday's";

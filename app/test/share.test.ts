@@ -98,10 +98,13 @@ test("og metadata: a signed link gets the card for that name, amount and figure;
   assert.equal(m.alternates?.canonical, "/NVDAx?amount=1000", "the canonical page has no quote time or figure");
   // Alt text: dated at both ends, "would sell", never "sold" or an undated "now", same words as the post.
   const alt = (m.openGraph?.images as { alt: string }[])[0].alt;
-  assert.equal(alt, postText("NVDAx", 1000, new Date(at * 1000).toISOString(), fridayDateLabel()));
-  assert.match(alt, /^What Friday Dec 4's \$1,000 of NVDAx would sell for at \d{1,2}:\d{2} [AP]M PT \w+day [A-Z][a-z]{2} \d{1,2}\.$/);
+  assert.equal(alt, shareAlt("NVDAx", 1000, 101188, at, fridayDateLabel()));
+  assert.match(alt, /^Friday Dec 4's \$1,000 of NVDAx would sell for \$1,011\.88 at \d{1,2}:\d{2} [AP]M PT \w+day [A-Z][a-z]{2} \d{1,2}\.$/);
   assert.doesNotMatch(alt, /\bsold\b|\bnow\b|sells/);
-  assert.equal(shareAlt("NVDAx", 1000, 1796591940), "What Friday Dec 4's $1,000 of NVDAx would sell for at 1:19 PM PT Sunday Dec 6.");
+  assert.equal(shareAlt("NVDAx", 1000, 98618, 1796591940), "Friday Dec 4's $1,000 of NVDAx would sell for $986.18 at 1:19 PM PT Sunday Dec 6.");
+  assert.equal(shareAlt("NVDAx", 1000, 98618, 1796591940, null), "Friday's $1,000 of NVDAx would sell for $986.18 at 1:19 PM PT Sunday Dec 6.");
+  const generic = (genericMetadata("NVDAx").openGraph?.images as { alt: string }[])[0].alt;
+  assert.equal(generic, "NVDAx: see what you’d get selling it", "the figure-free card's alt is unchanged and carries no figure");
   // No figure for a bare paste, an unsigned or forged link, an old share or a bad `at`: the figure-free card, with no amount in its URL.
   const f = String(sig.f);
   const cases: [string, string | null, string | null, string | null][] = [
@@ -127,7 +130,7 @@ test("og metadata: a signed link gets the card for that name, amount and figure;
   const edge = signShare("NVDAx", 1000, 1011.88, NOW / 1000 - FRESH_AT_S)!;
   assert.match(imageOf(shareMetadata("NVDAx", 1000, String(edge.at), String(edge.f), edge.s, NOW)), /&f=101188&s=/, "exactly 10 minutes old still counts");
   assert.equal(imageOf(genericMetadata()), "/api/card?generic=1");
-  assert.doesNotMatch(JSON.stringify(m), /Sunday Price|\d+\.\d\d\b/, "no figure in the alt text, which would go stale");
+  assert.doesNotMatch(JSON.stringify(m), /Sunday Price/);
   assert.equal(siteUrl({ VERCEL_PROJECT_PRODUCTION_URL: "x.vercel.app", VERCEL_URL: "y.vercel.app" }), "https://x.vercel.app");
   assert.equal(siteUrl({ VERCEL_URL: "y.vercel.app" }), "https://y.vercel.app");
   assert.equal(siteUrl({}), "http://localhost:3000");
