@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { ActionPost, Moved } from "@/lib/actions.ts";
 import { AVERAGE_LINE, buttonLabel } from "@/lib/copy.ts";
-import { CREDIT, FRIDAY_LABEL, GT_CREDIT, type Ticker, UNAVAILABLE, USDC_DECIMALS } from "@/lib/constants.ts";
+import { CREDIT, FRIDAY_LABEL, GT_CREDIT, JUPITER_CREDIT, type Ticker, UNAVAILABLE, USDC_DECIMALS } from "@/lib/constants.ts";
 import { figureEm } from "@/lib/figure.ts";
 import { dayTime, ptTime, quotedLine, routeVenues, shortAddress, tokenCount, usd, usdFloor } from "@/lib/format.ts";
 import type { Holding } from "@/lib/holdings.ts";
@@ -287,6 +287,7 @@ export function DecideView({ site, fridayDate, ticker, source, signer, image, ho
       <div className="credit">
         <p>{CREDIT}</p>
         <p>{GT_CREDIT}</p>
+        <p>{JUPITER_CREDIT}</p>
         <p>{NOT_FOR_US}</p>
       </div>
     </main>

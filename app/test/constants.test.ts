@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { CREDIT, CREDIT_LINES, FRIDAY_LABEL, GT_CREDIT, JUP_HOSTS, PYTH_SESSION_FEED, SLIPPAGE_BPS, TICKERS, TOKENS, USDC_MINT } from "../src/lib/constants.ts";
+import { CREDIT, CREDIT_LINES, FRIDAY_LABEL, GT_CREDIT, JUP_HOSTS, JUPITER_CREDIT, PYTH_SESSION_FEED, SLIPPAGE_BPS, TICKERS, TOKENS, USDC_MINT } from "../src/lib/constants.ts";
 import { FRIDAY_FILE } from "../src/lib/friday.ts";
 
 const capture = readFileSync(fileURLToPath(new URL("../../research/sunday-price/capture.py", import.meta.url)), "utf8");
@@ -17,7 +17,8 @@ test("credit lines equal capture.py CREDIT and GT_CREDIT, character for characte
   assert.equal(GT_CREDIT, pyString("GT_CREDIT"));
   assert.equal(CREDIT, "Data by CoinGecko API · Jupiter · xStocks");
   assert.equal(GT_CREDIT, "On-chain data by GeckoTerminal");
-  assert.deepEqual([...CREDIT_LINES], [CREDIT, GT_CREDIT]);
+  assert.deepEqual([...CREDIT_LINES], [CREDIT, GT_CREDIT, JUPITER_CREDIT]);
+  assert.equal(JUPITER_CREDIT, "Powered by Jupiter · Sales routed by Metis");
   assert.equal(FRIDAY_FILE.credit, CREDIT);
   assert.equal(FRIDAY_FILE.onchain_credit, GT_CREDIT);
 });
@@ -35,4 +36,13 @@ test("mints, CoinGecko ids, USDC, Jupiter hosts and the Pyth feed match capture.
   assert.match(capture, new RegExp(`JUP_HOSTS = \\("${JUP_HOSTS[0]}", "${JUP_HOSTS[1]}"\\)`));
   assert.match(capture, new RegExp(`"slippageBps": ${SLIPPAGE_BPS}`));
   assert.ok(capture.includes(PYTH_SESSION_FEED));
+});
+
+test("Jupiter licence line shows on the three Jupiter-data pages and not on the replay or the card", () => {
+  const read = (f: string) => readFileSync(new URL(f, import.meta.url), "utf8");
+  assert.match(read("../src/app/[ticker]/answer-view.tsx"), /CREDIT_LINES\.map/);
+  assert.match(read("../src/app/[ticker]/answer-view.tsx"), /\{NOT_FOR_US\}/);
+  for (const f of ["../src/app/holdings/page.tsx", "../src/app/holdings/[ticker]/decide-view.tsx"]) assert.match(read(f), /\{JUPITER_CREDIT\}/, f);
+  assert.doesNotMatch(read("../src/app/replay/replay-view.tsx"), /JUPITER_CREDIT|CREDIT_LINES/);
+  assert.doesNotMatch(read("../src/lib/card-image.ts"), /JUPITER_CREDIT|CREDIT_LINES/);
 });

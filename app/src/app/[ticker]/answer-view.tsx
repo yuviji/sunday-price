@@ -3,7 +3,7 @@
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import type { Answer, Fixture } from "@/lib/answer.ts";
 import { deepestPoolLine, nextStep, noFridayLine, sellLabel } from "@/lib/copy.ts";
-import { CHIP_CLOSED, CREDIT_LINES, CTA, FRIDAY_LABEL, TICKERS, UNAVAILABLE } from "@/lib/constants.ts";
+import { CHIP_CLOSED, CREDIT_LINES, CTA, FRIDAY_LABEL, NOT_FOR_US, TICKERS, UNAVAILABLE } from "@/lib/constants.ts";
 import { figureEm } from "@/lib/figure.ts";
 import { checkedLine, dayTime, ptTime, quotedLine, routeVenues, shares, usd, usdAmount, usdCompact } from "@/lib/format.ts";
 import { gapLines } from "@/lib/gap.ts";
@@ -340,6 +340,7 @@ export function AnswerView({ initial, site, fridayDate }: { initial: Answer; sit
 
       <div className="credit">
         {CREDIT_LINES.map((line) => <p key={line}>{line}</p>)}
+        <p>{NOT_FOR_US}</p>
       </div>
     </main>
   );
