@@ -228,7 +228,7 @@ test("route: unsigned, forged, stale or future links get the figure-free card, s
     `ticker=NVDAx&amount=1001&at=${link.at}&f=${link.f}&s=${link.s}`,
     `ticker=NVDAx&amount=1000&at=${link.at + 1}&f=${link.f}&s=${link.s}`,
     `ticker=SPYx&amount=1000&at=${link.at}&f=${link.f}&s=${link.s}`,
-    `ticker=NVDAx&amount=1000&at=${link.at}&f=${link.f}&s=${link.s.slice(0, -1)}A`,
+    `ticker=NVDAx&amount=1000&at=${link.at}&f=${link.f}&s=${link.s.slice(0, -1)}${link.s.endsWith("A") ? "B" : "A"}`,
     `ticker=NVDAx&amount=1000&at=${link.at}&f=0${link.f}&s=${link.s}`,
     `ticker=NVDAx&amount=1000&at=${link.at}&f=${link.f}&s=${link.s}&generic=1`,
     `ticker=NVDAx&amount=abc&at=${link.at}&f=${link.f}&s=${link.s}`,
