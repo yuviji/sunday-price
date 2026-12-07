@@ -37,8 +37,8 @@ export function parseAt(raw: string | null | undefined, nowMs: number = Date.now
   return at * 1000 > nowMs + AT_SKEW_S * 1000 ? null : at;
 }
 
-/** How old a share's `at` may be for its link to carry a live figure (30 minutes). Older, missing or bad: the figure-free card. */
-export const FRESH_AT_S = 30 * 60;
+/** How old a share's `at` may be for its link to carry a live figure (10 minutes). Older, missing or bad: the figure-free card. */
+export const FRESH_AT_S = 10 * 60;
 
 /**
  * The share URL's `at` when it dates a recent share: valid (parseAt) and no more than FRESH_AT_S old. Else null, and the

@@ -16,7 +16,7 @@ const withCard = (image: string, alt: string, url: string | undefined, canonical
 
 /** The card with no figure, for a name's page or the whole site. */
 export function genericMetadata(ticker: Ticker | null = null): Metadata {
-  return withCard(genericCardPath(ticker), ticker ? `${ticker}: what it would sell for now` : "What Friday’s tokenized stocks sell for now", undefined);
+  return withCard(genericCardPath(ticker), ticker ? `${ticker}: see what you’d get selling it` : "What you’d get selling your tokenized stock", undefined);
 }
 
 /**

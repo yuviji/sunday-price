@@ -41,7 +41,7 @@ export async function cardResponse(params: URLSearchParams, deps: CardDeps = rea
     next.set("ticker", match);
     return new Response(null, { status: 308, headers: { Location: `/api/card?${next}`, "Cache-Control": CACHE_NONE } });
   }
-  // A live figure only for a share we dated: a valid `at` no more than 30 minutes old. Every other link gets no figure.
+  // A live figure only for a share we dated: a valid `at` no more than 10 minutes old. Every other link gets no figure.
   if (wantsGeneric || freshAt(params.get("at"), nowMs) === null) return drawGeneric(raw, deps);
   const checked = checkAmount(params.get("amount"));
   if (!checked.ok) return json(400, checked.message);

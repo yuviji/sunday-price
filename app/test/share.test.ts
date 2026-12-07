@@ -59,13 +59,13 @@ test("at: whole unix seconds, at most two minutes ahead; anything else is ignore
   assert.equal(pagePath("NVDAx", 1000, null), "/NVDAx?amount=1000");
 });
 
-test("freshAt: a figure only for a valid at no more than 30 minutes old", () => {
+test("freshAt: a figure only for a valid at no more than 10 minutes old", () => {
   const now = 1796595600_000;
   const s = now / 1000;
-  assert.equal(FRESH_AT_S, 1800);
+  assert.equal(FRESH_AT_S, 600);
   assert.equal(freshAt(String(s), now), s);
-  assert.equal(freshAt(String(s - 1800), now), s - 1800, "the boundary is fresh");
-  assert.equal(freshAt(String(s - 1801), now), null, "one second older is not");
+  assert.equal(freshAt(String(s - 600), now), s - 600, "the boundary is fresh");
+  assert.equal(freshAt(String(s - 601), now), null, "one second older is not");
   assert.equal(freshAt(String(s + 119), now), s + 119, "a little clock drift is fine");
   assert.equal(freshAt(String(s + 121), now), null, "a future at");
   for (const bad of [null, undefined, "", "abc", "-5", "1e9", "1796591940.5"]) assert.equal(freshAt(bad as never, now), null, String(bad));
@@ -103,7 +103,7 @@ test("og metadata: the card for that name and amount, a large X card, an absolut
     assert.equal(g.alternates?.canonical, "/NVDAx?amount=1000");
     assert.doesNotMatch(JSON.stringify(g), /amount=1000&|\$1,000|1,000/);
   }
-  assert.equal(imageOf(shareMetadata("NVDAx", 1000, String(NOW / 1000 - FRESH_AT_S), NOW)), `/api/card?ticker=NVDAx&amount=1000&at=${NOW / 1000 - FRESH_AT_S}`, "exactly 30 minutes old still counts");
+  assert.equal(imageOf(shareMetadata("NVDAx", 1000, String(NOW / 1000 - FRESH_AT_S), NOW)), `/api/card?ticker=NVDAx&amount=1000&at=${NOW / 1000 - FRESH_AT_S}`, "exactly 10 minutes old still counts");
   assert.equal(imageOf(genericMetadata()), "/api/card?generic=1");
   assert.doesNotMatch(JSON.stringify(m), /Sunday Price|\d+\.\d\d\b/, "no figure in the alt text, which would go stale");
   assert.equal(siteUrl({ VERCEL_PROJECT_PRODUCTION_URL: "x.vercel.app", VERCEL_URL: "y.vercel.app" }), "https://x.vercel.app");

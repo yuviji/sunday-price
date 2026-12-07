@@ -250,7 +250,7 @@ test("route: bad, future or stale at gives the card with no figure; only a recen
   for (const q of [
     "ticker=NVDAx&amount=1000",
     "ticker=NVDAx",
-    `ticker=NVDAx&amount=1000&at=${nowS - 1801}`,
+    `ticker=NVDAx&amount=1000&at=${nowS - 601}`,
     `ticker=NVDAx&amount=1000&at=${nowS + 3600}`,
     "ticker=NVDAx&amount=1000&at=abc",
     "ticker=NVDAx&amount=1000&at=",
@@ -263,10 +263,10 @@ test("route: bad, future or stale at gives the card with no figure; only a recen
     assert.deepEqual(new Uint8Array(await res.arrayBuffer()), generic, `${q} draws the generic card`);
   }
   assert.equal(sized, 1, "the generic card never asks for a quote");
-  // The 30-minute boundary, with the clock passed in.
+  // The 10-minute boundary, with the clock passed in.
   const now = 1796595600_000;
-  assert.equal((await get(`ticker=NVDAx&amount=1000&at=${now / 1000 - 1800}`, deps, now)).headers.get("cache-control"), CACHE_OK);
-  assert.equal((await get(`ticker=NVDAx&amount=1000&at=${now / 1000 - 1801}`, deps, now)).headers.get("cache-control"), CACHE_STATIC);
+  assert.equal((await get(`ticker=NVDAx&amount=1000&at=${now / 1000 - 600}`, deps, now)).headers.get("cache-control"), CACHE_OK);
+  assert.equal((await get(`ticker=NVDAx&amount=1000&at=${now / 1000 - 601}`, deps, now)).headers.get("cache-control"), CACHE_STATIC);
   assert.equal(sized, 2);
 });
 
@@ -288,12 +288,14 @@ test("generic card spec: a mark and a headline, or three lines; no digits, day, 
     assert.equal(spec.cacheControl, CACHE_STATIC);
     assert.equal(spec.stamp, null);
     const words = spec.lines.map((l) => l.text).join(" ");
-    assert.doesNotMatch(words, /\d|\$|Sunday|Saturday|Friday:|PM|CoinGecko|GeckoTerminal|Jupiter|on-chain|close|official|fee|cost|sold/i);
+    assert.doesNotMatch(words, /\d|\$|PM|CoinGecko|GeckoTerminal|Jupiter|on-chain|close|official|fee|cost|sold/i);
     assert.doesNotMatch(words, /Sunday Price|Mast|Day Rate/);
+    assert.doesNotMatch(words, /Friday|Saturday|Sunday|Monday|weekend/i);
+    if (!spec.ticker) assert.ok(spec.lines.every((l) => l.color === "ink"), "the site card is all ink");
     if (spec.ticker) assert.equal(spec.lines[0].text, spec.ticker);
   }
-  assert.equal(TICKER_HEADLINE, "What it would sell for now.");
-  assert.deepEqual([...SITE_LINES], ["What Friday’s", "tokenized stocks", "sell for now."]);
+  assert.equal(TICKER_HEADLINE, "See what you’d get selling it.");
+  assert.deepEqual([...SITE_LINES], ["What you’d get", "selling your", "tokenized stock."]);
 });
 
 test("generic card layout passes the rules for every name and the site card", () => {
