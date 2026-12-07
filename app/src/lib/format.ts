@@ -38,6 +38,11 @@ export function ptDay(iso: string | number): string {
   return inPt(iso, { weekday: "long" });
 }
 
+/** "Dec 6" */
+export function ptDate(iso: string | number): string {
+  return inPt(iso, { month: "short", day: "numeric" });
+}
+
 /** "Sunday 1:04 PM PT" */
 export function dayTime(iso: string | number): string {
   return `${inPt(iso, { weekday: "long" })} ${ptTime(iso)}`;

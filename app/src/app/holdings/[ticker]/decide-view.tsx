@@ -19,7 +19,7 @@ import { Icon } from "../../glyph.tsx";
 import { ShareLink } from "../../share-link.tsx";
 
 type Problem = { kind: "none" | "error"; text: string };
-type Props = { site: string; ticker: Ticker; source: Source; signer: string; image: string | null; holding: Holding | null; problem: Problem | null };
+type Props = { site: string; fridayDate: string | null; ticker: Ticker; source: Source; signer: string; image: string | null; holding: Holding | null; problem: Problem | null };
 
 /** What the hero shows and the button promises. A 409 from the Action replaces it with the fresh quote. */
 type Live = { outUsdc: number; minRaw: string; quotedAt: string; moved: boolean };
@@ -73,7 +73,7 @@ function PanelView({ panel }: { panel: Panel }) {
   );
 }
 
-export function DecideView({ site, ticker, source, signer, image, holding, problem }: Props) {
+export function DecideView({ site, fridayDate, ticker, source, signer, image, holding, problem }: Props) {
   const quote = holding?.quote;
   const [live, setLive] = useState<Live | null>(
     quote?.kind === "ok" && quote.minOutUsdcRaw ? { outUsdc: quote.outUsdc, minRaw: quote.minOutUsdcRaw, quotedAt: quote.quotedAt, moved: false } : null,
@@ -196,8 +196,8 @@ export function DecideView({ site, ticker, source, signer, image, holding, probl
                     <a className="more" href={back}>
                       Keep it
                     </a>
-                    {holding.friday.ok && shareAmount(holding.friday.usd) !== null && (
-                      <ShareLink site={site} ticker={ticker} amount={shareAmount(holding.friday.usd) as number} quotedAt={live.quotedAt} />
+                    {!stale && holding.friday.ok && shareAmount(holding.friday.usd) !== null && (
+                      <ShareLink site={site} ticker={ticker} amount={shareAmount(holding.friday.usd) as number} quotedAt={live.quotedAt} fridayDate={fridayDate} />
                     )}
                   </div>
                 </>

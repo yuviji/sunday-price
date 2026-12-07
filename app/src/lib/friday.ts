@@ -128,3 +128,12 @@ export function rawInFor(amountUsd: number, closeUsdPerRawToken: number): bigint
 export function sharesFor(amountUsd: number, priceUiShare: number): number {
   return amountUsd / priceUiShare;
 }
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** The reference file's own Friday as "Dec 4", for text that must stay true after the next Friday. Null if the file has no date. */
+export function fridayDateLabel(file: { close_date?: string } = FRIDAY_FILE as { close_date?: string }): string | null {
+  const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(file.close_date ?? "");
+  if (!m || Number(m[1]) < 1 || Number(m[1]) > 12) return null;
+  return `${MONTHS[Number(m[1]) - 1]} ${Number(m[2])}`;
+}
