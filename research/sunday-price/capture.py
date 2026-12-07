@@ -962,13 +962,27 @@ def onchain_self_test(day):
                 "TSLAx": 408.8627601450294, "QQQx": 656.088600113231, "AAPLx": 345.5436194770065}
     v1 = ONCHAIN_DEFAULT.with_name("onchain-reference.v1.json")
 
+    def saved_responses(where):
+        """Stand-ins for the saved GeckoTerminal no-fill responses, which are deleted within 24 hours (CoinGecko's
+        hackathon rule): each name's reference candle, plus NVDAx's traded 12:58 and 13:00 minutes."""
+        (where / "raw").mkdir()
+        for s, r in real.items():
+            opened = int(datetime.fromisoformat(r["candle_open_utc"].replace("Z", "+00:00")).timestamp())
+            candles = [[opened, r["open"], r["high"], r["low"], r["close"], r["volume_usd"]]]
+            if s == "NVDAx":
+                candles += [[opened - 60, None, None, None, 138.8390827671676, 8581.146716046382],
+                            [opened + 60, None, None, None, nvda_1300["close"], nvda_1300["volume_usd"]]]
+            body = {"data": {"attributes": {"ohlcv_list": sorted(candles, reverse=True)}}}
+            (where / "raw" / f"{s}__gt-ohlcv-minute-nofill.json").write_text(json.dumps(body), encoding="utf-8")
+            (where / "raw" / f"{s}__gt-ohlcv-minute-nofill.url").write_text(f"{GT}/pools/{r['pool']}/ohlcv/minute\n")
+
     def run(data, symbol="NVDAx", folder="ref", raw=True, name="reference.json"):
-        """(status, price, label, time label) for `symbol`; with raw=True the saved GeckoTerminal responses are copied."""
+        """(status, price, label, time label) for `symbol`; with raw=True, stand-in saved responses sit next to it."""
         with tempfile.TemporaryDirectory() as tmp:
             where = Path(tmp, folder)
             where.mkdir()
             if raw:
-                shutil.copytree(ONCHAIN_DEFAULT.parent / "raw", where / "raw")
+                saved_responses(where)
             (where / name).write_text(json.dumps(data), encoding="utf-8")
             ref = load_onchain_reference(where / name, day, symbol, Unknowns())
             return ref["status"], ref["reference_price"], ref["label"], ref["reference_time_label"]

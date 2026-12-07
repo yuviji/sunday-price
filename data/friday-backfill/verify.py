@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Cross-check the primary candle per token against (1) a second pool's last in-window trade candle and (2) CoinGecko's 21:00:00Z point,
 then price $100 of Friday-reference shares at the live Jupiter sell quote. Needs network for the Jupiter quote (saved to raw/)."""
-import json, urllib.request, datetime as dt, math, time
+import json, urllib.request, datetime as dt, math, time, glob, sys
+if not glob.glob('raw/*__gt-ohlcv-minute-pool*.json'):
+    sys.exit("raw CoinGecko and GeckoTerminal responses are deleted within 24 hours of a fetch (CoinGecko's hackathon rule), so this cannot re-run; the committed verification.json is the record")
 CUT=1796418000
 ref=json.load(open('reference.json'))
 MINT={'NVDAx':'Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh','SPYx':'XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W','CRCLx':'XsueG8BtpquVJX9LVLLEGuViXUungE6WmK5YZ3p3bd1','TSLAx':'XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB','QQQx':'Xs8S1uUs1zvS2p7iwtsG3b6fkhpvmwz4GYU3gWAmWHZ','AAPLx':'XsbEhLAtcf6HdfpFZ5xEMdqW8nfAvcsP5bdudRLJzJp'}

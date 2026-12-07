@@ -5,7 +5,9 @@ A GeckoTerminal candle is stamped by its open minute; only candles that exist in
 count. A candle opened at 20:59:00Z closes by 20:59:59Z, so its close is at or before 21:00:00Z.
 GeckoTerminal quotes USD per raw token; the UI-share price divides by the mint scaledUiAmount multiplier in force (from the late run file; every change date is before 2026-12-04T21:00Z).
 Output: reference.json (the candle used, per token) and a printed table. Raw files are not modified."""
-import json, datetime as dt, glob
+import json, datetime as dt, glob, sys
+if not glob.glob('raw/*__gt-ohlcv-minute-nofill.json'):
+    sys.exit("raw CoinGecko and GeckoTerminal responses are deleted within 24 hours of a fetch (CoinGecko's hackathon rule), so this cannot re-run; the committed reference.json is the record")
 CUT=1796418000; LOOK=300
 POOLS={'NVDAx':'49iMatQtoyabsYAQc8GafVq6aeBFVDxSRH44oiatyyw6','SPYx':'6truu3rZuiB9rKQg4VYC3Dt3QwV7DgwGqXrYUcrvnDDE','CRCLx':'GYqHjuDzTiw7i52Xv1qohDE6eJr6eSZpsrBVikGZyaFV','TSLAx':'8aDaBQkTrS6HVMjyc6EZebgdiaXhLYGriDWKWWp1NpFF','QQQx':'GMjGLWzvK75LPetrgAmdeXnvxc4fUuQPwJxeQqTDU1aG','AAPLx':'CKwJZwm7oj3nu4653N1EpDrqXbXAYXoPFiPeEnLouF8y'}
 RUN='../../research/friday-snapshot/_late-after-window/run-20261204T213618Z__20261204T133618PT.json'

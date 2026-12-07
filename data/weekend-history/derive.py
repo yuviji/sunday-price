@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """Derive weekends.v1.json from the raw archive only (no network).
 
+Raw CoinGecko and GeckoTerminal responses are deleted within 24 hours of a fetch (CoinGecko's hackathon rule;
+see README), so this re-runs only within 24 hours of a full fetch.py run. Without them it stops; the committed
+weekends.v1.json is the record.
+
 Per ticker per weekend: Friday (repo Friday rule), Sunday (last trade at or before 12:59 PM PT), Monday
 6:30 AM PT candle close and the last trade before 6:30. Each point carries a second-pool and a
 CoinGecko-hour cross-check. Prices are GeckoTerminal USD per raw token, never filled in.
@@ -89,6 +93,15 @@ def pt_iso(ts):
 
 def utc_iso(ts):
     return dt.datetime.fromtimestamp(ts, UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+RAW_PURGED = ("raw purged per CoinGecko 24h rule; derive re-runs only within 24 h of a fetch "
+              "(python3 -I fetch.py, then derive.py, then python3 -I ../purge_raw.py --all)")
+
+
+def missing_raw(man):
+    """Manifest files with a saved body that are not on disk (the CoinGecko and GeckoTerminal ones get purged)."""
+    return [rel for rel, e in man["files"].items() if "sha256_raw" in e and not os.path.exists(os.path.join(HERE, rel))]
 
 
 def read_verified(rel, entry):
@@ -379,6 +392,10 @@ def main():
     for k in ("credit", "onchain_credit"):
         if man[k] != v1[k]:
             sys.exit(f"manifest {k} differs from the v1 file")
+    gone = missing_raw(man)
+    if gone:
+        sys.exit(f"{len(gone)} of {sum('sha256_raw' in e for e in man['files'].values())} raw files are not on disk "
+                 f"(first: {gone[0]}): {RAW_PURGED}")
     fridays = sorted({dt.date.fromisoformat(k.split("/")[2]) for k in man["pagination"]})
     out = {
         "schema": "weekend-history/v1",

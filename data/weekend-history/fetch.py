@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
-"""Archive raw weekend price history for the six xStocks, keyless, while GeckoTerminal still serves it.
+"""Fetch raw weekend price history for the six xStocks, keyless, while GeckoTerminal still serves it.
 
-GeckoTerminal's public OHLCV only answers for the last 180 days (401 beyond). This saves every raw
-response verbatim (gzipped) so the weekend replay never depends on that window or on an API key.
+GeckoTerminal's public OHLCV only answers for the last 180 days (401 beyond). This saves every response
+gzipped under raw/ for derive.py. CoinGecko's hackathon rule: stored API data is cleared every 24 hours, so the
+CoinGecko and GeckoTerminal files under raw/ are gitignored and deleted within 24 hours
+(python3 -I ../purge_raw.py). Only manifest.json (URLs, times, sha256s) and derive.py's weekends.v1.json are
+committed; the Solana RPC mint reads are not CoinGecko data and stay.
 
 For each ticker and each weekend (Fri 12:00 PM PT through Mon 7:00 AM PT):
   - 1-minute OHLCV for the deepest USDC pool and the cross-check pool named in
@@ -366,6 +369,8 @@ def main():
     run["ended_at_utc"] = now_utc()
     man.save()
     print("run", run["started_at_utc"], "->", run["ended_at_utc"])
+    print("Raw CoinGecko and GeckoTerminal files under raw/ are gitignored. Run derive.py now, then delete them "
+          "within 24 hours: python3 -I ../purge_raw.py --all")
 
 
 if __name__ == "__main__":
