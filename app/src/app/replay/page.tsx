@@ -66,7 +66,6 @@ export default async function ReplayPage({ searchParams }: Props) {
           </li>
         ))}
       </ol>
-      {view?.status === "no_friday" && <p>No Friday price, so no Sunday or Monday figure.</p>}
       {w.coingeckoPass === false && <p>Marked: a point here is more than 1% outside CoinGecko&apos;s hourly prices.</p>}
       {w.multiplierStepPct !== null && <p>The share multiplier changed by {w.multiplierStepPct.toFixed(3)}% inside this weekend.</p>}
 

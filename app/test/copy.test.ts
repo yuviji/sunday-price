@@ -26,8 +26,12 @@ test("button label and page title are exact", () => {
 
 test("no product name, banned word or forecast in anything the page can show", () => {
   const banned = /sunday price|exit door|\bblinks?\b|\breceipts?\b|\btrap\b|\bsafe(ly)?\b|official close|fully closed|monday|\bfee\b|\bhaircut\b/i;
+  // The weekend replay is a record of past Mondays (scope B flow 1), so only its files may say Monday.
+  const replayBanned = new RegExp(banned.source.replace("|monday", ""), "i");
+  const isReplay = (file: string) => /[\\/]replay(\.ts|[\\/])/.test(file);
   for (const file of files(SRC)) {
-    const hit = shownText(readFileSync(file, "utf8")).split("\n").find((line) => banned.test(line));
+    const rule = isReplay(file) ? replayBanned : banned;
+    const hit = shownText(readFileSync(file, "utf8")).split("\n").find((line) => rule.test(line));
     assert.equal(hit, undefined, `${file}: ${hit}`);
   }
 });
