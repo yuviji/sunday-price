@@ -5,7 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import { cachedMarkets } from "@/lib/coingecko.ts";
 import { isTicker, SAMPLE_WALLET, TICKERS } from "@/lib/constants.ts";
 import { fridayDateLabel } from "@/lib/friday.ts";
-import { getHoldings } from "@/lib/holdings.ts";
+import { getHoldings, holdingTickets } from "@/lib/holdings.ts";
 import { shareAmount } from "@/lib/share.ts";
 import { genericMetadata, shareMetadata } from "@/lib/share-meta.ts";
 import { siteUrl } from "@/lib/site.ts";
@@ -58,6 +58,7 @@ export default async function DecidePage({ params, searchParams }: Props) {
       signer={signer}
       image={image}
       holding={holding}
+      tickets={holding ? holdingTickets(holding) : null}
       problem={result.ok ? (holding ? null : { kind: "none", text: none }) : { kind: "error", text: result.reason }}
     />
   );

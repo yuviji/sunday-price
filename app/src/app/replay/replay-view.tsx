@@ -39,7 +39,7 @@ import {
 
 const PRESETS = [100, 1000, 10000] as const;
 
-type Props = { ticker: Ticker; friday: string; amountText: string; notice: string | null };
+type Props = { ticker: Ticker; friday: string; amountText: string; notice: string | null; receiptSample: boolean };
 
 function Chevron({ dir }: { dir: "left" | "right" | "down" }) {
   const d = { left: "M15 5l-7 7 7 7", right: "M9 5l7 7-7 7", down: "M5 9l7 7 7-7" }[dir];
@@ -369,6 +369,11 @@ export function ReplayView(props: Props) {
                 See what selling pays
               </Link>
             </p>
+            {props.receiptSample && (
+              <p className="live-step">
+                <a href="/receipt/sample">See a sample Monday receipt</a>
+              </p>
+            )}
           </div>
         </div>
       </div>

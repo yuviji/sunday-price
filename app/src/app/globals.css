@@ -481,3 +481,19 @@ button:focus-visible, a:focus-visible, .stale button:focus-visible { outline: 3p
   .not-sent { margin-left: 0; margin-right: 0; padding: 36px 40px 28px; }
   .ns-list > div { grid-template-columns: 11em 1fr; gap: 16px; }
 }
+
+/* ---- the Monday receipt: title, the selling row, the keeping row ---- */
+.rc { padding-bottom: 56px; }
+.rc-title { display: flex; flex-direction: column; gap: 6px; font-size: var(--t-small); font-weight: 600; color: var(--press-brown); line-height: 1.35; text-wrap: balance; }
+.rc-name { color: var(--ink); font-size: var(--t-then); font-weight: 800; line-height: 1.1; }
+.rc-row { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--rule); }
+.rc-title + .rc-row { margin-top: 24px; }
+.rc-label { font-size: var(--t-now); line-height: 1.1; font-weight: 700; letter-spacing: -0.015em; }
+.rc-row .figure-box { --cap: min(calc(100cqw / 3.5), 132px); }
+.rc-note { margin-top: 12px; color: var(--press-brown); font-size: var(--t-small); font-weight: 600; line-height: 1.4; max-width: 32em; }
+.rc-none { display: flex; align-items: flex-start; gap: 0.35em; margin-top: 10px; font-size: var(--t-then); line-height: 1.25; font-weight: 700; }
+.rc-none .icon { flex: none; width: 1.05em; height: 1.05em; margin-top: 0.1em; }
+.rc-label + .rc-none { color: var(--press-brown); font-size: var(--t-body); font-weight: 600; }
+.rc-retry { display: inline-block; margin-top: 4px; padding: 12px 0; color: var(--press-brown); font-size: var(--t-small); font-weight: 600; }
+.rc-lone { margin-top: 12px; }
+.rc .fine-print { margin-top: 36px; }

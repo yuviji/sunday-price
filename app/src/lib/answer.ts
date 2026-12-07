@@ -9,9 +9,10 @@ import { lookupPools, type PoolInfo, type PoolLookup } from "./geckoterminal.ts"
 import { missingPoolLine, type RouteLook } from "./copy.ts";
 import { type Fetcher, cachedSellQuote, type QuoteOutcome, sellQuote } from "./jupiter.ts";
 import { atOf, shareAmount } from "./share.ts";
-import { type ShareSig, signShare } from "./share-sign.ts";
+import { figureCents, type ShareSig, signShare } from "./share-sign.ts";
 import { type SessionClock, sessionClock } from "./session.ts";
 import { cachedMint, multiplierNow, rawForShares } from "./solana.ts";
+import { mintTicket } from "./ticket.ts";
 
 export type FridayView =
   | { ok: true; priceUiShare: number; candleStartPt: string; multiplier: number; pool: { address: string; name: string; dex: string }; shares: number }
@@ -52,6 +53,11 @@ export type Answer = {
    * made here, for a figure we quoted ourselves; null when there is no figure, a test state, or no secret.
    */
   share: ShareSig | null;
+  /**
+   * The signed link to Monday's receipt for keeping the tokens this answer sized, made from this answer's own quote
+   * (tokens, Friday amount, cents, quote time). Null with no figure, a test state, no Friday bag, or no secret.
+   */
+  keepTicket: string | null;
 };
 
 export const FIXTURES = ["unavailable", "cant-sell", "api-error", "stale"] as const;
@@ -171,6 +177,12 @@ export async function sizeAndQuote(
   return { friday, rawIn: rawIn === null ? null : String(rawIn), sizedBy, sharesNow, quote };
 }
 
+function keepTicketFor(ticker: Ticker, amount: number, sizedByFriday: boolean, rawIn: string | null, quote: QuoteView, fixture: Fixture | null): string | null {
+  const at = quote.kind === "ok" ? atOf(quote.quotedAt) : null;
+  if (!sizedByFriday || !rawIn || quote.kind !== "ok" || at === null || fixture) return null;
+  return mintTicket({ ticker, raw: rawIn, fridayCents: Math.round(amount * 100), quoteCents: figureCents(quote.outUsdc), at, choice: "keep", txSig: null });
+}
+
 export async function getAnswer(ticker: Ticker, amount: number, fixture: Fixture | null = null): Promise<Answer> {
   const { mint } = TOKENS[ticker];
   const marketsP = cachedMarkets();
@@ -197,5 +209,6 @@ export async function getAnswer(ticker: Ticker, amount: number, fixture: Fixture
     session,
     fixture,
     share: friday.ok && quote.kind === "ok" && !fixture && shareAmount(amount) === amount ? signShare(ticker, amount, quote.outUsdc, atOf(quote.quotedAt)) : null,
+    keepTicket: keepTicketFor(ticker, amount, friday.ok && sizedBy === "friday", rawIn, quote, fixture),
   };
 }

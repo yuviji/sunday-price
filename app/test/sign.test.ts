@@ -88,7 +88,7 @@ test("share signature: name, amount, cents and at; the figure is the page's own 
     assert.equal(signShare("NVDAx", 1000, 1, null), null);
   }));
 
-test("no route signs a client-supplied figure: only getAnswer calls signShare, and no route reads f or s", () => {
+test("no route signs a client-supplied figure: only getAnswer, the decide page's holdings quote and the committed sample sign, and no route reads f or s", () => {
   const root = fileURLToPath(new URL("../src/", import.meta.url));
   const files: string[] = [];
   const walk = (dir: string) => {
@@ -99,13 +99,16 @@ test("no route signs a client-supplied figure: only getAnswer calls signShare, a
     }
   };
   walk(root);
-  const callers = files.filter((f) => /\bsign(Share|Fields)\(/.test(readFileSync(f, "utf8")) && !/lib\/(sign|share-sign)\.ts$/.test(f));
-  assert.deepEqual(callers.map((f) => f.slice(root.length)), ["lib/answer.ts"]);
+  const callers = files.filter((f) => /\b(sign(Share|Fields|Ticket)|mintTicket)\(/.test(readFileSync(f, "utf8")) && !/lib\/(sign|share-sign|ticket)\.ts$/.test(f));
+  assert.deepEqual(callers.map((f) => f.slice(root.length)).sort(), ["lib/answer.ts", "lib/holdings.ts", "lib/receipt-sample.ts"]);
+  const holdings = readFileSync(`${root}lib/holdings.ts`, "utf8");
+  assert.match(holdings, /quoteCents: figureCents\(h\.quote\.outUsdc\)/, "the decide page's tickets carry the page's own Jupiter quote");
+  assert.match(readFileSync(`${root}lib/answer.ts`, "utf8"), /quoteCents: figureCents\(quote\.outUsdc\)/, "so does /[ticker]'s");
   const answer = readFileSync(`${root}lib/answer.ts`, "utf8");
   assert.match(answer, /signShare\(ticker, amount, quote\.outUsdc, atOf\(quote\.quotedAt\)\)/, "the figure is the server's own Jupiter quote");
   for (const f of files.filter((f) => f.includes("/api/"))) {
     const text = readFileSync(f, "utf8");
-    assert.doesNotMatch(text, /signShare|signFields|get\("(f|s|figure|cents)"\)/, f);
+    assert.doesNotMatch(text, /signShare|signFields|signTicket|mintTicket|get\("(f|s|q|figure|cents)"\)/, f);
   }
 });
 

@@ -1,0 +1,17 @@
+{
+  "slot": 478400000,
+  "meta": {
+    "err": null,
+    "preTokenBalances": [
+      { "accountIndex": 3, "mint": "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh", "owner": "Seller1111111111111111111111111111111111111", "uiTokenAmount": { "amount": "717497083", "decimals": 8 } },
+      { "accountIndex": 4, "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", "owner": "Seller1111111111111111111111111111111111111", "uiTokenAmount": { "amount": "2500000", "decimals": 6 } },
+      { "accountIndex": 9, "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", "owner": "Pool11111111111111111111111111111111111111", "uiTokenAmount": { "amount": "900000000000", "decimals": 6 } }
+    ],
+    "postTokenBalances": [
+      { "accountIndex": 3, "mint": "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh", "owner": "Seller1111111111111111111111111111111111111", "uiTokenAmount": { "amount": "0", "decimals": 8 } },
+      { "accountIndex": 4, "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", "owner": "Seller1111111111111111111111111111111111111", "uiTokenAmount": { "amount": "1008250000", "decimals": 6 } },
+      { "accountIndex": 9, "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", "owner": "Pool11111111111111111111111111111111111111", "uiTokenAmount": { "amount": "899000000000", "decimals": 6 } }
+    ]
+  },
+  "transaction": { "message": { "accountKeys": [{ "pubkey": "Seller1111111111111111111111111111111111111", "signer": true, "writable": true }] } }
+}
