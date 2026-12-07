@@ -36,6 +36,15 @@ test("no product name, banned word or forecast in anything the page can show", (
   }
 });
 
+test("the replay never calls a price a sale, a fee or a cost", () => {
+  const files_ = files(SRC).filter((f) => /[\\/]replay(\.ts|[\\/])/.test(f));
+  assert.ok(files_.length >= 3, files_.join(", "));
+  for (const file of files_) {
+    const hit = shownText(readFileSync(file, "utf8")).split("\n").find((line) => /\bsold\b|\bcosts?\b|\bfees?\b|\bofficial\b|\bprofit|\bloss(es)?\b|\bforecast/i.test(line));
+    assert.equal(hit, undefined, `${file}: ${hit}`);
+  }
+});
+
 test("the figure's label: 'it' only when there is a Friday bag; otherwise the amount, as on the card", () => {
   assert.equal(sellLabel(true, 100), "Sell it now:");
   assert.equal(sellLabel(true, 1_000_000), "Sell it now:");

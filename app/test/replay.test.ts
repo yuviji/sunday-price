@@ -4,7 +4,18 @@ import { test } from "node:test";
 import { buildReplay, serialize, SOURCE, TARGET } from "../scripts/build-replay-data.ts";
 import { CREDIT, FRIDAY_LABEL, GT_CREDIT, TICKERS, UNAVAILABLE } from "../src/lib/constants.ts";
 import {
+  checkLines,
   checkReplayAmount,
+  markLine,
+  replayHref,
+  shortLabel,
+  staleSundayLine,
+  STOCK_NAMES,
+  stripBars,
+  stripScale,
+  stripValueText,
+  weekendLong,
+  weekendStory,
   findWeekend,
   MONDAY_LABEL,
   NO_MONDAY_TRADE,
@@ -218,4 +229,106 @@ test("weekend names and percent text", () => {
   assert.equal(pctText(6.355), "+6.4%");
   assert.equal(pctText(-0.04), "0.0%");
   assert.equal(pctText(-7.18), "−7.2%");
+});
+
+// ---- the picker ----
+
+test("plain names for all six, and the only caption is the one scope-v2 states (NVDAx, Nov 20)", () => {
+  assert.deepEqual(Object.keys(STOCK_NAMES), [...TICKERS]);
+  assert.equal(STOCK_NAMES.NVDAx, "Nvidia");
+  assert.equal(STOCK_NAMES.AAPLx, "Apple");
+  const captioned = TICKERS.flatMap((t) => replayWeekends(t).filter((w) => weekendStory(t, w.friday)).map((w) => `${t} ${w.friday}`));
+  assert.deepEqual(captioned, ["NVDAx 2026-11-20"]);
+  assert.equal(weekendStory("NVDAx", "2026-11-20"), "The weekend Nvidia reinstated Jensen Huang.");
+});
+
+test("weekend headings and short labels; a stale Sunday names its own minute", () => {
+  assert.equal(weekendLong({ friday: "2026-11-20", monday: "2026-11-23" }), "Fri Nov 20 – Mon Nov 23");
+  assert.equal(weekendLong({ friday: "2026-10-30", monday: "2026-11-02" }), "Fri Oct 30 – Mon Nov 2");
+  const huang = findWeekend("NVDAx", "2026-11-20");
+  const jul10 = findWeekend("NVDAx", "2026-07-10");
+  assert.ok(huang && jul10);
+  assert.equal(shortLabel("friday", huang.fridayPoint), "Friday");
+  assert.equal(shortLabel("sunday", huang.sundayPoint), "Sunday");
+  assert.equal(shortLabel("monday", huang.mondayPoint), "Monday 6:30 AM PT");
+  assert.equal(shortLabel("sunday", jul10.sundayPoint), "Sunday 11:32 AM PT");
+  assert.equal(staleSundayLine(huang), null);
+  assert.equal(staleSundayLine(jul10), "Sunday's last trade before 1:00 PM PT was at 11:32 AM PT.");
+  assert.equal(replay(jul10, "NVDAx", 1000).points[1].dollarsText, "$1,004");
+});
+
+test("strip: one bar per weekend, Friday to Monday 6:30 AM PT; a missing end is a gap, never a bar", () => {
+  for (const t of TICKERS) {
+    const bars = stripBars(t);
+    const ws = replayWeekends(t);
+    assert.equal(bars.length, 25);
+    bars.forEach((b, i) => {
+      const v = replay(ws[i], t, 1000);
+      assert.equal(b.friday, ws[i].friday);
+      assert.equal(b.kind, !ws[i].fridayPoint ? "no_friday" : !ws[i].mondayPoint ? "no_monday" : "move");
+      assert.equal(b.pct, v.points[2].pctVsFriday, `${t} ${b.friday}`);
+      if (b.kind !== "move") assert.equal(b.pct, null);
+    });
+  }
+  const nv = stripBars("NVDAx");
+  assert.deepEqual(nv.filter((b) => b.kind !== "move").map((b) => `${b.friday} ${b.kind}`), ["2026-07-03 no_friday"]);
+  // AAPLx has four empty 6:30 minutes; two of those weekends have no Friday price either, so they show as no_friday.
+  assert.equal(stripBars("AAPLx").filter((b) => b.kind === "no_monday").length, 2);
+  assert.equal(stripBars("AAPLx").filter((b) => b.kind === "no_friday").length, 8);
+  // Most NVDAx weekends are quiet; one is not.
+  const moves = nv.flatMap((b) => (b.pct === null ? [] : [Math.abs(b.pct)]));
+  assert.equal(moves.length, 24);
+  assert.equal(moves.filter((m) => m < 2).length, 18);
+  assert.equal(nv.reduce((a, b) => ((b.pct ?? 0) > (a.pct ?? 0) ? b : a)).friday, "2026-11-20");
+  assert.equal(nv.find((b) => b.friday === "2026-11-06")?.marked, true);
+  assert.deepEqual(nv.filter((b) => b.market).map((b) => `${b.friday} ${b.market}`), ["2026-06-19 closed", "2026-07-03 closed", "2026-09-04 closed", "2026-11-27 half_day"]);
+});
+
+test("strip scale: each side reaches the stock's largest move that way, never under 5%", () => {
+  const nv = stripScale(stripBars("NVDAx"));
+  assert.equal(nv.up.toFixed(2), "29.99");
+  assert.equal(nv.down.toFixed(2), "7.18");
+  assert.deepEqual(stripScale(stripBars("AAPLx")), { up: 5, down: 5 });
+  for (const t of TICKERS) {
+    const s = stripScale(stripBars(t));
+    for (const b of stripBars(t)) if (b.pct !== null) assert.ok(b.pct <= s.up && -b.pct <= s.down, `${t} ${b.friday}`);
+  }
+});
+
+test("strip value text for screen readers", () => {
+  const nv = stripBars("NVDAx");
+  assert.equal(stripValueText(nv[23]), "Nov 20 – 23: Monday +30.0% from Friday");
+  assert.equal(stripValueText(nv[3]), "Jul 3 – 6: Last close unavailable, US market holiday");
+  assert.equal(stripValueText(nv[24]), "Nov 27 – 30: Monday −0.5% from Friday, US market half day");
+  const noMon = stripBars("AAPLx").find((b) => b.kind === "no_monday");
+  assert.ok(noMon);
+  assert.equal(stripValueText(noMon), `${noMon.name}: ${NO_MONDAY_TRADE}`);
+});
+
+test("cross-checks: every point says what was checked, a failed check is never dropped, the hero names it", () => {
+  const nov6 = findWeekend("NVDAx", "2026-11-06");
+  assert.ok(nov6?.mondayPoint && nov6.fridayPoint);
+  assert.deepEqual(checkLines(nov6.mondayPoint), ["A second pool agrees within 1%.", "More than 1% outside CoinGecko's hourly prices around it."]);
+  assert.equal(markLine(nov6), "Monday's price is more than 1% from CoinGecko's hourly prices.");
+  const huang = findWeekend("NVDAx", "2026-11-20");
+  assert.ok(huang);
+  assert.equal(markLine(huang), null);
+  for (const t of TICKERS) {
+    for (const w of replayWeekends(t)) {
+      for (const p of [w.fridayPoint, w.sundayPoint, w.mondayPoint]) if (p) assert.ok(checkLines(p).length >= 1);
+      const failed = [w.fridayPoint, w.sundayPoint, w.mondayPoint].some((p) => p && (p.coingeckoPass === false || p.secondPoolPass === false));
+      assert.equal(markLine(w) !== null, failed, `${t} ${w.friday}`);
+    }
+  }
+  assert.equal(markLine(findWeekend("AAPLx", "2026-09-25")!), "Friday's price is more than 1% from CoinGecko's hourly prices.");
+});
+
+test("a replay link reproduces the view", () => {
+  const href = replayHref("AAPLx", "2026-08-07", 10000);
+  assert.equal(href, "/replay?t=AAPLx&w=2026-08-07&a=10000");
+  const q = parseReplayQuery(Object.fromEntries(new URL(href, "http://x").searchParams));
+  assert.equal(q.ticker, "AAPLx");
+  assert.equal(q.weekend.friday, "2026-08-07");
+  assert.deepEqual(q.amount, { ok: true, amount: 10000 });
+  assert.equal(q.notice, null);
 });

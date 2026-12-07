@@ -206,3 +206,122 @@ export function parseReplayQuery(q: Record<string, string | string[] | undefined
   weekend ??= findWeekend(pick, REPLAY_DEFAULT_WEEKEND, file) ?? file.tickers[pick][file.tickers[pick].length - 1];
   return { ticker: pick, weekend, amount: checkReplayAmount(a), amountText: a ?? String(REPLAY_DEFAULT_AMOUNT), notice: notices.length ? notices.join(" ") : null };
 }
+
+// ---- The picker: plain names, weekend headings, the strip of weekends, check lines ----
+
+/** What a newcomer calls each stock. The tickers stay beside them. */
+export const STOCK_NAMES: Record<Ticker, string> = {
+  NVDAx: "Nvidia",
+  SPYx: "S&P 500 fund",
+  CRCLx: "Circle",
+  TSLAx: "Tesla",
+  QQQx: "Nasdaq-100 fund",
+  AAPLx: "Apple",
+};
+
+/** A plain-words caption, only where research/scope-v2.md states what happened. Never invented. */
+const STORIES: Partial<Record<Ticker, Record<string, string>>> = {
+  NVDAx: { "2026-11-20": "The weekend Nvidia reinstated Jensen Huang." },
+};
+
+export function weekendStory(ticker: Ticker, friday: string): string | null {
+  return STORIES[ticker]?.[friday] ?? null;
+}
+
+const DAY_MONTH_DAY = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" });
+
+/** "Fri Nov 20 – Mon Nov 23". */
+export function weekendLong(w: Pick<ReplayWeekend, "friday" | "monday">): string {
+  const day = (iso: string) => DAY_MONTH_DAY.format(new Date(`${iso}T00:00:00Z`)).replace(",", "");
+  return `${day(w.friday)} – ${day(w.monday)}`;
+}
+
+/** The hero's short label: "Friday", "Sunday" (or "Sunday 11:32 AM PT" when its last trade came over an hour early), "Monday 6:30 AM PT". */
+export function shortLabel(slot: Slot, point: ReplayPoint | null): string {
+  if (slot === "friday") return "Friday";
+  if (slot === "monday") return "Monday 6:30 AM PT";
+  return point?.stale ? `Sunday ${point.tradedLine.replace(/^Traded /, "")}` : "Sunday";
+}
+
+export type StripBar = {
+  friday: string;
+  /** "Nov 20 – 23" */
+  name: string;
+  /** move: Friday and Monday both priced. no_friday: Last close unavailable. no_monday: No trade at 6:30 AM PT. */
+  kind: "move" | "no_friday" | "no_monday";
+  /** Friday to Monday 6:30 AM PT, percent, unrounded. Null unless kind is move. */
+  pct: number | null;
+  market: MarketDay["kind"] | null;
+  /** A cross-check failed somewhere in this weekend. */
+  marked: boolean;
+};
+
+/** One bar per weekend, oldest first: the move from Friday's price to Monday 6:30 AM PT's. Missing ends stay missing. */
+export function stripBars(ticker: Ticker, file: ReplayFile = REPLAY_FILE): StripBar[] {
+  return file.tickers[ticker].map((w) => {
+    const fri = w.fridayPoint;
+    const mon = w.mondayPoint;
+    const kind = !fri ? "no_friday" : !mon ? "no_monday" : "move";
+    return {
+      friday: w.friday,
+      name: weekendName(w),
+      kind,
+      pct: fri && mon ? (mon.usdPerRawToken / fri.usdPerRawToken - 1) * 100 : null,
+      market: w.market?.kind ?? null,
+      marked: w.coingeckoPass === false || w.fridayCrossChecksPass === false,
+    };
+  });
+}
+
+/**
+ * Percent reached by the top and the bottom of the strip. Each side spans the stock's own largest move that
+ * way, but never less than `floor`, so a stock that barely moves does not draw its noise as big bars.
+ */
+export function stripScale(bars: StripBar[], floor = 5): { up: number; down: number } {
+  const moves = bars.flatMap((b) => (b.pct === null ? [] : [b.pct]));
+  return { up: Math.max(floor, ...moves), down: Math.max(floor, ...moves.map((m) => -m)) };
+}
+
+/** What a screen reader hears for one weekend on the strip. */
+export function stripValueText(bar: StripBar): string {
+  const what =
+    bar.kind === "no_friday" ? REPLAY_FILE.unavailable : bar.kind === "no_monday" ? NO_MONDAY_TRADE : `Monday ${pctText(bar.pct ?? 0)} from Friday`;
+  const market = bar.market === "closed" ? ", US market holiday" : bar.market === "half_day" ? ", US market half day" : "";
+  return `${bar.name}: ${what}${market}`;
+}
+
+/** The cross-checks behind one point, as plain lines. A missing check says so; a failed one is never dropped. */
+export function checkLines(p: ReplayPoint): string[] {
+  const lines: string[] = [];
+  if (p.secondPoolPass === true) lines.push("A second pool agrees within 1%.");
+  if (p.secondPoolPass === false) lines.push("A second pool is more than 1% away.");
+  if (p.coingeckoPass === true) lines.push("CoinGecko's hourly prices agree within 1%.");
+  if (p.coingeckoPass === false) lines.push("More than 1% outside CoinGecko's hourly prices around it.");
+  if (p.coingeckoPass === null) lines.push("No CoinGecko hourly price close enough to check.");
+  return lines;
+}
+
+const SLOT_NAMES: Record<Slot, string> = { friday: "Friday's", sunday: "Sunday's", monday: "Monday's" };
+
+/** The hero's warning when a cross-check fails, naming the points; null when every check passed or none ran. */
+export function markLine(w: ReplayWeekend): string | null {
+  const points: [Slot, ReplayPoint | null][] = [["friday", w.fridayPoint], ["sunday", w.sundayPoint], ["monday", w.mondayPoint]];
+  const off = points.filter(([, p]) => p && (p.coingeckoPass === false || p.secondPoolPass === false));
+  if (!off.length) return null;
+  const names = off.map(([s]) => SLOT_NAMES[s]);
+  const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+  const onlyCoinGecko = off.every(([, p]) => p?.secondPoolPass !== false);
+  const what = onlyCoinGecko ? "CoinGecko's hourly prices" : "a cross-check";
+  return `${list} ${names.length === 1 ? "price is" : "prices are each"} more than 1% from ${what}.`;
+}
+
+/** Said beside a Sunday whose last trade came over an hour before 1:00 PM PT; null otherwise. */
+export function staleSundayLine(w: ReplayWeekend): string | null {
+  const p = w.sundayPoint;
+  return p.stale ? `Sunday's last trade before 1:00 PM PT was at ${p.tradedLine.replace(/^Traded /, "")}.` : null;
+}
+
+/** `/replay?t=NVDAx&w=2026-11-20&a=1000`: a link reproduces the view. */
+export function replayHref(ticker: Ticker, friday: string, amount: number | string): string {
+  return `/replay?${new URLSearchParams({ t: ticker, w: friday, a: String(amount) })}`;
+}

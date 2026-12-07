@@ -206,3 +206,137 @@ button:focus-visible, a:focus-visible, .stale button:focus-visible { outline: 3p
 @media (prefers-reduced-motion: reduce) {
   .answer, button { transition: none; }
 }
+
+/* ================= The weekend replay (/replay) ================= */
+/*
+ * One idea on the first screen: which stock, which weekend, your amount, and Friday → Sunday → Monday 6:30 AM PT
+ * with Monday as the big number. The strip sits under the figure so a thumb scrubbing it never covers the numbers.
+ */
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+.replay-hero { display: flex; flex-direction: column; min-height: calc(100svh - var(--top)); padding-bottom: 32px; }
+.replay-tag { align-self: flex-start; color: var(--press-brown); font-size: var(--t-small); font-weight: 600; line-height: 1.3; }
+.replay-notice { margin-top: 8px; color: var(--risk-ink); font-size: var(--t-small); font-weight: 600; }
+
+.who { margin-top: 18px; }
+.stock { position: relative; display: flex; align-self: flex-start; width: fit-content; }
+.stock-face { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.stock-name { font-size: var(--t-now); line-height: 1.1; font-weight: 800; letter-spacing: -0.015em; }
+.stock-ticker { color: var(--press-brown); font-size: var(--t-body); font-weight: 600; }
+.stock .chev { width: 22px; height: 22px; margin-left: -2px; }
+.stock select { position: absolute; inset: 0; width: 100%; opacity: 0; font-size: 16px; cursor: pointer; }
+.stock:focus-within { outline: 3px solid var(--ink); outline-offset: 3px; }
+.stock:hover .stock-name { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+
+.weekend-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.weekend { min-width: 0; font-size: var(--t-body); font-weight: 600; text-wrap: balance; }
+.steps { display: flex; flex: none; margin-right: -10px; }
+.steps button { display: grid; place-items: center; width: 44px; height: 44px; border: 0; background: none; cursor: pointer; }
+.steps button[aria-disabled="true"] { opacity: 0.3; cursor: default; }
+.steps .chev { width: 22px; height: 22px; }
+.notes { color: var(--press-brown); font-size: var(--t-small); line-height: 1.4; text-wrap: pretty; }
+.notes p + p { margin-top: 2px; }
+.notes .story { color: var(--ink); font-weight: 600; }
+
+.result { container-type: inline-size; margin-top: clamp(16px, 3.5svh, 40px); }
+.points { list-style: none; }
+.points .then + .then { margin-top: 2px; }
+.points .now { margin-top: 14px; }
+.replay-figure { --cap: min(calc(100cqw / 3.5), 150px); }
+.missing { margin-top: 10px; }
+.missing-word { display: flex; align-items: center; gap: 0.25em; font-size: var(--t-now); line-height: 1.1; font-weight: 750; letter-spacing: -0.015em; }
+.missing-word .icon { flex: none; width: 0.85em; height: 0.85em; }
+.missing-reason { margin-top: 8px; max-width: 30em; color: var(--press-brown); font-size: var(--t-small); line-height: 1.45; text-wrap: pretty; }
+.result > .missing { margin-top: 0; }
+.amount-problem { color: var(--risk-ink); font-size: var(--t-then); line-height: 1.3; font-weight: 700; }
+
+/* ---- the strip: one bar per weekend, Friday to Monday 6:30 AM PT ---- */
+.strip-wrap { margin-top: 26px; }
+.strip { --readout: 32px; --plot: 92px; position: relative; height: calc(var(--readout) * 2 + var(--plot)); touch-action: pan-y; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.strip:focus-visible { outline: 3px solid var(--ink); outline-offset: 6px; }
+.cols { position: absolute; inset: var(--readout) 0; display: flex; }
+.col { position: relative; flex: 1; }
+.bar { position: absolute; left: 50%; width: min(8px, 62%); transform: translateX(-50%); background: var(--press-brown); opacity: 0.55; }
+.bar.up { bottom: calc((1 - var(--top)) * 100%); height: max(2px, calc(var(--h) * var(--top) * 100%)); border-radius: 2px 2px 0 0; }
+.bar.down { top: calc(var(--top) * 100%); height: max(2px, calc(var(--h) * (1 - var(--top)) * 100%)); border-radius: 0 0 2px 2px; }
+.ring { position: absolute; left: 50%; top: calc(var(--top) * 100%); width: 8px; height: 8px; transform: translate(-50%, -50%); border: 1.5px solid var(--press-brown); border-radius: 50%; background: var(--pink-pages); }
+/* The chosen weekend: its bar in ink, its move printed at the bar's tip. */
+.col.is-sel .bar { background: var(--ink); opacity: 1; }
+.col.is-sel .ring { border-color: var(--ink); border-width: 2px; width: 12px; height: 12px; }
+.readout {
+  position: absolute;
+  z-index: 1;
+  left: calc((var(--i) + 0.5) / var(--n) * 100%);
+  transform: translateX(calc(var(--i) / (var(--n) - 1) * -100%));
+  font-size: var(--t-small);
+  line-height: 1;
+  font-weight: 750;
+  white-space: nowrap;
+  pointer-events: none;
+  transition: left 140ms var(--ease), transform 140ms var(--ease), bottom 140ms var(--ease), top 140ms var(--ease);
+}
+.readout.above { bottom: calc((1 - var(--top)) * 100% + max(2px, var(--h) * var(--top) * 100%) + 8px); }
+.readout.below { top: calc(var(--top) * 100% + max(2px, var(--h) * (1 - var(--top)) * 100%) + 8px); }
+.axis { position: absolute; left: 0; right: 0; top: calc(var(--readout) + var(--top) * var(--plot)); height: 1px; background: var(--rule); pointer-events: none; }
+.months { position: relative; height: 22px; margin-top: 0; color: var(--press-brown); font-size: var(--t-small); font-weight: 600; }
+.months span { position: absolute; left: calc(var(--i) / var(--n) * 100%); }
+
+/* ---- amount: a field and three quick amounts ---- */
+.amount { margin-top: 22px; }
+.amount label { display: block; margin-bottom: 8px; color: var(--press-brown); font-size: var(--t-small); font-weight: 600; }
+.amount-row { display: flex; }
+.amount .field { flex: 1 1 auto; min-width: 0; padding: 0 10px; height: 48px; font-size: var(--t-body); }
+.presets { display: flex; flex: none; margin-left: -2px; }
+.presets button { height: 48px; padding: 0 10px; border: 2px solid var(--ink); background: none; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.presets button + button { margin-left: -2px; }
+.presets button[aria-pressed="true"] { background: var(--ink); color: var(--pink-pages); }
+.presets button:hover:not([aria-pressed="true"]) { background: rgb(28 20 16 / 0.08); }
+.presets button:focus-visible { position: relative; z-index: 1; }
+.amount .field:focus-within { position: relative; z-index: 1; }
+@media (max-width: 359px) {
+  .amount-row { flex-wrap: wrap; gap: 8px; }
+  .amount .field { flex-basis: 100%; }
+  .presets { margin-left: 0; }
+}
+
+.live-step { margin-top: 22px; font-size: var(--t-body); font-weight: 600; }
+.live-step a { white-space: nowrap; }
+
+/* ---- under the fold ---- */
+.replay-fine .fine > p { text-wrap: pretty; }
+.d-points { display: grid; gap: 16px; margin: 16px 0; }
+.d-points li p + p { margin-top: 2px; }
+.d-label { color: var(--ink); font-weight: 700; }
+.d-value { color: var(--ink); font-weight: 600; }
+.d-pct { color: var(--press-brown); font-weight: 500; }
+.all { margin-top: 20px; }
+.all summary { display: flex; align-items: center; min-height: 44px; color: var(--ink); font-weight: 700; cursor: pointer; }
+.all table { width: 100%; margin-top: 6px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.all th, .all td { padding: 9px 8px 9px 0; border-bottom: 1px solid var(--rule); text-align: left; font-weight: 500; vertical-align: baseline; }
+.all thead th { color: var(--ink); font-weight: 700; }
+.all tbody th { white-space: nowrap; }
+.all td, .all thead th + th { text-align: right; padding-right: 0; padding-left: 12px; }
+.all tbody th a { color: var(--ink); font-weight: 600; }
+.all tr[aria-current] { background: rgb(28 20 16 / 0.08); }
+.t-note { color: var(--press-brown); }
+
+/* Wide screens: the answer on the left, the picker on the right, the strip level with the figure. */
+@media (min-width: 1024px) {
+  .page.replay { max-width: 1160px; }
+  .replay-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 80px; align-content: center; }
+  .weekend-row { justify-content: flex-start; gap: 20px; }
+  .replay-hero > .head { grid-column: 1 / -1; }
+  .replay-hero > .result { grid-column: 1; grid-row: 2; }
+  .replay-hero > .picker { grid-column: 2; grid-row: 2; align-self: end; }
+  .picker .strip-wrap { margin-top: 0; }
+}
+
+@media (min-width: 720px) {
+  .stock .chev, .steps .chev { width: 28px; height: 28px; }
+  .strip { --plot: 120px; }
+  .replay-figure { --cap: min(calc(100cqw / 3.5), 160px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .readout { transition: none; }
+}
