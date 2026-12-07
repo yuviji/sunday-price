@@ -197,7 +197,7 @@ function PointDetail({ p, point }: { p: ReplayPointView; point: ReplayPoint | nu
       {point && (
         <p>
           {p.tradedLine} · GeckoTerminal
-          {point.stale && `, ${point.minutesBeforeAnchor} minutes before 1:00 PM PT: the last trade before it`}
+          {point.stale && `. The last trade before 1:00 PM PT, ${point.minutesBeforeAnchor} minutes early.`}
         </p>
       )}
       {point && checkLines(point).map((l) => <p key={l}>{l}</p>)}
@@ -324,7 +324,7 @@ export function ReplayView(props: Props) {
         <Strip bars={bars} index={index} onPick={pick} label={`Weekend, ${name}`} />
 
         <div className="amount">
-          <label htmlFor="replay-amount">On Friday you put in</label>
+          <label htmlFor="replay-amount">{"If you'd put in this much on Friday"}</label>
           <div className="amount-row">
             <div className={`field${amountError ? " field-error" : ""}`}>
               <span aria-hidden="true">$</span>
@@ -367,7 +367,7 @@ export function ReplayView(props: Props) {
         <h2 id="where-title">Where these numbers come from</h2>
         <div className="fine">
           <p>
-            Your Friday amount, scaled by the token&apos;s on-chain price at each time. These are prices, not a sale: nobody kept a record of how much
+            Your Friday amount, scaled by the token&apos;s on-chain price at each time. These are prices, not a sale. We have no record of how much
             these pools could take back then, so the replay never says what selling would have paid.
           </p>
           <ul className="d-points">
@@ -377,8 +377,8 @@ export function ReplayView(props: Props) {
           </ul>
           {weekend.multiplierStepPct !== null && (
             <p>
-              xStocks changed how much stock each token stands for by {weekend.multiplierStepPct.toFixed(2)}% this weekend. The replay scales by the
-              token&apos;s price, so its figures include that step; that is why they are whole dollars.
+              This weekend xStocks changed how much stock each token stands for, by {weekend.multiplierStepPct.toFixed(2)}%. The replay scales by
+              the token&apos;s price, so its figures include that change. That is also why they are whole dollars.
             </p>
           )}
           <p>{SOURCE_LINE}</p>

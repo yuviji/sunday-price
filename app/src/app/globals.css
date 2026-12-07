@@ -244,8 +244,8 @@ button:focus-visible, a:focus-visible, .stale button:focus-visible { outline: 3p
 .points .now { margin-top: 14px; }
 .replay-figure { --cap: min(calc(100cqw / 3.5), 150px); }
 .missing { margin-top: 10px; }
-.missing-word { display: flex; align-items: center; gap: 0.25em; font-size: var(--t-now); line-height: 1.1; font-weight: 750; letter-spacing: -0.015em; }
-.missing-word .icon { flex: none; width: 0.85em; height: 0.85em; }
+.missing-word { display: flex; align-items: flex-start; gap: 0.25em; text-wrap: balance; font-size: var(--t-now); line-height: 1.1; font-weight: 750; letter-spacing: -0.015em; }
+.missing-word .icon { flex: none; width: 0.85em; height: 0.85em; margin-top: 0.15em; }
 .missing-reason { margin-top: 8px; max-width: 30em; color: var(--press-brown); font-size: var(--t-small); line-height: 1.45; text-wrap: pretty; }
 .result > .missing { margin-top: 0; }
 .amount-problem { color: var(--risk-ink); font-size: var(--t-then); line-height: 1.3; font-weight: 700; }
@@ -256,7 +256,7 @@ button:focus-visible, a:focus-visible, .stale button:focus-visible { outline: 3p
 .strip:focus-visible { outline: 3px solid var(--ink); outline-offset: 6px; }
 .cols { position: absolute; inset: var(--readout) 0; display: flex; }
 .col { position: relative; flex: 1; }
-.bar { position: absolute; left: 50%; width: min(8px, 62%); transform: translateX(-50%); background: var(--press-brown); opacity: 0.55; }
+.bar { position: absolute; left: 50%; width: min(8px, 62%); transform: translateX(-50%); background: var(--press-brown); opacity: 0.65; }
 .bar.up { bottom: calc((1 - var(--top)) * 100%); height: max(2px, calc(var(--h) * var(--top) * 100%)); border-radius: 2px 2px 0 0; }
 .bar.down { top: calc(var(--top) * 100%); height: max(2px, calc(var(--h) * (1 - var(--top)) * 100%)); border-radius: 0 0 2px 2px; }
 .ring { position: absolute; left: 50%; top: calc(var(--top) * 100%); width: 8px; height: 8px; transform: translate(-50%, -50%); border: 1.5px solid var(--press-brown); border-radius: 50%; background: var(--pink-pages); }
