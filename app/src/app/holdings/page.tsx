@@ -31,7 +31,10 @@ function Selling({ h }: { h: Holding }) {
 }
 
 /** One figure per row: what selling pays. Market price and Friday sit under it, small, never beside it. The first row is the page's hero. */
+/** One figure per row: what selling pays. Market price and Friday share one small line under it, never beside it. The first row is the page's hero. */
 function Row({ h, source, first }: { h: Holding; source: Source; first: boolean }) {
+  const market = h.marketUsd === null ? "Market price missing" : `Market ${usd(h.marketUsd)}`;
+  const friday = h.friday.ok ? `Friday ${usd(h.friday.usd)}` : UNAVAILABLE;
   return (
     <li className={first ? "h-first" : undefined}>
       <a className="h-row" href={holdingsHref(source, h.ticker)}>
@@ -41,19 +44,10 @@ function Row({ h, source, first }: { h: Holding; source: Source; first: boolean 
           </b>{" "}
           <span>{STOCK_NAMES[h.ticker]}</span>
         </p>
-        <p className="h-label">What selling pays</p>
+        {first && <p className="h-label">What selling pays</p>}
         <Selling h={h} />
-        <p className="h-small">{h.marketUsd === null ? "Market price missing · CoinGecko" : `Market price ${usd(h.marketUsd)} · CoinGecko`}</p>
         <p className="h-small">
-          {h.friday.ok ? (
-            <>
-              On Friday: {usd(h.friday.usd)}
-              <br />
-              <span className="h-tag">{FRIDAY_LABEL}</span>
-            </>
-          ) : (
-            UNAVAILABLE
-          )}
+          {market} · <span className="nowrap">{friday}</span>
         </p>
         <p className="h-go">
           Sell or keep <span aria-hidden="true">→</span>
@@ -76,6 +70,11 @@ export default async function HoldingsPage({ searchParams }: Props) {
         <h1 className="h-title">{wallet ? `Wallet ${shortAddress(source.address)}` : "Sample holdings"}</h1>
         <p className="h-sub">
           {wallet ? "Read from Solana just now, read-only. What selling pays now, next to Friday." : "A sample basket, not anyone's wallet. What selling pays now, next to Friday."}
+        </p>
+        <p className="h-key">
+          Market = CoinGecko&apos;s price
+          <br />
+          Friday = {FRIDAY_LABEL}
         </p>
       </header>
 

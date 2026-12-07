@@ -2,7 +2,7 @@
 // This path never has a finished state: the transaction is built, decoded and shown, never signed or sent.
 import type { ActionPost } from "./actions.ts";
 import { type Ticker, TOKEN_2022, USDC_DECIMALS } from "./constants.ts";
-import { shortAddress, tokenCount } from "./format.ts";
+import { shortAddress, tokenCount, usdFloor } from "./format.ts";
 import type { Described } from "./tx.ts";
 
 export const NOT_SENT = "Not sent";
@@ -28,11 +28,12 @@ export function verifiedMinimum(tx: Described, post: ActionPost): string | null 
   return m && m === post.details.minOutUsdcRaw ? m : null;
 }
 
-export function notSentPanel(post: ActionPost, tx: Described, ticker: Ticker, sharesPerRaw: number, source: "sample" | "wallet"): Panel {
+/** buttonMinRaw: the minimum on the button that was pressed. The Action refuses to build below it, so it can only be equal or lower. */
+export function notSentPanel(post: ActionPost, tx: Described, ticker: Ticker, sharesPerRaw: number, source: "sample" | "wallet", buttonMinRaw: string | null = null): Panel {
   const swap = tx.swap;
   const held = BigInt(post.details.heldRaw);
   const short = held < BigInt(post.details.inAmountRaw);
-  const holdsLine = held === 0n ? `holds no ${ticker} yet` : `holds less ${ticker} than this`;
+  const holdsLine = held === 0n ? `holds no ${ticker} yet` : `holds less ${ticker} than this sale`;
   const rows: Row[] = [];
 
   if (swap) {
@@ -67,7 +68,7 @@ export function notSentPanel(post: ActionPost, tx: Described, ticker: Ticker, sh
   if (sim === null) {
     rows.push({ label: "Jupiter's check", value: "Simulated on mainnet with no error", note: slot.trim() || undefined });
   } else if (post.details.sample && short) {
-    rows.push({ label: "Jupiter's check", value: "This would fail today", note: `The sample wallet ${holdsLine}. ${plainSimulationError(sim)}${slot}` });
+    rows.push({ label: "Jupiter's check", value: "This would fail today", note: `Our demo wallet ${holdsLine}. ${plainSimulationError(sim)}${slot}` });
   } else {
     rows.push({ label: "Jupiter's check", value: "Simulated on mainnet: this would fail", note: `${plainSimulationError(sim)}${slot}` });
   }
@@ -77,17 +78,24 @@ export function notSentPanel(post: ActionPost, tx: Described, ticker: Ticker, sh
 
   const who =
     source === "sample"
-      ? `The sample isn't a wallet, so we built this for the team's own sample wallet (${shortAddress(post.details.account)}).${
-          short ? ` It ${holdsLine}, so this would fail if anyone signed it.` : " We never sign from this page."
+      ? `Nobody holds the sample basket, so we built this for our own demo wallet (${shortAddress(post.details.account)}). ${
+          !short ? "This page never signs." : held === 0n ? "It's empty today, so this would fail if anyone signed it." : `It ${holdsLine}, so this would fail if anyone signed it.`
         }`
       : "Built for the wallet you pasted. Only its owner can sign it, in their own wallet. This page can't.";
+
+  const notes = tx.note ? [tx.note] : [];
+  if (min && buttonMinRaw && BigInt(min) > BigInt(buttonMinRaw)) {
+    notes.unshift(
+      `Higher than the button's ${usdFloor(Number(buttonMinRaw) / 10 ** USDC_DECIMALS)}: Jupiter quoted again and the price came back a little higher. The chain enforces this transaction's own minimum.`,
+    );
+  }
 
   return {
     word: NOT_SENT,
     lead: `This is Jupiter's real mainnet sale transaction. ${NOTHING_SENT}`,
     who,
     rows,
-    notes: tx.note ? [tx.note] : [],
+    notes,
     transaction: post.transaction,
   };
 }

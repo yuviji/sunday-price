@@ -123,7 +123,7 @@ export function DecideView({ ticker, source, signer, image, holding, problem }: 
         return;
       }
       setLive((l) => (l ? { ...l, moved: false } : l));
-      show(notSentPanel(post, tx as unknown as Described, ticker, holding.shares / Number(holding.raw), source.kind), false);
+      show(notSentPanel(post, tx as unknown as Described, ticker, holding.shares / Number(holding.raw), source.kind, live.minRaw), false);
     } catch {
       show(noTransactionPanel("We couldn't reach this page's server. Check your connection."), true);
     }
@@ -136,13 +136,19 @@ export function DecideView({ ticker, source, signer, image, holding, problem }: 
   return (
     <main className="page decide">
       <div className="hero">
-        <h1 className="top">
-          {image ? <img className="coin" src={image} alt="" width={32} height={32} /> : <span className="coin coin-empty" aria-hidden="true" />}
-          <span>{count}</span>
-          {friday && <span className="top-friday">· {friday}</span>}
-        </h1>
-
         <div className="core">
+          <h1 className="top">
+            {image ? <img className="coin" src={image} alt="" width={32} height={32} /> : <span className="coin coin-empty" aria-hidden="true" />}
+            <span>{count}</span>
+            {friday && (
+              <>
+                <span className="top-sep" aria-hidden="true">
+                  ·
+                </span>
+                <span className="top-friday">{friday}</span>
+              </>
+            )}
+          </h1>
           {!holding || !quote ? (
             <div className={`verdict${problem?.kind === "none" ? " verdict-none" : " verdict-error"}`}>
               <p className="verdict-word">
@@ -259,7 +265,7 @@ export function DecideView({ ticker, source, signer, image, holding, problem }: 
             </p>
             {source.kind === "sample" && (
               <p>
-                <b>The sample</b> is not anyone&apos;s wallet. Its transaction is built for the team&apos;s own sample wallet,{" "}
+                <b>The sample</b> is not anyone&apos;s wallet. Its transaction is built for our own demo wallet,{" "}
                 <span className="mono">{shortAddress(signer)}</span>.
               </p>
             )}

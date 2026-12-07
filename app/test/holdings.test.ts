@@ -144,8 +144,8 @@ test("Not sent panel for the empty sample wallet: Jupiter's real failure, said p
   const text = words(p);
   assert.equal(p.word, "Not sent");
   assert.match(p.lead, /Nothing was signed or sent\./);
-  assert.match(p.who, /team's own sample wallet \(D91D…neJy\)/);
-  assert.match(p.who, /holds no NVDAx yet, so this would fail/);
+  assert.equal(p.who, "Nobody holds the sample basket, so we built this for our own demo wallet (D91D…neJy). It's empty today, so this would fail if anyone signed it.");
+  assert.match(check_note(p), /^Our demo wallet holds no NVDAx yet\./);
   const check = p.rows.find((r) => r.label === "Jupiter's check");
   assert.equal(check?.value, "This would fail today");
   assert.match(check?.note ?? "", /no SOL/);
@@ -155,6 +155,16 @@ test("Not sent panel for the empty sample wallet: Jupiter's real failure, said p
   assert.doesNotMatch(text, new RegExp(SAMPLE_WALLET));
   assert.doesNotMatch(text, FINISHED);
   assert.doesNotMatch(text, /\bfees?\b/i);
+});
+
+const check_note = (p: ReturnType<typeof noTransactionPanel>) => p.rows.find((r) => r.label === "Jupiter's check")?.note ?? "";
+
+test("Not sent panel: a built minimum above the button's says why, in one line; equal says nothing", async () => {
+  const tx = await describeTransaction(TX, missing);
+  const higher = notSentPanel(post(), tx, "NVDAx", 1e-8, "sample", "135000000");
+  assert.equal(higher.notes[0], "Higher than the button's $135.00: Jupiter quoted again and the price came back a little higher. The chain enforces this transaction's own minimum.");
+  assert.deepEqual(notSentPanel(post(), tx, "NVDAx", 1e-8, "sample", FIX.quote.otherAmountThreshold).notes, tx.note ? [tx.note] : []);
+  assert.doesNotMatch(words(higher), FINISHED);
 });
 
 test("Not sent panel when the simulation passes, and when the minimum can't be verified", async () => {

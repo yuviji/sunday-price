@@ -415,13 +415,15 @@ button:focus-visible, a:focus-visible, .stale button:focus-visible { outline: 3p
 .h-name span { color: var(--press-brown); font-weight: 600; }
 .h-label { margin-top: 10px; color: var(--press-brown); font-size: var(--t-small); font-weight: 600; }
 .h-fig { margin-top: 2px; font-size: var(--t-now); line-height: 1.05; font-weight: 750; letter-spacing: -0.02em; white-space: nowrap; }
+.h-row > .h-fig { margin-top: 8px; }
+.h-first .h-label + .h-fig { margin-top: 2px; }
 .h-first .h-fig:not(.h-word) { font-size: calc(var(--t-now) * 2); letter-spacing: -0.03em; }
 .h-word { display: flex; align-items: center; gap: 0.2em; font-size: var(--t-then); white-space: normal; }
 .h-word .icon { flex: none; width: 0.85em; height: 0.85em; }
 .h-quiet { color: var(--press-brown); }
 .h-small { margin-top: 8px; color: var(--press-brown); font-size: var(--t-small); line-height: 1.4; }
 .h-small + .h-small { margin-top: 4px; }
-.h-tag { font-weight: 500; }
+.h-key { margin-top: 10px; color: var(--press-brown); font-size: var(--t-small); line-height: 1.45; }
 .h-go { display: flex; align-items: center; justify-content: flex-end; gap: 6px; min-height: 44px; font-size: var(--t-body); font-weight: 800; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
 .h-empty, .h-note { margin-top: 16px; font-size: var(--t-body); font-weight: 600; max-width: 32em; }
 .h-note { color: var(--press-brown); font-size: var(--t-small); }
@@ -437,7 +439,10 @@ button:focus-visible, a:focus-visible, .stale button:focus-visible { outline: 3p
 
 /* The decide screen keeps the answer page's hero: three things, then the one button. */
 .d-market { color: var(--press-brown); font-size: var(--t-then); line-height: 1.25; }
-.decide .hero { grid-template-rows: auto minmax(24px, 2fr) auto minmax(24px, 3fr); }
+.decide .hero { grid-template-rows: minmax(8px, 2fr) auto minmax(24px, 3fr); }
+.decide .core { grid-row: 2; }
+.decide .top { grid-row: auto; margin-bottom: 20px; }
+.top-sep { color: var(--press-brown); font-weight: 600; }
 .top-friday { color: var(--press-brown); font-weight: 600; white-space: nowrap; }
 .top { flex-wrap: wrap; row-gap: 2px; }
 .d-moved { margin-top: 14px; color: var(--risk-ink); font-size: var(--t-body); font-weight: 700; }
@@ -467,7 +472,7 @@ button:focus-visible, a:focus-visible, .stale button:focus-visible { outline: 3p
 @media (min-width: 720px) {
   .h-row { display: grid; grid-template-columns: 1fr auto; column-gap: 24px; }
   .h-row > :not(.h-go) { grid-column: 1; }
-  .h-go { grid-column: 2; grid-row: 1 / 6; align-self: center; }
+  .h-go { grid-column: 2; grid-row: 1 / 5; align-self: center; }
   .sell { width: auto; align-self: flex-start; padding: 8px 28px; }
   .not-sent { margin-left: 0; margin-right: 0; padding: 36px 40px 28px; }
   .ns-list > div { grid-template-columns: 11em 1fr; gap: 16px; }
