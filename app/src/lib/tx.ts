@@ -2,9 +2,9 @@
 // signs it, which programs it calls, how many tokens go in and the least USDC that can come out.
 // decodeTransaction is pure; describeTransaction also asks Solana what the token accounts in it hold.
 import { base58Encode } from "./base58.ts";
-import { TICKERS, TOKENS, USDC_MINT, type Ticker } from "./constants.ts";
+import { TICKERS, TOKEN_2022, TOKENS, USDC_MINT, type Ticker } from "./constants.ts";
 import { dig } from "./http.ts";
-import { type RpcReply, rpc, TOKEN_2022 } from "./solana.ts";
+import { type RpcReply, rpc } from "./solana.ts";
 
 export const JUPITER_V6 = "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4";
 const COMPUTE_BUDGET = "ComputeBudget111111111111111111111111111111";

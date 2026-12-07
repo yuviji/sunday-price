@@ -14,6 +14,7 @@ export const CTA = "See what you'd get";
 
 export const USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
 export const USDC_DECIMALS = 6;
+export const TOKEN_2022 = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb";
 /** Every xStock mint has 8 decimals (verify.py: raw = floor(100 / raw_price * 1e8)). */
 export const XSTOCK_DECIMALS = 8;
 export const SLIPPAGE_BPS = 50;
@@ -39,6 +40,11 @@ export const PYTH_HERMES = "https://hermes.pyth.network/v2/price_feeds";
 /** Pyth's NVDA feed, used only for its US-equity session clock (market_hours). Never a price. */
 export const PYTH_SESSION_FEED = "b1073854ed24cbc755dc527418f52b7d271f6cc967bbf8d8129112b18860a593";
 export const PUBLIC_RPC = "https://api.mainnet-beta.solana.com";
+/**
+ * The team's own sample wallet (its key is kept outside the repo). The sample basket's real sale transaction is
+ * built for it. Empty when this was written (Dec 7), so Jupiter's simulation of that sale fails, and the page says so.
+ */
+export const SAMPLE_WALLET = "D91DXyM7vvqy2TmiGporooUAiz8HxSjdCEmSLdCRneJy";
 
 export const MIN_AMOUNT = 1;
 export const MAX_AMOUNT = 1_000_000;

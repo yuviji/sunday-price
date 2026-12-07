@@ -16,14 +16,6 @@ export const SAMPLE: { ticker: Ticker; shares: number }[] = [
   { ticker: "SPYx", shares: 1 },
 ];
 
-/**
- * A public mainnet wallet that holds all six xStocks, so Jupiter can build (and simulate) the sample's real sale
- * transaction for it. Picked Sun Dec 6 2026 from the fee payers of recent swaps on the NVDAx/USDC Raydium pool
- * (getSignaturesForAddress), then checked with getTokenAccountsByOwner: about 97 NVDAx, 199 TSLAx, 101 AAPLx,
- * 70 SPYx and 1.07 SOL. We hold no key to it; only its owner could sign. Each build re-checks its balance.
- */
-export const SAMPLE_SIGNER = "m7VmSjdSN6isudY6PVRa7GuZbG8rPBpB2X2DGHR5awz";
-
 export type FridayValue =
   | { ok: true; usd: number; candleStartPt: string; poolAddress: string }
   | { ok: false; noTrade: boolean };

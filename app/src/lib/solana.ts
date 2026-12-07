@@ -1,10 +1,8 @@
 // Solana reads over public JSON-RPC: each xStock mint's scaledUiAmount multiplier (as capture.py
 // scaled_ui_amount) and a wallet's xStock balances. Raw units are what a wallet holds; shares are raw units
 // times the multiplier in force now (what wallets display), so a multiplier change never alters the bag.
-import { PUBLIC_RPC, TICKERS, TOKENS, type Ticker } from "./constants.ts";
+import { PUBLIC_RPC, TICKERS, TOKEN_2022, TOKENS, type Ticker } from "./constants.ts";
 import { cached, dig, getJson, num } from "./http.ts";
-
-export const TOKEN_2022 = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb";
 
 export type MintInfo = { decimals: number; extensions?: { extension: string; state?: Record<string, unknown> }[] };
 

@@ -1,28 +1,22 @@
 {
- "note": "Recorded Sun Dec 6 2026, about 9:23 PM PT, from lite-api.jup.ag swap/v1/quote then swap/v1/swap (dynamicComputeUnitLimit). Unsigned; never sent.",
+ "note": "Recorded Sun Dec 6 2026, 10:01 PM PT, from lite-api.jup.ag swap/v1/quote then swap/v1/swap (dynamicComputeUnitLimit, wrapAndUnwrapSol) for the team's sample wallet, which held nothing (no NVDAx, no SOL). Unsigned; never sent.",
  "quote": {
   "inputMint": "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh",
   "inAmount": "100000000",
   "outputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
-  "outAmount": "136457958",
-  "otherAmountThreshold": "135775669",
+  "outAmount": "135932444",
+  "otherAmountThreshold": "135252782",
   "slippageBps": 50,
-  "contextSlot": 478466845
+  "contextSlot": 478477698
  },
- "holder": {
-  "userPublicKey": "m7VmSjdSN6isudY6PVRa7GuZbG8rPBpB2X2DGHR5awz",
-  "swapTransaction": "AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAQAEBwtM5o7IpgjBVteGJFtMeVCXEK0+ud46D0gAHXDrvsb5cDIsDWDXSnxf8BDhhHLBC6A4CwXunzSUI4CLGzkfgGbjL7Uulqyp842JZXgrrf/qcoTULLntgmHJAkSd/HdTkQMGRm/lIRcy/+ytunLDm+e8jOW7xfcSayxDmzpAAAAABHnVW/IxwG7udMVuzmgVB/2xst6j9I5RArHNola8E4+CRl5O14WI3iAqgtVQXuCVNuD9VqJEjxLu1wDbTc/Kl7Q/+if11/ZKdMCbHylYed5LCas238ndUUsyGqezjOXoaqnzJ2d9L9yXEUm5/v1ws0mFYbZgLvBJ3Wy+XygEFSQCAwAFAkRgAQAEGQsAAgEEEQQGBA4ABwIBCQgNEQ8QCgwLEgUk5RfLl3rjrSoBAAAAzABkAAEA4fUFAAAAAOYuIggAAAAAMgAAAdLkyuKJMMv59I2fWd/JlyKLcwU7nicH2Xuk9rWFTy/MAzEvRQkuACYyLUdERiw=",
-  "lastValidBlockHeight": 456475968,
-  "simulationError": null,
-  "simulationSlot": 478466846
- },
- "no_nvdax_wallet": {
-  "userPublicKey": "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM",
-  "swapTransaction": "AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAQAEB36MCIdgv94d3c8ywX8gm4JC7lKq8TH6zYjQ6ixtCwby06fzqMyCy+UH2w46TQkpoC+Tx00h1ERY7FbDj2ICoUfT6oz1rKyozQUgdRIXXEPO9Upd2Z7eIKFrVSU3OPOX3AMGRm/lIRcy/+ytunLDm+e8jOW7xfcSayxDmzpAAAAABHnVW/IxwG7udMVuzmgVB/2xst6j9I5RArHNola8E4+CRl5O14WI3iAqgtVQXuCVNuD9VqJEjxLu1wDbTc/Kl7Q/+if11/ZKdMCbHylYed5LCas238ndUUsyGqezjOXoe+4i6CBpq5NKSiQOOEbj/FD3UGwHu+ygdq5VwLQzLIECAwAFAsBcFQAEGQsAAQIEEQQGBA4ABwECCQgNEQ8QCgwLEgUk5RfLl3rjrSoBAAAAzABkAAEA4fUFAAAAAOYuIggAAAAAMgAAAdLkyuKJMMv59I2fWd/JlyKLcwU7nicH2Xuk9rWFTy/MAzEvRQkuACYyLUdERiw=",
+ "sample_wallet": {
+  "userPublicKey": "D91DXyM7vvqy2TmiGporooUAiz8HxSjdCEmSLdCRneJy",
+  "swapTransaction": "AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAQAGCbRZIkm8LnRHAN6GrDBB2KQVCis3NYYgPpMjtljLBHAuYQHYbuEn6hBpF0Y2NmPaDzJ6Ocv1drVpzZgvgkUkY1fzWqnMrKImGYBn+ghjFmDU7qWUInYa4UHSFuuwKsNNFgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwZGb+UhFzL/7K26csOb57yM5bvF9xJrLEObOkAAAAAEedVb8jHAbu50xW7OaBUH/bGy3qP0jlECsc2iVrwTj4JGXk7XhYjeICqC1VBe4JU24P1WokSPEu7XANtNz8qXjJclj04kifG7PRApFI4NgwtaE5na/xCEBI572Nvp+Fm0P/on9df2SnTAmx8pWHneSwmrNt/J3VFLMhqns4zl6PJfeO10urkXR9mxWMkoZy/gXxI6cC75jpdks2YiEHteAwQABQLAXBUABwYAAQATAw0BAQUZDQACAQUTBQgFEAAJAgELCg8TERIMDg0UBiTlF8uXeuOtKgEAAADMAGQAAQDh9QUAAAAAHCoaCAAAAAAyAAAB0uTK4okwy/n0jZ9Z38mXIotzBTueJwfZe6T2tYVPL8wDMS9FCS4AJjItR0RGLA==",
+  "lastValidBlockHeight": 456486813,
   "simulationError": {
    "errorCode": "TRANSACTION_ERROR",
-   "error": "Error processing Instruction 1: custom program error: 0x1789"
-  }
- },
- "no_nvdax_wallet_note": "getTokenAccountsByOwner for this address and the NVDAx mint returned no accounts (Dec 6, 9:29 PM PT). Jupiter still built the transaction; its simulation failed."
+   "error": "This account may not be used to pay transaction fees"
+  },
+  "simulationSlot": 478477699
+ }
 }
