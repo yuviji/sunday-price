@@ -9,6 +9,7 @@ import { checkedLine, dayTime, ptTime, quotedLine, routeVenues, shares, usd, usd
 import { gapLines } from "@/lib/gap.ts";
 import { checkAmount } from "@/lib/request.ts";
 import { isStale } from "@/lib/stale.ts";
+import { Icon } from "../glyph.tsx";
 
 const FIXTURE_NOTE: Record<Fixture, string> = {
   unavailable: "Friday reference removed for this test. Quote is live.",
@@ -20,19 +21,6 @@ const FIXTURE_NOTE: Record<Fixture, string> = {
 const DEX_NAMES: Record<string, string> = { "raydium-clmm": "Raydium", raydium: "Raydium", orca: "Orca", meteora: "Meteora" };
 /** GeckoTerminal's dex id as a name: "hadron" → "Hadron", "some-dex" → "Some Dex". */
 const dexName = (id: string) => DEX_NAMES[id] ?? id.split(/[-_]/).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
-
-function Icon({ kind }: { kind: "blocked" | "offline" | "clock" }) {
-  const paths = {
-    blocked: <><circle cx="12" cy="12" r="9" /><path d="M5.6 5.6l12.8 12.8" /></>,
-    offline: <><path d="M12 8v5" /><path d="M12 16.5v.5" /><path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" /></>,
-    clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
-  };
-  return (
-    <svg className="icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      {paths[kind]}
-    </svg>
-  );
-}
 
 const poolUrl = (address: string) => `https://www.geckoterminal.com/solana/pools/${address}`;
 
