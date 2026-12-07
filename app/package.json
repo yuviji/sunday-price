@@ -9,7 +9,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "node --test test/*.test.ts",
+    "test": "node --import ./test/offline.ts --test test/*.test.ts",
     "typecheck": "tsc --noEmit",
     "replay-data": "node scripts/build-replay-data.ts",
     "screenshots": "node scripts/screenshots.mjs"
