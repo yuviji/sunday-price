@@ -6,7 +6,8 @@ const config: NextConfig = {
   devIndicators: false,
   // next dev otherwise writes AGENTS.md into app/; nothing here reads it.
   agentRules: false,
-  experimental: { agentUpgrade: false },
+  // At most 4 build workers (the box's CPU rule).
+  experimental: { agentUpgrade: false, cpus: 4 },
 };
 
 export default config;
