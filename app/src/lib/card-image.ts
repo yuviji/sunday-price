@@ -1,24 +1,23 @@
 // Draws the share card (card.ts decides what it says and where) with next/og. Every text sits at an absolute spot the
 // layout function worked out, so what the tests check is what is drawn. No JSX: node's test runner reads this file.
 import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 import { ImageResponse } from "next/og.js";
-import { CARD_H, CARD_W, COLORS, type CardSpec, type Layout, cardLayout } from "./card.ts";
+import { CARD_H, CARD_W, COLORS, type CardSpec, type GenericSpec, type Layout, cardLayout, genericLayout } from "./card.ts";
 
-/** The 750 cut registers as weight 700: next/og only takes the hundreds. The card asks for 700 where the mock-up asks for 750. */
+/** The 750 cut registers as weight 700: next/og only takes the hundreds. The card asks for 700 where the mock-up asks for 750. Each URL is a literal so the bundler ships the file with the route. */
 const CUTS = [
-  { file: 500, weight: 500 },
-  { file: 600, weight: 600 },
-  { file: 750, weight: 700 },
-  { file: 800, weight: 800 },
+  { url: new URL("../app/fonts/LibreFranklin-500.ttf", import.meta.url), weight: 500 },
+  { url: new URL("../app/fonts/LibreFranklin-600.ttf", import.meta.url), weight: 600 },
+  { url: new URL("../app/fonts/LibreFranklin-750.ttf", import.meta.url), weight: 700 },
+  { url: new URL("../app/fonts/LibreFranklin-800.ttf", import.meta.url), weight: 800 },
 ] as const;
 let fonts: Promise<{ name: string; data: Buffer; weight: (typeof CUTS)[number]["weight"]; style: "normal" }[]> | null = null;
 
 function loadFonts() {
   fonts ??= Promise.all(
-    CUTS.map(async ({ file, weight }) => ({
+    CUTS.map(async ({ url, weight }) => ({
       name: "Libre Franklin",
-      data: await readFile(join(process.cwd(), "src/app/fonts", `LibreFranklin-${file}.ttf`)),
+      data: await readFile(/* turbopackIgnore: true */ url),
       weight,
       style: "normal" as const,
     })),
@@ -80,8 +79,15 @@ export function cardTree(spec: CardSpec, l: Layout = cardLayout(spec)): El {
   return el("div", { position: "relative", display: "flex", width: CARD_W, height: CARD_H, background: COLORS.page, fontFamily: "Libre Franklin" }, [head, label, big, ...glyph, ...stamp]);
 }
 
+/** The figure-free card: one text element per line (a mark and a headline, or the site card's three lines). */
+export function genericTree(spec: GenericSpec, l = genericLayout(spec)): El {
+  const lines = l.lines.map((b, i) => text(b.left, b.top, b.box, b.size, spec.lines[i].weight === 600 ? 600 : 800, COLORS[spec.lines[i].color], -0.015, b.text));
+  return el("div", { position: "relative", display: "flex", width: CARD_W, height: CARD_H, background: COLORS.page, fontFamily: "Libre Franklin" }, lines);
+}
+
 /** The card as a PNG, 1200 × 628. */
-export async function renderCardPng(spec: CardSpec): Promise<Uint8Array> {
-  const image = new ImageResponse(cardTree(spec) as never, { width: CARD_W, height: CARD_H, fonts: await loadFonts(), emoji: "twemoji" });
+export async function renderCardPng(spec: CardSpec | GenericSpec): Promise<Uint8Array> {
+  const tree = spec.state === "generic" ? genericTree(spec) : cardTree(spec);
+  const image = new ImageResponse(tree as never, { width: CARD_W, height: CARD_H, fonts: await loadFonts(), emoji: "twemoji" });
   return new Uint8Array(await image.arrayBuffer());
 }

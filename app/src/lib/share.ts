@@ -37,9 +37,24 @@ export function parseAt(raw: string | null | undefined, nowMs: number = Date.now
   return at * 1000 > nowMs + AT_SKEW_S * 1000 ? null : at;
 }
 
+/** How old a share's `at` may be for its link to carry a live figure (30 minutes). Older, missing or bad: the figure-free card. */
+export const FRESH_AT_S = 30 * 60;
+
+/**
+ * The share URL's `at` when it dates a recent share: valid (parseAt) and no more than FRESH_AT_S old. Else null, and the
+ * link gets the card with no figure. The date is what lets X's cache or a re-crawl of an old post never draw a new figure.
+ */
+export function freshAt(raw: string | null | undefined, nowMs: number = Date.now()): number | null {
+  const at = parseAt(raw, nowMs);
+  return at !== null && nowMs / 1000 - at <= FRESH_AT_S ? at : null;
+}
+
 const withAt = (path: string, at: number | null | undefined) => (at ? `${path}&at=${at}` : path);
 export const pagePath = (ticker: Ticker, amount: number, at?: number | null) => withAt(`/${ticker}?amount=${amount}`, at);
 export const cardPath = (ticker: Ticker, amount: number, at?: number | null) => withAt(`/api/card?ticker=${ticker}&amount=${amount}`, at);
+
+/** The card with no figure: for a name (`ticker`) or the whole site. */
+export const genericCardPath = (ticker?: Ticker | null) => `/api/card?${ticker ? `ticker=${ticker}&` : ""}generic=1`;
 
 export function intentUrl(text: string, url: string): string {
   return `https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`;

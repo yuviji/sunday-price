@@ -6,19 +6,25 @@ import type { QuoteView } from "../src/lib/answer.ts";
 import {
   CACHE_NONE,
   CACHE_OK,
+  CACHE_STATIC,
   CANT_SELL_WORD,
   CARD_H,
   CARD_W,
   CORNER,
   FLOOR_PX,
   NO_QUOTE_WORD,
+  SITE_LINES,
+  TICKER_HEADLINE,
   type CardInput,
   cardLayout,
   cardSpec,
+  genericLayout,
+  genericProblems,
+  genericSpec,
   layoutProblems,
 } from "../src/lib/card.ts";
 import { type CardDeps, cardResponse } from "../src/lib/card-response.ts";
-import { cardTree, renderCardPng } from "../src/lib/card-image.ts";
+import { cardTree, genericTree, renderCardPng } from "../src/lib/card-image.ts";
 import { DEFAULT_AMOUNT, MAX_AMOUNT, MIN_AMOUNT, TICKERS, UNAVAILABLE } from "../src/lib/constants.ts";
 import { FRIDAY_FILE } from "../src/lib/friday.ts";
 import { classifyReply } from "../src/lib/jupiter.ts";
@@ -180,47 +186,49 @@ const quoteDeps = (quote: QuoteView, fridayOk = true): CardDeps => ({
   size: async () => ({ friday: fridayOk ? ({ ok: true } as never) : { ok: false, reason: "x", noTrade: true }, rawIn: "1", sizedBy: "friday", sharesNow: null, quote }),
   render: renderCardPng,
 });
-const get = (query: string, deps?: CardDeps) => cardResponse(new URLSearchParams(query), deps);
+const get = (query: string, deps?: CardDeps, nowMs?: number) => cardResponse(new URLSearchParams(query), deps, nowMs);
+/** A dated share: `at` five seconds ago, the way Share on X makes one. */
+const FRESH = () => `at=${Math.floor(Date.now() / 1000) - 5}`;
 
 test("route: a PNG with the short cache for a figure and for no-route; no-store for an outage", async () => {
-  const ok = await get("ticker=NVDAx&amount=1000", quoteDeps(okQuote(1011.88)));
+  const ok = await get(`ticker=NVDAx&amount=1000&${FRESH()}`, quoteDeps(okQuote(1011.88)));
   assert.equal(ok.status, 200);
   assert.equal(ok.headers.get("content-type"), "image/png");
   assert.equal(ok.headers.get("cache-control"), CACHE_OK);
   const png = decodePng(new Uint8Array(await ok.arrayBuffer()));
   assert.deepEqual([png.width, png.height], [1200, 628]);
-  assert.equal((await get("ticker=NVDAx&amount=1000", quoteDeps(cantSell))).headers.get("cache-control"), CACHE_OK);
-  const down = await get("ticker=NVDAx&amount=1000", quoteDeps(outage));
+  assert.equal((await get(`ticker=NVDAx&amount=1000&${FRESH()}`, quoteDeps(cantSell))).headers.get("cache-control"), CACHE_OK);
+  const down = await get(`ticker=NVDAx&amount=1000&${FRESH()}`, quoteDeps(outage));
   assert.equal(down.status, 200);
   assert.equal(down.headers.get("cache-control"), CACHE_NONE);
 });
 
 test("route: with no network at all (this suite) the real engine gives a no-figure card, never cached", async () => {
-  const res = await get("ticker=AAPLx&amount=100");
+  const res = await get(`ticker=AAPLx&amount=100&${FRESH()}`);
   assert.equal(res.status, 200);
   assert.equal(res.headers.get("cache-control"), CACHE_NONE);
 });
 
 test("route: the engine throwing still gives a no-figure card, never cached", async () => {
-  const res = await get("ticker=NVDAx&amount=100", { size: async () => { throw new Error("boom"); }, render: renderCardPng });
+  const res = await get(`ticker=NVDAx&amount=100&${FRESH()}`, { size: async () => { throw new Error("boom"); }, render: renderCardPng });
   assert.equal(res.status, 200);
   assert.equal(res.headers.get("cache-control"), CACHE_NONE);
 });
 
 test("route: inputs are checked like the page's", async () => {
   const deps = quoteDeps(okQuote(100));
-  assert.equal((await get("ticker=DOGEx&amount=100", deps)).status, 404);
-  assert.equal((await get("amount=100", deps)).status, 404);
-  const lower = await get("ticker=nvdax&amount=250", deps);
+  assert.equal((await get(`ticker=DOGEx&amount=100&${FRESH()}`, deps)).status, 404);
+  assert.equal((await get(`amount=100&${FRESH()}`, deps)).status, 404);
+  const lower = await get(`ticker=nvdax&amount=250&${FRESH()}`, deps);
   assert.equal(lower.status, 308);
-  assert.equal(lower.headers.get("location"), "/api/card?ticker=NVDAx&amount=250");
+  assert.match(lower.headers.get("location") ?? "", /^\/api\/card\?ticker=NVDAx&amount=250&at=\d+$/);
   for (const bad of ["0", "0.5", "1000001", "abc", "-5", "1e3", "12.345"]) {
-    const res = await get(`ticker=NVDAx&amount=${bad}`, deps);
+    const res = await get(`ticker=NVDAx&amount=${bad}&${FRESH()}`, deps);
     assert.equal(res.status, 400, bad);
     assert.equal(res.headers.get("content-type"), "application/json");
   }
-  for (const good of ["1", "1,000", "$100", "1000000", "12.50"]) assert.equal((await get(`ticker=NVDAx&amount=${encodeURIComponent(good)}`, deps)).status, 200, good);
-  assert.equal((await get("ticker=NVDAx", deps)).status, 200, `an empty amount means $${DEFAULT_AMOUNT}, as on the page`);
+  for (const good of ["1", "1,000", "$100", "1000000", "12.50"]) assert.equal((await get(`ticker=NVDAx&amount=${encodeURIComponent(good)}&${FRESH()}`, deps)).status, 200, good);
+  assert.equal((await get(`ticker=NVDAx&${FRESH()}`, deps)).status, 200, `an empty amount means $${DEFAULT_AMOUNT}, as on the page`);
 });
 
 test("the card and the page quote through the same engine", () => {
@@ -231,14 +239,91 @@ test("the card and the page quote through the same engine", () => {
   assert.ok(FRIDAY_FILE);
 });
 
-test("route: at is only a cache key, bad or future values are ignored, and the card still draws the live figure", async () => {
-  const deps = quoteDeps(okQuote(1011.88));
-  const plain = new Uint8Array(await (await get("ticker=NVDAx&amount=1000", deps)).arrayBuffer());
-  const future = String(Math.floor(Date.now() / 1000) + 3600);
-  for (const at of ["1796591940", future, "abc", "-1", ""]) {
-    const res = await get(`ticker=NVDAx&amount=1000&at=${at}`, deps);
-    assert.equal(res.status, 200, at);
-    assert.equal(res.headers.get("cache-control"), CACHE_OK);
-    assert.deepEqual(new Uint8Array(await res.arrayBuffer()), plain, `${at} changes nothing drawn`);
+test("route: bad, future or stale at gives the card with no figure; only a recent dated share draws one", async () => {
+  const nowS = Math.floor(Date.now() / 1000);
+  let sized = 0;
+  const deps: CardDeps = { size: async (...a) => { sized++; return quoteDeps(okQuote(1011.88)).size(...a); }, render: renderCardPng };
+  const figure = new Uint8Array(await (await get(`ticker=NVDAx&amount=1000&at=${nowS - 5}`, deps)).arrayBuffer());
+  assert.equal(sized, 1);
+  const generic = new Uint8Array(await (await get("ticker=NVDAx&generic=1", deps)).arrayBuffer());
+  assert.notDeepEqual(generic, figure);
+  for (const q of [
+    "ticker=NVDAx&amount=1000",
+    "ticker=NVDAx",
+    `ticker=NVDAx&amount=1000&at=${nowS - 1801}`,
+    `ticker=NVDAx&amount=1000&at=${nowS + 3600}`,
+    "ticker=NVDAx&amount=1000&at=abc",
+    "ticker=NVDAx&amount=1000&at=",
+    "ticker=NVDAx&amount=abc",
+    `ticker=NVDAx&amount=1000&at=${nowS - 5}&generic=1`,
+  ]) {
+    const res = await get(q, deps);
+    assert.equal(res.status, 200, q);
+    assert.equal(res.headers.get("cache-control"), CACHE_STATIC, q);
+    assert.deepEqual(new Uint8Array(await res.arrayBuffer()), generic, `${q} draws the generic card`);
   }
+  assert.equal(sized, 1, "the generic card never asks for a quote");
+  // The 30-minute boundary, with the clock passed in.
+  const now = 1796595600_000;
+  assert.equal((await get(`ticker=NVDAx&amount=1000&at=${now / 1000 - 1800}`, deps, now)).headers.get("cache-control"), CACHE_OK);
+  assert.equal((await get(`ticker=NVDAx&amount=1000&at=${now / 1000 - 1801}`, deps, now)).headers.get("cache-control"), CACHE_STATIC);
+  assert.equal(sized, 2);
+});
+
+test("route: the site-wide card needs no name; an unknown name is still a 404", async () => {
+  const res = await get("generic=1");
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get("cache-control"), CACHE_STATIC);
+  assert.equal((await get("generic=1&ticker=DOGEx")).status, 404);
+  assert.equal((await get("ticker=nvdax&generic=1")).status, 308);
+});
+
+// ---------- the figure-free card ----------
+
+test("generic card spec: a mark and a headline, or three lines; no digits, day, time, credit, name or banned words", () => {
+  const specs = [...TICKERS.map((t) => genericSpec(t)), genericSpec(null)];
+  for (const spec of specs) {
+    assert.ok(spec.lines.length <= 3);
+    assert.equal(spec.lines.length, spec.ticker ? 2 : 3);
+    assert.equal(spec.cacheControl, CACHE_STATIC);
+    assert.equal(spec.stamp, null);
+    const words = spec.lines.map((l) => l.text).join(" ");
+    assert.doesNotMatch(words, /\d|\$|Sunday|Saturday|Friday:|PM|CoinGecko|GeckoTerminal|Jupiter|on-chain|close|official|fee|cost|sold/i);
+    assert.doesNotMatch(words, /Sunday Price|Mast|Day Rate/);
+    if (spec.ticker) assert.equal(spec.lines[0].text, spec.ticker);
+  }
+  assert.equal(TICKER_HEADLINE, "What it would sell for now.");
+  assert.deepEqual([...SITE_LINES], ["What Friday’s", "tokenized stocks", "sell for now."]);
+});
+
+test("generic card layout passes the rules for every name and the site card", () => {
+  for (const spec of [...TICKERS.map((t) => genericSpec(t)), genericSpec(null)]) {
+    const l = genericLayout(spec);
+    assert.deepEqual(genericProblems(l), [], spec.ticker ?? "site");
+    for (const b of l.lines) assert.ok(b.size >= FLOOR_PX, `${b.text} ${b.size}`);
+    assert.equal(l.lines.length, spec.lines.length);
+  }
+  const l = genericLayout(genericSpec("NVDAx"));
+  assert.ok(genericProblems({ lines: [{ ...l.lines[0], size: 40 }, l.lines[1]] }).some((p) => /floor/.test(p)));
+});
+
+test("generic card draws as a 1200 × 628 PNG with the corner empty and the ink where the layout says", async () => {
+  for (const spec of [genericSpec("NVDAx"), genericSpec("SPYx"), genericSpec(null)]) {
+    const layout = genericLayout(spec);
+    const png = decodePng(await renderCardPng(spec));
+    assert.deepEqual([png.width, png.height], [CARD_W, CARD_H]);
+    assert.equal(inkBox(png, BG, { x0: 0, y0: CORNER.top, x1: CORNER.right, y1: CARD_H }), null);
+    const all = inkBox(png, BG)!;
+    const top = Math.min(...layout.lines.map((b) => b.ink.top));
+    const bottom = Math.max(...layout.lines.map((b) => b.ink.bottom));
+    assert.ok(Math.abs(all.top - top) <= 3 && Math.abs(all.bottom - bottom) <= 3, `${spec.ticker}: drawn ${all.top}..${all.bottom}, laid out ${top}..${bottom}`);
+    assert.ok(all.right <= CARD_W - 64 + 4 && all.left >= 40, JSON.stringify(all));
+    const tree = JSON.stringify(genericTree(spec));
+    assert.equal((tree.match(/"fontSize"/g) ?? []).length, spec.lines.length, "one text element per line");
+  }
+});
+
+test("the card route, the page metadata and the layout never pair a figure with an undated link", () => {
+  const route = readFileSync(fileURLToPath(new URL("../src/lib/card-response.ts", import.meta.url)), "utf8");
+  assert.match(route, /freshAt\(params\.get\("at"\), nowMs\) === null\) return drawGeneric/);
 });

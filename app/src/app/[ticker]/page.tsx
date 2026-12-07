@@ -4,7 +4,6 @@ import { getAnswer, parseFixture } from "@/lib/answer.ts";
 import { DEFAULT_AMOUNT, TICKERS, isTicker } from "@/lib/constants.ts";
 import { fridayDateLabel } from "@/lib/friday.ts";
 import { checkAmount, queryString } from "@/lib/request.ts";
-import { parseAt } from "@/lib/share.ts";
 import { shareMetadata } from "@/lib/share-meta.ts";
 import { siteUrl } from "@/lib/site.ts";
 import { AnswerView } from "./answer-view.tsx";
@@ -20,7 +19,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   if (!isTicker(ticker)) return {};
   const q = await searchParams;
   const checked = checkAmount(one(q.amount));
-  return shareMetadata(ticker, checked.ok ? checked.amount : DEFAULT_AMOUNT, parseAt(one(q.at)));
+  return shareMetadata(ticker, checked.ok ? checked.amount : DEFAULT_AMOUNT, one(q.at));
 }
 
 export default async function TickerPage({ params, searchParams }: Props) {
