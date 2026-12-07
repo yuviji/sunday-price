@@ -9,9 +9,11 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "node --test test/*.test.ts",
+    "test": "node --import ./test/offline.ts --test test/*.test.ts",
     "typecheck": "tsc --noEmit",
-    "screenshots": "node scripts/screenshots.mjs"
+    "replay-data": "node scripts/build-replay-data.ts",
+    "screenshots": "node scripts/screenshots.mjs",
+    "check:strip": "node scripts/check-strip.mjs"
   },
   "dependencies": {
     "next": "16.5.0",
