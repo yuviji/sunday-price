@@ -221,7 +221,7 @@ export const STOCK_NAMES: Record<Ticker, string> = {
 
 /** A plain-words caption, only where research/scope-v2.md states what happened. Never invented. */
 const STORIES: Partial<Record<Ticker, Record<string, string>>> = {
-  NVDAx: { "2026-11-20": "The weekend Nvidia reinstated Jensen Huang." },
+  NVDAx: { "2026-11-20": "Nvidia reinstated Jensen Huang before Monday’s open." },
 };
 
 export function weekendStory(ticker: Ticker, friday: string): string | null {

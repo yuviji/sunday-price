@@ -242,7 +242,7 @@ test("plain names for all six, and the only caption is the one scope-v2 states (
   assert.equal(STOCK_NAMES.AAPLx, "Apple");
   const captioned = TICKERS.flatMap((t) => replayWeekends(t).filter((w) => weekendStory(t, w.friday)).map((w) => `${t} ${w.friday}`));
   assert.deepEqual(captioned, ["NVDAx 2026-11-20"]);
-  assert.equal(weekendStory("NVDAx", "2026-11-20"), "The weekend Nvidia reinstated Jensen Huang.");
+  assert.equal(weekendStory("NVDAx", "2026-11-20"), "Nvidia reinstated Jensen Huang before Monday’s open.");
 });
 
 test("weekend headings and short labels; a stale Sunday names its own minute", () => {
