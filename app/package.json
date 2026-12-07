@@ -13,7 +13,8 @@
     "typecheck": "tsc --noEmit",
     "replay-data": "node scripts/build-replay-data.ts",
     "screenshots": "node scripts/screenshots.mjs",
-    "check:strip": "node scripts/check-strip.mjs"
+    "check:strip": "node scripts/check-strip.mjs",
+    "check:credit": "node scripts/check-credit.mjs"
   },
   "dependencies": {
     "next": "16.5.0",

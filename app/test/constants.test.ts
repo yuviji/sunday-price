@@ -18,7 +18,7 @@ test("credit lines equal capture.py CREDIT and GT_CREDIT, character for characte
   assert.equal(CREDIT, "Data by CoinGecko API · Jupiter · xStocks");
   assert.equal(GT_CREDIT, "On-chain data by GeckoTerminal");
   assert.deepEqual([...CREDIT_LINES], [CREDIT, GT_CREDIT, JUPITER_CREDIT]);
-  assert.equal(JUPITER_CREDIT, "Powered by Jupiter · Sale quotes from Metis");
+  assert.equal(JUPITER_CREDIT, "Powered by Jupiter · Sales routed by Metis");
   assert.equal(FRIDAY_FILE.credit, CREDIT);
   assert.equal(FRIDAY_FILE.onchain_credit, GT_CREDIT);
 });
@@ -41,6 +41,7 @@ test("mints, CoinGecko ids, USDC, Jupiter hosts and the Pyth feed match capture.
 test("Jupiter licence line shows on the three Jupiter-data pages and not on the replay or the card", () => {
   const read = (f: string) => readFileSync(new URL(f, import.meta.url), "utf8");
   assert.match(read("../src/app/[ticker]/answer-view.tsx"), /CREDIT_LINES\.map/);
+  assert.match(read("../src/app/[ticker]/answer-view.tsx"), /\{NOT_FOR_US\}/);
   for (const f of ["../src/app/holdings/page.tsx", "../src/app/holdings/[ticker]/decide-view.tsx"]) assert.match(read(f), /\{JUPITER_CREDIT\}/, f);
   assert.doesNotMatch(read("../src/app/replay/replay-view.tsx"), /JUPITER_CREDIT|CREDIT_LINES/);
   assert.doesNotMatch(read("../src/lib/card-image.ts"), /JUPITER_CREDIT|CREDIT_LINES/);

@@ -10,7 +10,7 @@ export const SUNDAY_LABEL = "Sunday · 1:00 PM PT · on-chain price";
 export const MONDAY_LABEL = "Monday · 6:30 AM PT · on-chain price";
 export const SOURCE_LINE = "Prices: GeckoTerminal by CoinGecko, one-minute candles.";
 export const NO_MONDAY_TRADE = "No trade at 6:30 AM PT";
-export const NOT_FOR_US = "Not for US persons.";
+export { NOT_FOR_US } from "./constants.ts";
 
 export const REPLAY_DEFAULT_TICKER: Ticker = "NVDAx";
 /** The Jensen Huang weekend, Fri Nov 20 to Mon Nov 23 2026. */

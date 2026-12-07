@@ -3,7 +3,8 @@
 
 export const CREDIT = "Data by CoinGecko API · Jupiter · xStocks";
 export const GT_CREDIT = "On-chain data by GeckoTerminal";
-export const JUPITER_CREDIT = "Powered by Jupiter · Sale quotes from Metis";
+export const JUPITER_CREDIT = "Powered by Jupiter · Sales routed by Metis";
+export const NOT_FOR_US = "Not for US persons.";
 export const CREDIT_LINES = [CREDIT, GT_CREDIT, JUPITER_CREDIT] as const;
 
 export const FRIDAY_LABEL = "Friday · 1:00 PM PT · on-chain price";
