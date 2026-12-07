@@ -7,6 +7,11 @@ export function usd(value: number): string {
   return cents.format(value);
 }
 
+/** Rounded down to the cent, for a minimum: "at least $135.77" must never promise more than the chain allows. */
+export function usdFloor(value: number): string {
+  return cents.format(Math.floor(value * 100 + 1e-9) / 100);
+}
+
 /** Whole dollars when whole: "$100", "$1,000", "$12.50". */
 export function usdAmount(value: number): string {
   return Number.isInteger(value) ? `$${value.toLocaleString("en-US")}` : usd(value);
@@ -61,6 +66,11 @@ export function shortAddress(address: string): string {
 /** "0.7195" — enough digits to be honest about a fraction of a share. */
 export function shares(value: number): string {
   return value.toLocaleString("en-US", { maximumSignificantDigits: 4, minimumSignificantDigits: 4 });
+}
+
+/** "5", "97.3876", "2,154.6409": a token count as a wallet shows it, to 4 decimals at most. */
+export function tokenCount(value: number): string {
+  return value.toLocaleString("en-US", { maximumFractionDigits: 4 });
 }
 
 /** Parse what someone typed into the amount box. Commas and a leading $ are fine. */

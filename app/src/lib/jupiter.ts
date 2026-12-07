@@ -1,5 +1,5 @@
 // Jupiter sell quote, same call as capture.py jupiter_quote: /swap/v1/quote, USDC out, slippageBps 50.
-// Quotes only: nothing is built or signed.
+// buildSwap asks Jupiter for the unsigned sale transaction for a quote; nothing here signs or sends it.
 import { JUP_HOSTS, SLIPPAGE_BPS, USDC_DECIMALS, USDC_MINT } from "./constants.ts";
 import { cached, dig, getJson, type HttpResult, num } from "./http.ts";
 
@@ -7,6 +7,9 @@ export type Quote = {
   kind: "ok";
   outUsdc: number;
   outUsdcRaw: string;
+  /** otherAmountThreshold: the least USDC the swap accepts after 50 bps slippage. The chain enforces it. */
+  minOutUsdc: number | null;
+  minOutUsdcRaw: string | null;
   inAmountRaw: string;
   /** Jupiter priceImpactPct × 100. How far this sale moves the price; never a fee. */
   priceImpactPct: number | null;
@@ -46,11 +49,15 @@ export function classifyReply(reply: HttpResult, host: string, symbol: string): 
         return { kind: "cant_sell", code: "ZERO_OUT", reason: `Jupiter says this much ${symbol} would sell for $0.`, quotedAt: reply.at };
       }
       const impact = num(dig(body, "priceImpactPct"));
+      const min = dig(body, "otherAmountThreshold");
+      const minRaw = typeof min === "string" && /^\d+$/.test(min) ? min : null;
       const plan = (dig(body, "routePlan") as unknown[] | undefined) ?? [];
       return {
         kind: "ok",
         outUsdc: Number(outRaw) / 10 ** USDC_DECIMALS,
         outUsdcRaw: outRaw,
+        minOutUsdc: minRaw === null ? null : Number(minRaw) / 10 ** USDC_DECIMALS,
+        minOutUsdcRaw: minRaw,
         inAmountRaw: String(dig(body, "inAmount") ?? ""),
         priceImpactPct: impact === null ? null : impact * 100,
         route: plan.map((hop) => ({
@@ -86,19 +93,70 @@ function outageDetail(host: string, reply: HttpResult): string {
 
 export type Fetcher = (url: string) => Promise<HttpResult>;
 
-export async function sellQuote(mint: string, rawIn: bigint, symbol: string, fetcher: Fetcher = (u) => getJson(u)): Promise<QuoteOutcome> {
+export type QuoteWithBody = { outcome: QuoteOutcome; body: unknown };
+
+/** The quote and Jupiter's reply body, which buildSwap must send back unchanged. */
+export async function sellQuoteWithBody(mint: string, rawIn: bigint, symbol: string, fetcher: Fetcher = (u) => getJson(u)): Promise<QuoteWithBody> {
   const details: string[] = [];
   let last: HttpResult | null = null;
   for (const host of JUP_HOSTS) {
     const reply = await fetcher(quoteUrl(host, mint, rawIn));
     last = reply;
     const outcome = classifyReply(reply, host, symbol);
-    if (outcome) return outcome;
+    if (outcome) return { outcome, body: reply.json };
     details.push(outageDetail(host, reply));
   }
-  return { kind: "unavailable", detail: details.join("; "), quotedAt: last?.at ?? new Date().toISOString() };
+  return { outcome: { kind: "unavailable", detail: details.join("; "), quotedAt: last?.at ?? new Date().toISOString() }, body: null };
+}
+
+export async function sellQuote(mint: string, rawIn: bigint, symbol: string, fetcher: Fetcher = (u) => getJson(u)): Promise<QuoteOutcome> {
+  return (await sellQuoteWithBody(mint, rawIn, symbol, fetcher)).outcome;
 }
 
 export function cachedSellQuote(mint: string, rawIn: bigint, symbol: string): Promise<QuoteOutcome> {
   return cached(`jup:${mint}:${rawIn}`, () => sellQuote(mint, rawIn, symbol), (q) => q.kind !== "unavailable");
+}
+
+export type Swap =
+  | {
+      ok: true;
+      /** Base64 of Jupiter's unsigned v0 transaction. */
+      transaction: string;
+      lastValidBlockHeight: number | null;
+      /** Jupiter simulates the transaction when it builds it. null: the simulation raised no error. */
+      simulationError: string | null;
+      simulationSlot: number | null;
+      host: string;
+    }
+  | { ok: false; detail: string };
+
+export type Poster = (url: string, body: unknown) => Promise<HttpResult>;
+
+const post: Poster = (url, body) => getJson(url, { "Content-Type": "application/json" }, { method: "POST", body: JSON.stringify(body) });
+
+/**
+ * Jupiter's real mainnet sale transaction for `quoteBody`, built for `account` (swap/v1/swap). It comes back
+ * unsigned; only the wallet that owns `account` can sign it. dynamicComputeUnitLimit makes Jupiter simulate it.
+ */
+export async function buildSwap(quoteBody: unknown, account: string, poster: Poster = post): Promise<Swap> {
+  const details: string[] = [];
+  for (const host of JUP_HOSTS) {
+    const reply = await poster(`${host}/swap/v1/swap`, { quoteResponse: quoteBody, userPublicKey: account, dynamicComputeUnitLimit: true, wrapAndUnwrapSol: true });
+    const tx = dig(reply.json, "swapTransaction");
+    if (reply.status === 200 && typeof tx === "string" && tx.length > 0) {
+      const sim = dig(reply.json, "simulationError");
+      const simText = sim == null ? null : String(dig(sim, "error") ?? dig(sim, "errorCode") ?? JSON.stringify(sim));
+      return {
+        ok: true,
+        transaction: tx,
+        lastValidBlockHeight: num(dig(reply.json, "lastValidBlockHeight")),
+        simulationError: simText,
+        simulationSlot: num(dig(reply.json, "simulationSlot")),
+        host,
+      };
+    }
+    details.push(outageDetail(host, reply));
+    if (reply.status === 400) break; // Jupiter's own answer about this request; the other host would say the same.
+  }
+  return { ok: false, detail: details.join("; ") };
 }

@@ -1,5 +1,5 @@
 // Page sentences that depend on the answer's state, kept out of the view so tests can check them.
-import { ptTime, usdAmount } from "./format.ts";
+import { ptTime, usdAmount, usdFloor } from "./format.ts";
 
 /** Why there is no Friday price: no trade in the window, or a reference we couldn't verify. */
 export function noFridayLine(ticker: string, noTrade: boolean): string {
@@ -59,4 +59,12 @@ export function missingPoolLine(look: RouteLook, deepest: "none" | "unlisted" | 
   if (deepest === "failed") return `${note}${then} didn't answer when we asked about the deepest pool.`;
   if (deepest === "unlisted") return `${note}${then} doesn't list the deepest pool we have on record.`;
   return `${note}${note ? " " : ""}We have no pool on record for this stock.`;
+}
+
+/** The steps line on holdings and the decide screen: why the two figures differ, without subtracting them. */
+export const AVERAGE_LINE = "CoinGecko's price is an average across markets. Selling pays Jupiter's quote.";
+
+/** The one primary button on the decide screen. The dollars are the swap's on-chain minimum, never the quote. */
+export function buttonLabel(minOutUsdc: number): string {
+  return `Sell for at least ${usdFloor(minOutUsdc)} (or not at all)`;
 }
