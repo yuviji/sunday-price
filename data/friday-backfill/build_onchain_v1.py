@@ -26,6 +26,8 @@ PT = capture.PT
 
 
 def load(name):
+    if name.startswith("raw/") and not (HERE / name).is_file():
+        sys.exit(f"{name} is gone: raw CoinGecko and GeckoTerminal responses are deleted within 24 hours of a fetch (CoinGecko's hackathon rule), so this cannot re-run; the committed onchain-reference.v1.json is the record")
     return json.loads((HERE / name).read_text(encoding="utf-8"))
 
 

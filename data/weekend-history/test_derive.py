@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
-"""Checks weekends.v1.json against the raw archive and the earlier feasibility files. Run: python3 -I test_derive.py"""
+"""Checks weekends.v1.json against the raw archive and the earlier feasibility files. Run: python3 -I test_derive.py
+
+Raw CoinGecko and GeckoTerminal responses are deleted within 24 hours of a fetch, so the checks that re-read them
+skip once they are gone. Everything else runs offline from weekends.v1.json, manifest.json and the kept mint reads."""
 import datetime as dt
 import gzip
 import hashlib
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
 import unittest
 from zoneinfo import ZoneInfo
@@ -21,6 +25,8 @@ OUT = json.loads(Path(HERE, "weekends.v1.json").read_text())
 MAN = json.loads(Path(HERE, "manifest.json").read_text())
 V1 = json.loads(Path(REPO, "data", "friday-backfill", "onchain-reference.v1.json").read_text())
 FEAS = os.path.join(REPO, "research", "scope-v2-feasibility")
+MISSING = set(derive.missing_raw(MAN))
+needs_raw = unittest.skipIf(MISSING, f"{len(MISSING)} raw files gone: {derive.RAW_PURGED}")
 FIELDS = {"fri": "friday_point", "sun": "sunday_point", "mon_0630_close": "monday_0630_point",
           "last_before_0630": "monday_last_before_0630_point"}
 
@@ -118,6 +124,7 @@ class NothingInvented(unittest.TestCase):
         zero_volume = {hi: ([hi, 1, 1, 1, 1, 0], "x", False)}
         self.assertIsNone(derive.last_trade(zero_volume, lo, hi))
 
+    @needs_raw
     def test_null_fridays_have_no_traded_candle(self):
         nulls = 0
         for t, tk in OUT["tickers"].items():
@@ -139,6 +146,7 @@ class NothingInvented(unittest.TestCase):
     def test_nvdax_jul_3_unavailable(self):
         self.assertIsNone(weekend("NVDAx", "2026-07-03")["friday_point"])
 
+    @needs_raw
     def test_every_point_is_a_raw_candle(self):
         for t, tk in OUT["tickers"].items():
             for w in tk["weekends"]:
@@ -159,6 +167,7 @@ def at(day, hh, mm):
     return int(dt.datetime(day.year, day.month, day.day, hh, mm, tzinfo=PT).timestamp())
 
 
+@needs_raw
 class RepickFromRaw(unittest.TestCase):
     """An independent, minimal re-selection of every point for all ticker-weekends, straight from the raw pages."""
 
@@ -328,7 +337,7 @@ class Manifest(unittest.TestCase):
     def test_sha256_and_counts(self):
         n = 0
         for rel, e in MAN["files"].items():
-            if "sha256_raw" not in e:
+            if "sha256_raw" not in e or rel in MISSING:
                 continue
             body = gzip.decompress(Path(HERE, rel).read_bytes())
             self.assertEqual(hashlib.sha256(body).hexdigest(), e["sha256_raw"], rel)
@@ -344,7 +353,24 @@ class Manifest(unittest.TestCase):
         on_disk = set()
         for root, _, files in os.walk(os.path.join(HERE, "raw")):
             on_disk |= {os.path.relpath(os.path.join(root, f), HERE) for f in files}
-        self.assertEqual(on_disk, {rel for rel, e in MAN["files"].items() if "sha256_raw" in e})
+        self.assertEqual(on_disk, {rel for rel, e in MAN["files"].items() if "sha256_raw" in e} - MISSING)
+
+    def test_only_coingecko_and_geckoterminal_raw_is_purged(self):
+        for rel in MISSING:
+            self.assertIn(MAN["files"][rel]["source"], ("coingecko", "geckoterminal"), rel)
+        for rel, e in MAN["files"].items():
+            if e.get("source") == "solana-rpc":
+                self.assertNotIn(rel, MISSING, "the mint reads are Solana RPC data and stay")
+
+    def test_git_tracks_no_coingecko_or_geckoterminal_raw(self):
+        try:
+            out = subprocess.run(["git", "-C", HERE, "ls-files", "raw"], capture_output=True, text=True, check=True).stdout
+        except (OSError, subprocess.CalledProcessError) as exc:
+            self.skipTest(f"git unavailable: {exc!r}")
+        tracked = out.splitlines()
+        self.assertTrue(tracked)
+        for rel in tracked:
+            self.assertEqual(MAN["files"][rel]["source"], "solana-rpc", rel)
 
     def test_credit(self):
         for doc in (MAN, OUT):
