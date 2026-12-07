@@ -55,7 +55,6 @@ export type ReplayWeekend = {
   coingeckoPass: boolean | null;
   /** The share multiplier stepped inside this weekend by this much; raw-token ratios include it. */
   multiplierStepPct: number | null;
-  flags: string[];
 };
 
 export type ReplayFile = {

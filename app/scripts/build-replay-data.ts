@@ -1,6 +1,6 @@
 // Builds src/data/replay.v1.json from data/weekend-history/weekends.v1.json: only the points the
 // weekend replay shows, no raw API bodies and no CoinGecko prices (pass/fail flags only).
-// Run from app/: npm run replay-data. test/replay-data.test.ts fails if the copy drifts.
+// Run from app/: npm run replay-data. test/replay.test.ts fails if the copy drifts.
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -43,7 +43,6 @@ type SourceWeekend = {
   monday_0630_point_null_reason?: string;
   friday_cross_checks_pass: boolean | null;
   multiplier_step?: { step_pct: number };
-  flags: string[];
 };
 
 type Source = {
@@ -92,7 +91,6 @@ function weekend(ticker: Ticker, w: SourceWeekend): ReplayWeekend {
     fridayCrossChecksPass: w.friday_cross_checks_pass,
     coingeckoPass: cg.length ? cg.every((c) => !c.disagrees_over_1pct) : null,
     multiplierStepPct: w.multiplier_step?.step_pct ?? null,
-    flags: w.flags,
   };
 }
 
