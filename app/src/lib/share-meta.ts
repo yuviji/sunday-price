@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { CARD_H, CARD_W } from "./card.ts";
+import { ptDate, ptDay, ptTime, usd, usdAmount } from "./format.ts";
+import { fridayDateLabel } from "./friday.ts";
 import { PAGE_TITLE, type Ticker } from "./constants.ts";
-import { usdAmount } from "./format.ts";
 import { cardPath, freshAt, genericCardPath, pagePath } from "./share.ts";
+import { verifyShare } from "./share-sign.ts";
 
 const DESCRIPTION = "What a tokenized stock on Solana sells for right now, next to its Friday on-chain price.";
 
@@ -19,13 +21,28 @@ export function genericMetadata(ticker: Ticker | null = null): Metadata {
   return withCard(genericCardPath(ticker), ticker ? `${ticker}: see what you’d get selling it` : "What you’d get selling your tokenized stock", undefined);
 }
 
+/** The card's alt text: the signed figure, dated at both ends, "would sell" like the post text. */
+export function shareAlt(ticker: Ticker, amount: number, cents: number, at: number, fridayDate: string | null = fridayDateLabel()): string {
+  const iso = new Date(at * 1000).toISOString();
+  const friday = fridayDate ? `Friday ${fridayDate}'s` : "Friday's";
+  return `${friday} ${usdAmount(amount)} of ${ticker} would sell for ${usd(cents / 100)} at ${ptTime(iso)} ${ptDay(iso)} ${ptDate(iso)}.`;
+}
+
 /**
- * og:image and the X card for one name at one Friday amount. A live figure only for a share we dated: `at` is the
- * sharer's quote time, recent (FRESH_AT_S) and valid. Anything else gets the card with no figure.
+ * og:image and the X card for one name at one Friday amount. A figure only for a link our server signed (`f` and `s`
+ * over name, amount, figure and `at`) with a recent `at` (FRESH_AT_S). Anything else gets the card with no figure.
  */
-export function shareMetadata(ticker: Ticker, amount: number, rawAt: string | null | undefined = null, nowMs: number = Date.now()): Metadata {
+export function shareMetadata(
+  ticker: Ticker,
+  amount: number,
+  rawAt: string | null | undefined = null,
+  rawF: string | null | undefined = null,
+  rawS: string | null | undefined = null,
+  nowMs: number = Date.now(),
+): Metadata {
   const at = freshAt(rawAt, nowMs);
-  if (at === null) return { ...genericMetadata(ticker), alternates: { canonical: pagePath(ticker, amount) } };
-  const alt = `${ticker}: what Friday's ${usdAmount(amount)} sells for now`;
-  return withCard(cardPath(ticker, amount, at), alt, pagePath(ticker, amount, at), pagePath(ticker, amount));
+  const f = at === null ? null : verifyShare(ticker, amount, rawF, at, rawS);
+  if (at === null || f === null || !rawS) return { ...genericMetadata(ticker), alternates: { canonical: pagePath(ticker, amount) } };
+  const sig = { f, s: rawS };
+  return withCard(cardPath(ticker, amount, at, sig), shareAlt(ticker, amount, f, at), pagePath(ticker, amount, at, sig), pagePath(ticker, amount));
 }

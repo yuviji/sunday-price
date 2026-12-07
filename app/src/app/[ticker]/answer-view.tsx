@@ -315,7 +315,7 @@ export function AnswerView({ initial, site, fridayDate }: { initial: Answer; sit
           <div className="links">
             <a className="more" href="#fine">How we got this number</a>
             {friday.ok && quote.kind === "ok" && !stale && !pending && !reachError && shareAmount(amount) === amount && (
-              <ShareLink site={site} ticker={ticker} amount={amount} quotedAt={quote.quotedAt} fridayDate={fridayDate} />
+              <ShareLink site={site} ticker={ticker} amount={amount} quotedAt={quote.quotedAt} fridayDate={fridayDate} sig={answer.share} />
             )}
           </div>
         </div>
