@@ -1,7 +1,7 @@
 // Holdings (scope B flow 2): the sample basket by default, or any wallet pasted as ?wallet=, read-only.
 // Every figure is live: CoinGecko's price, Jupiter's quote for the whole balance, and Friday's on-chain price.
 import type { Metadata } from "next";
-import { CREDIT, FRIDAY_LABEL, GT_CREDIT, TICKERS, UNAVAILABLE } from "@/lib/constants.ts";
+import { CREDIT, FRIDAY_LABEL, GT_CREDIT, JUPITER_CREDIT, TICKERS, UNAVAILABLE } from "@/lib/constants.ts";
 import { shortAddress, tokenCount, usd } from "@/lib/format.ts";
 import { type Holding, getHoldings } from "@/lib/holdings.ts";
 import { holdingsHref, parseSource, type Source } from "@/lib/source.ts";
@@ -157,6 +157,7 @@ export default async function HoldingsPage({ searchParams }: Props) {
       <div className="credit">
         <p>{CREDIT}</p>
         <p>{GT_CREDIT}</p>
+        <p>{JUPITER_CREDIT}</p>
         <p>{NOT_FOR_US}</p>
       </div>
     </main>
