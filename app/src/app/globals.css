@@ -256,8 +256,9 @@ button:focus-visible, a:focus-visible, .stale button:focus-visible { outline: 3p
 .amount-problem { color: var(--risk-ink); font-size: var(--t-then); line-height: 1.3; font-weight: 700; }
 
 /*
- * The strip: one bar per weekend, Friday to Monday 6:30 AM PT. Room for the readout on top only: it sits above an
- * up bar's tip, or just above the baseline for a down bar or a gap. The knob on the baseline is the slider's thumb.
+ * The strip: one bar per weekend, Friday to Monday 6:30 AM PT. The readout has its own band above the plot and the
+ * knob rides a track under it, so neither ever covers a bar, up or down. The readout starts at its bar's left edge
+ * (left half) or ends at its right edge (right half), so it never reaches over a neighbour like the Huang bar.
  */
 .strip-wrap { margin-top: clamp(10px, 2.5svh, 26px); }
 .strip { --readout: 24px; --plot: clamp(64px, 11svh, 92px); position: relative; height: calc(var(--readout) + var(--plot)); touch-action: pan-y; cursor: ew-resize; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
@@ -269,17 +270,18 @@ button:focus-visible, a:focus-visible, .stale button:focus-visible { outline: 3p
 .bar.down { top: calc(var(--top) * 100%); height: max(2px, calc(var(--h) * (1 - var(--top)) * 100%)); border-radius: 0 0 2px 2px; }
 .ring { position: absolute; left: 50%; top: calc(var(--top) * 100%); width: 8px; height: 8px; transform: translate(-50%, -50%); border: 1.5px solid var(--press-brown); border-radius: 50%; background: var(--pink-pages); }
 .col.is-sel .bar { background: var(--ink); opacity: 1; }
-.col.is-sel .ring { visibility: hidden; }
+.col.is-sel .ring { border-color: var(--ink); border-width: 2px; }
 .col.is-hover .bar { opacity: 1; }
 .col.is-hover .ring { border-color: var(--ink); }
 .axis { position: absolute; left: 0; right: 0; top: calc(var(--readout) + var(--top) * var(--plot)); height: 1px; background: var(--rule); pointer-events: none; }
+.cols::after { content: ""; position: absolute; left: 0; right: 0; top: calc(100% + 10px); height: 1px; background: var(--rule); pointer-events: none; }
 .knob {
   position: absolute;
   z-index: 1;
   left: calc((var(--i) + 0.5) / var(--n) * 100%);
-  top: calc(var(--top) * 100%);
-  width: 14px;
-  height: 14px;
+  top: calc(100% + 10px);
+  width: 12px;
+  height: 12px;
   transform: translate(-50%, -50%);
   border-radius: 50%;
   background: var(--ink);
@@ -287,24 +289,24 @@ button:focus-visible, a:focus-visible, .stale button:focus-visible { outline: 3p
   pointer-events: none;
   transition: left 140ms var(--ease);
 }
-.knob.is-gap { background: var(--pink-pages); border: 2.5px solid var(--ink); }
+.knob.is-gap { background: var(--pink-pages); border: 2px solid var(--ink); }
 .readout {
   position: absolute;
   z-index: 2;
   left: calc((var(--i) + 0.5) / var(--n) * 100%);
-  bottom: calc((1 - var(--top)) * 100% + max(2px, var(--h) * var(--top) * 100%) + 8px);
-  transform: translateX(calc(var(--i) / (var(--n) - 1) * -100%));
-  padding: 0 3px;
-  background: var(--pink-pages);
+  bottom: calc(100% + 6px);
+  transform: translateX(-4px);
   font-size: var(--t-small);
   line-height: 1;
   font-weight: 750;
   white-space: nowrap;
   pointer-events: none;
-  transition: left 140ms var(--ease), transform 140ms var(--ease), bottom 140ms var(--ease);
+  transition: left 140ms var(--ease), transform 140ms var(--ease);
 }
-.readout.is-preview { color: var(--press-brown); font-weight: 600; transition: none; }
-.months { position: relative; height: 20px; margin-top: 4px; color: var(--press-brown); font-size: var(--t-small); line-height: 20px; font-weight: 600; }
+.readout.is-end { transform: translateX(calc(4px - 100%)); }
+/* The hover preview names its weekend, so it can be longer than the space beside its bar; it slides along instead. */
+.readout.is-preview { transform: translateX(calc(var(--i) / (var(--n) - 1) * -100%)); color: var(--press-brown); font-weight: 600; transition: none; }
+.months { position: relative; height: 20px; margin-top: 20px; color: var(--press-brown); font-size: var(--t-small); line-height: 20px; font-weight: 600; }
 .months span { position: absolute; left: calc(var(--i) / var(--n) * 100%); }
 
 /* ---- amount: an underlined field on its own row, three quick amounts as plain text buttons under it ---- */
@@ -354,6 +356,17 @@ button:focus-visible, a:focus-visible, .stale button:focus-visible { outline: 3p
   .stock .chev, .steps .chev { width: 28px; height: 28px; }
   .strip { --plot: 120px; }
   .replay-figure { --cap: min(calc(100cqw / 3.5), 160px); }
+}
+
+/* Short phone screens (390×664 is Safari with its toolbars): tighter gaps so a weekend with two two-line notes still
+   ends its quick amounts above the fold. The readout keeps its own band and clears the figure's comma. */
+@media (max-width: 719px) and (max-height: 700px) {
+  .stock { margin-top: 12px; }
+  .result { margin-top: 8px; }
+  .points .now { margin-top: 8px; }
+  .strip-wrap { margin-top: 12px; }
+  .strip { --plot: 68px; }
+  .amount { margin-top: 4px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

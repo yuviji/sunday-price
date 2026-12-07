@@ -81,15 +81,12 @@ function Strip({ bars, index, onPick, label }: { bars: StripBar[]; index: number
     onPick(Math.min(last, Math.max(0, to)));
   };
   const height = (b: StripBar) => (b.pct === null ? 0 : b.pct >= 0 ? b.pct / scale.up : -b.pct / scale.down);
-  // Readouts sit above the bar's tip, or just above the baseline for a down bar or a gap, so the strip reserves room on top only.
-  const tip = (i: number, text: string, quiet: boolean) => {
-    const b = bars[i];
-    return (
-      <span className={`readout${quiet ? " is-preview" : ""}`} style={{ "--i": i, "--h": b.pct !== null && b.pct > 0 ? height(b) : 0 } as CSSProperties}>
-        {text}
-      </span>
-    );
-  };
+  // The readout sits in its own band above the plot; the chosen one is flush with its bar, the hover preview slides.
+  const tip = (i: number, text: string, quiet: boolean) => (
+    <span className={`readout${quiet ? " is-preview" : i > (bars.length - 1) / 2 ? " is-end" : ""}`} style={{ "--i": i } as CSSProperties}>
+      {text}
+    </span>
+  );
   const sel = bars[index];
   const preview = hover !== null && hover !== index ? hover : null;
 
