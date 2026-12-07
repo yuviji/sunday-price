@@ -49,9 +49,14 @@ export function freshAt(raw: string | null | undefined, nowMs: number = Date.now
   return at !== null && nowMs / 1000 - at <= FRESH_AT_S ? at : null;
 }
 
-const withAt = (path: string, at: number | null | undefined) => (at ? `${path}&at=${at}` : path);
-export const pagePath = (ticker: Ticker, amount: number, at?: number | null) => withAt(`/${ticker}?amount=${amount}`, at);
-export const cardPath = (ticker: Ticker, amount: number, at?: number | null) => withAt(`/api/card?ticker=${ticker}&amount=${amount}`, at);
+/** A signed figure as it rides in a link: `f` is whole cents, `s` the server's signature over name, amount, f and at. */
+export type SigParams = { f: number; s: string };
+
+const withAt = (path: string, at: number | null | undefined, sig?: SigParams | null) =>
+  at ? `${path}&at=${at}${sig ? `&f=${sig.f}&s=${sig.s}` : ""}` : path;
+export const pagePath = (ticker: Ticker, amount: number, at?: number | null, sig?: SigParams | null) => withAt(`/${ticker}?amount=${amount}`, at, sig);
+export const cardPath = (ticker: Ticker, amount: number, at?: number | null, sig?: SigParams | null) =>
+  withAt(`/api/card?ticker=${ticker}&amount=${amount}`, at, sig);
 
 /** The card with no figure: for a name (`ticker`) or the whole site. */
 export const genericCardPath = (ticker?: Ticker | null) => `/api/card?${ticker ? `ticker=${ticker}&` : ""}generic=1`;

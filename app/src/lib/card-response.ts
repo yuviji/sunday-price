@@ -1,19 +1,16 @@
-// The card route's whole job, with its two collaborators injectable so tests can run it offline. The route passes the
-// real ones: the page's own sizeAndQuote (live Jupiter) and the next/og drawing.
-import { type Fixture, parseFixture, sizeAndQuote } from "./answer.ts";
-import { type CardInput, CACHE_NONE, cardSpec, genericSpec } from "./card.ts";
+// The card route's whole job, with the drawing injectable so tests can run it offline. The card draws a figure only
+// from a link our server signed (share-sign.ts) and dated within FRESH_AT_S; it never asks Jupiter for one. Every
+// other link gets the figure-free card.
+import { type CardInput, CACHE_NONE, genericSpec, signedSpec } from "./card.ts";
 import { renderCardPng } from "./card-image.ts";
 import { TICKERS, isTicker } from "./constants.ts";
-import { fridayRef } from "./friday.ts";
 import { checkAmount } from "./request.ts";
 import { freshAt } from "./share.ts";
+import { verifyShare } from "./share-sign.ts";
 
-export type CardDeps = {
-  size: (ticker: CardInput["ticker"], amount: number, fixture: Fixture | null) => ReturnType<typeof sizeAndQuote>;
-  render: typeof renderCardPng;
-};
+export type CardDeps = { render: typeof renderCardPng };
 
-const real: CardDeps = { size: sizeAndQuote, render: renderCardPng };
+const real: CardDeps = { render: renderCardPng };
 
 const json = (status: number, error: string) => Response.json({ error }, { status, headers: { "Cache-Control": CACHE_NONE } });
 
@@ -41,27 +38,15 @@ export async function cardResponse(params: URLSearchParams, deps: CardDeps = rea
     next.set("ticker", match);
     return new Response(null, { status: 308, headers: { Location: `/api/card?${next}`, "Cache-Control": CACHE_NONE } });
   }
-  // A live figure only for a share we dated: a valid `at` no more than 10 minutes old. Every other link gets no figure.
-  if (wantsGeneric || freshAt(params.get("at"), nowMs) === null) return drawGeneric(raw, deps);
+  // A figure only for a link we signed, with a share time no more than 10 minutes old. Everything else: no figure.
+  const at = freshAt(params.get("at"), nowMs);
   const checked = checkAmount(params.get("amount"));
-  if (!checked.ok) return json(400, checked.message);
-  const fixture = parseFixture(params.get("state"));
-
-  const base = { ticker: raw, amount: checked.amount, test: fixture };
-  let spec;
-  try {
-    const sized = await deps.size(raw, checked.amount, fixture);
-    spec = cardSpec({ ...base, fridayOk: sized.friday.ok, quote: sized.quote });
-  } catch (err) {
-    // A card with no figure, never one cached: whatever broke is not the market's answer.
-    console.warn(`[card] ${raw}: ${err instanceof Error ? err.message : String(err)}`);
-    const quote = { kind: "unavailable" as const, detail: "card could not size the sale", quotedAt: new Date().toISOString() };
-    spec = cardSpec({ ...base, fridayOk: fridayRef(raw).ok, quote });
-  }
+  const cents = !wantsGeneric && at !== null && checked.ok ? verifyShare(raw, checked.amount, params.get("f"), at, params.get("s")) : null;
+  if (cents === null || !checked.ok) return drawGeneric(raw, deps);
+  const spec = signedSpec(raw, checked.amount, cents);
   try {
     const png = await deps.render(spec);
-    // A test state is never cached either.
-    return new Response(Buffer.from(png), { headers: { "Content-Type": "image/png", "Cache-Control": fixture ? CACHE_NONE : spec.cacheControl } });
+    return new Response(Buffer.from(png), { headers: { "Content-Type": "image/png", "Cache-Control": spec.cacheControl } });
   } catch (err) {
     console.error(`[card] ${raw}: could not draw: ${err instanceof Error ? err.message : String(err)}`);
     return json(500, "Couldn't draw the card.");

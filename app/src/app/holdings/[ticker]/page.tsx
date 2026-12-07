@@ -29,7 +29,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const result = await getHoldings(parsed.source, ticker);
   const holding = result.ok ? (result.holdings[0] ?? null) : null;
   const amount = holding?.friday.ok ? shareAmount(holding.friday.usd) : null;
-  return { ...(amount === null ? genericMetadata(ticker) : shareMetadata(ticker, amount, one(q.at))), title: TITLE };
+  return { ...(amount === null ? genericMetadata(ticker) : shareMetadata(ticker, amount, one(q.at), one(q.f), one(q.s))), title: TITLE };
 }
 
 export default async function DecidePage({ params, searchParams }: Props) {

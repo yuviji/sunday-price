@@ -8,6 +8,8 @@ import { type Gap, gapFor } from "./gap.ts";
 import { lookupPools, type PoolInfo, type PoolLookup } from "./geckoterminal.ts";
 import { missingPoolLine, type RouteLook } from "./copy.ts";
 import { type Fetcher, cachedSellQuote, type QuoteOutcome, sellQuote } from "./jupiter.ts";
+import { atOf, shareAmount } from "./share.ts";
+import { type ShareSig, signShare } from "./share-sign.ts";
 import { type SessionClock, sessionClock } from "./session.ts";
 import { cachedMint, multiplierNow, rawForShares } from "./solana.ts";
 
@@ -45,6 +47,11 @@ export type Answer = {
     | { which: "missing"; detail: string };
   session: SessionClock;
   fixture: Fixture | null;
+  /**
+   * Our signature over the figure this answer shows (name, amount, cents, quote time), for the Share on X link. Only
+   * made here, for a figure we quoted ourselves; null when there is no figure, a test state, or no secret.
+   */
+  share: ShareSig | null;
 };
 
 export const FIXTURES = ["unavailable", "cant-sell", "api-error", "stale"] as const;
@@ -189,5 +196,6 @@ export async function getAnswer(ticker: Ticker, amount: number, fixture: Fixture
     pool,
     session,
     fixture,
+    share: friday.ok && quote.kind === "ok" && !fixture && shareAmount(amount) === amount ? signShare(ticker, amount, quote.outUsdc, atOf(quote.quotedAt)) : null,
   };
 }

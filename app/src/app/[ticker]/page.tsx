@@ -19,7 +19,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   if (!isTicker(ticker)) return {};
   const q = await searchParams;
   const checked = checkAmount(one(q.amount));
-  return shareMetadata(ticker, checked.ok ? checked.amount : DEFAULT_AMOUNT, one(q.at));
+  return shareMetadata(ticker, checked.ok ? checked.amount : DEFAULT_AMOUNT, one(q.at), one(q.f), one(q.s));
 }
 
 export default async function TickerPage({ params, searchParams }: Props) {

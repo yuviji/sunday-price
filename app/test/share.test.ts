@@ -5,7 +5,8 @@ import { fileURLToPath } from "node:url";
 import { CARD_H, CARD_W } from "../src/lib/card.ts";
 import { fridayDateLabel } from "../src/lib/friday.ts";
 import { FRESH_AT_S, atOf, cardPath, freshAt, intentUrl, pagePath, parseAt, postText, shareAmount } from "../src/lib/share.ts";
-import { genericMetadata, shareMetadata } from "../src/lib/share-meta.ts";
+import { genericMetadata, shareAlt, shareMetadata } from "../src/lib/share-meta.ts";
+import { signShare } from "../src/lib/share-sign.ts";
 import { siteUrl } from "../src/lib/site.ts";
 
 const src = (p: string) => readFileSync(fileURLToPath(new URL(`../src/${p}`, import.meta.url)), "utf8");
@@ -78,32 +79,53 @@ test("share amounts: the page's bounds, cents at most", () => {
   assert.equal(shareAmount(1000), 1000);
 });
 
-test("og metadata: the card for that name and amount, a large X card, an absolute base", () => {
+process.env.SHARE_HMAC_SECRET = "test-secret-test-secret-test-secret-0123";
+
+test("og metadata: a signed link gets the card for that name, amount and figure; a large X card; an absolute base", () => {
   const NOW = 1796595600_000;
-  const m = shareMetadata("NVDAx", 1000, String(NOW / 1000 - 60), NOW);
+  const at = NOW / 1000 - 60;
+  const sig = signShare("NVDAx", 1000, 1011.88, at)!;
+  assert.deepEqual([sig.at, sig.f], [at, 101188]);
+  const m = shareMetadata("NVDAx", 1000, String(at), String(sig.f), sig.s, NOW);
   const image = (m.openGraph?.images as { url: string; width: number; height: number }[])[0];
-  assert.equal(image.url, `/api/card?ticker=NVDAx&amount=1000&at=${NOW / 1000 - 60}`);
+  assert.equal(image.url, `/api/card?ticker=NVDAx&amount=1000&at=${at}&f=101188&s=${sig.s}`);
   assert.deepEqual([image.width, image.height], [CARD_W, CARD_H]);
   assert.equal((m.twitter as { card: string }).card, "summary_large_image");
   assert.equal(cardPath("AAPLx", 12.5), "/api/card?ticker=AAPLx&amount=12.5");
-  // Two shares of the same name and amount at two quote times get two image URLs, so X's per-URL cache can't pair a new post with an old figure.
-  const first = shareMetadata("NVDAx", 1000, "1796595540", NOW);
-  const second = shareMetadata("NVDAx", 1000, "1796595570", NOW);
   const imageOf = (md: typeof m) => (md.openGraph?.images as { url: string }[])[0].url;
-  assert.equal(imageOf(first), "/api/card?ticker=NVDAx&amount=1000&at=1796595540");
-  assert.notEqual(imageOf(first), imageOf(second));
-  assert.equal((first.twitter?.images as { url: string }[])[0].url, imageOf(first));
-  assert.equal(first.openGraph?.url, "/NVDAx?amount=1000&at=1796595540");
-  assert.equal(first.alternates?.canonical, "/NVDAx?amount=1000", "the canonical page has no quote time");
-  // No figure for a bare paste, an old share or a bad `at`: the figure-free card for the name, with no amount in its URL.
-  for (const at of [null, undefined, "", "abc", String(NOW / 1000 - FRESH_AT_S - 1), String(NOW / 1000 + 3600)]) {
-    const g = shareMetadata("NVDAx", 1000, at, NOW);
-    assert.equal(imageOf(g), "/api/card?ticker=NVDAx&generic=1", String(at));
-    assert.equal((g.twitter?.images as { url: string }[])[0].url, "/api/card?ticker=NVDAx&generic=1");
+  assert.equal((m.twitter?.images as { url: string }[])[0].url, imageOf(m));
+  assert.equal(m.openGraph?.url, `/NVDAx?amount=1000&at=${at}&f=101188&s=${sig.s}`);
+  assert.equal(m.alternates?.canonical, "/NVDAx?amount=1000", "the canonical page has no quote time or figure");
+  // Alt text: dated at both ends, "would sell", never "sold" or an undated "now", same words as the post.
+  const alt = (m.openGraph?.images as { alt: string }[])[0].alt;
+  assert.equal(alt, postText("NVDAx", 1000, new Date(at * 1000).toISOString(), fridayDateLabel()));
+  assert.match(alt, /^What Friday Dec 4's \$1,000 of NVDAx would sell for at \d{1,2}:\d{2} [AP]M PT \w+day [A-Z][a-z]{2} \d{1,2}\.$/);
+  assert.doesNotMatch(alt, /\bsold\b|\bnow\b|sells/);
+  assert.equal(shareAlt("NVDAx", 1000, 1796591940), "What Friday Dec 4's $1,000 of NVDAx would sell for at 1:19 PM PT Sunday Dec 6.");
+  // No figure for a bare paste, an unsigned or forged link, an old share or a bad `at`: the figure-free card, with no amount in its URL.
+  const f = String(sig.f);
+  const cases: [string, string | null, string | null, string | null][] = [
+    ["bare", null, null, null],
+    ["unsigned", String(at), null, null],
+    ["no f", String(at), null, sig.s],
+    ["no s", String(at), f, null],
+    ["1 cent more", String(at), String(sig.f + 1), sig.s],
+    ["other at", String(at - 1), f, sig.s],
+    ["bad at", "abc", f, sig.s],
+    ["old", String(NOW / 1000 - FRESH_AT_S - 1), f, sig.s],
+    ["future", String(NOW / 1000 + 3600), f, sig.s],
+    ["junk sig", String(at), f, "x".repeat(43)],
+  ];
+  for (const [name, a, ff, s] of cases) {
+    const g = shareMetadata("NVDAx", 1000, a, ff, s, NOW);
+    assert.equal(imageOf(g), "/api/card?ticker=NVDAx&generic=1", name);
     assert.equal(g.alternates?.canonical, "/NVDAx?amount=1000");
-    assert.doesNotMatch(JSON.stringify(g), /amount=1000&|\$1,000|1,000/);
+    assert.doesNotMatch(JSON.stringify(g), /amount=1000&|\$1,000|1,000/, name);
   }
-  assert.equal(imageOf(shareMetadata("NVDAx", 1000, String(NOW / 1000 - FRESH_AT_S), NOW)), `/api/card?ticker=NVDAx&amount=1000&at=${NOW / 1000 - FRESH_AT_S}`, "exactly 10 minutes old still counts");
+  assert.equal(imageOf(shareMetadata("NVDAx", 999, String(at), f, sig.s, NOW)), "/api/card?ticker=NVDAx&generic=1", "another amount");
+  assert.equal(imageOf(shareMetadata("SPYx", 1000, String(at), f, sig.s, NOW)), "/api/card?ticker=SPYx&generic=1", "another name");
+  const edge = signShare("NVDAx", 1000, 1011.88, NOW / 1000 - FRESH_AT_S)!;
+  assert.match(imageOf(shareMetadata("NVDAx", 1000, String(edge.at), String(edge.f), edge.s, NOW)), /&f=101188&s=/, "exactly 10 minutes old still counts");
   assert.equal(imageOf(genericMetadata()), "/api/card?generic=1");
   assert.doesNotMatch(JSON.stringify(m), /Sunday Price|\d+\.\d\d\b/, "no figure in the alt text, which would go stale");
   assert.equal(siteUrl({ VERCEL_PROJECT_PRODUCTION_URL: "x.vercel.app", VERCEL_URL: "y.vercel.app" }), "https://x.vercel.app");
@@ -112,9 +134,15 @@ test("og metadata: the card for that name and amount, a large X card, an absolut
   assert.equal(siteUrl({ PORT: "3123" }), "http://localhost:3123");
 });
 
+test("share links: the signature rides along with amount and at", () => {
+  assert.equal(pagePath("NVDAx", 1000, 1796591940, { f: 101188, s: "abc" }), "/NVDAx?amount=1000&at=1796591940&f=101188&s=abc");
+  assert.equal(pagePath("NVDAx", 1000, null, { f: 101188, s: "abc" }), "/NVDAx?amount=1000", "no time, no signature");
+  assert.equal(pagePath("NVDAx", 1000, 1796591940), "/NVDAx?amount=1000&at=1796591940", "no secret: a link that yields the generic card");
+});
+
 test("the name's page, the decide page and the layout wire it up", () => {
-  assert.match(src("app/[ticker]/page.tsx"), /export async function generateMetadata[\s\S]*shareMetadata\(ticker,[^;]*one\(q\.at\)/);
-  assert.match(src("app/holdings/[ticker]/page.tsx"), /export async function generateMetadata[\s\S]*shareMetadata\(ticker, amount, one\(q\.at\)/);
+  assert.match(src("app/[ticker]/page.tsx"), /export async function generateMetadata[\s\S]*shareMetadata\(ticker,[^;]*one\(q\.at\), one\(q\.f\), one\(q\.s\)/);
+  assert.match(src("app/holdings/[ticker]/page.tsx"), /export async function generateMetadata[\s\S]*shareMetadata\(ticker, amount, one\(q\.at\), one\(q\.f\), one\(q\.s\)/);
   assert.match(src("app/layout.tsx"), /metadataBase: new URL\(siteUrl\(\)\)/);
   assert.match(src("app/[ticker]/answer-view.tsx"), /<ShareLink /);
   assert.match(src("app/holdings/[ticker]/decide-view.tsx"), /<ShareLink /);
@@ -124,5 +152,5 @@ test("the name's page, the decide page and the layout wire it up", () => {
 test("Share is hidden while the quote is stale or being refreshed, and appears only on a fresh quote", () => {
   assert.match(src("app/[ticker]/answer-view.tsx"), /quote\.kind === "ok" && !stale && !pending && !reachError[^\n]*\n\s*<ShareLink/);
   assert.match(src("app/holdings/[ticker]/decide-view.tsx"), /\{!stale && holding\.friday\.ok[^\n]*\n\s*<ShareLink/);
-  assert.match(src("app/share-link.tsx"), /pagePath\(ticker, amount, atOf\(quotedAt\)\)/);
+  assert.match(src("app/share-link.tsx"), /pagePath\(ticker, amount, atOf\(quotedAt\), sig\)/);
 });
