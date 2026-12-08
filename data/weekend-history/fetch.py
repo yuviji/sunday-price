@@ -294,6 +294,22 @@ def archive_coingecko(fetcher, man, ticker, coin_id, frs):
         a = b
 
 
+def prune_superseded(man, run_started):
+    """After a full run, drop manifest entries a newer page replaced, so derive.py finds every listed raw file.
+
+    A weekend still open at the last run (Dec 4) was paged from a later `before_timestamp` this time, and the last CoinGecko
+    chunk ended later, so the old files carry different names. They are no longer in `pagination`, and their bodies are gone.
+    Old cutoff-probe files go too; their outcomes stay in `window_probes`.
+    """
+    keep = {rel for pag in man.m["pagination"].values() for rel in pag["pages"]}
+    for rel, e in list(man.m["files"].items()):
+        stale_page = e.get("kind") == "ohlcv_minute" and rel not in keep
+        stale_chunk = e.get("source") == "coingecko" and e["fetched_at_utc"] < run_started
+        stale_probe = rel.startswith("raw/_window-probe/") and e["fetched_at_utc"] < run_started
+        if stale_page or stale_chunk or stale_probe:
+            del man.m["files"][rel]
+
+
 def archive_multipliers(fetcher, man, src, tickers):
     """The mint's scaledUiAmountConfig (multiplier, newMultiplier, newMultiplierEffectiveTimestamp), read now."""
     for t in tickers:
@@ -366,6 +382,9 @@ def main():
         archive_multipliers(fetcher, man, src, tickers)
     if "probe" in steps:
         probe_window(fetcher, man, src)
+    if steps >= {"archive", "probe"} and not args.fridays and len(tickers) == len(TICKERS) \
+            and not (args.no_coingecko or args.no_geckoterminal):
+        prune_superseded(man, run["started_at_utc"])
     run["ended_at_utc"] = now_utc()
     man.save()
     print("run", run["started_at_utc"], "->", run["ended_at_utc"])
