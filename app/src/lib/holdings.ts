@@ -6,7 +6,10 @@ import { cachedMarkets, type Markets } from "./coingecko.ts";
 import { FRIDAY_FILE, fridayRef, noTradeInWindow, type OnchainFile } from "./friday.ts";
 import { cachedSellQuote, type QuoteOutcome } from "./jupiter.ts";
 import { cachedBalances, cachedMints, type MintNow, rawForShares, sharesForRaw } from "./solana.ts";
+import { figureCents } from "./share-sign.ts";
 import type { Source } from "./source.ts";
+import { atOf } from "./share.ts";
+import { mintTicket } from "./ticket.ts";
 
 /** The sample basket, in shares as a wallet shows them. Not anyone's wallet. */
 export const SAMPLE: { ticker: Ticker; shares: number }[] = [
@@ -89,4 +92,15 @@ export async function getHoldings(source: Source, only?: Ticker): Promise<Holdin
   });
   for (const h of holdings) if (h.quote.kind === "unavailable") console.warn(`[jupiter] ${h.ticker} quote unavailable: ${h.quote.detail}`);
   return { ok: true, source, holdings, coinMissing: coinMissingLine(markets), checkedAt: new Date().toISOString() };
+}
+
+/** Monday's receipt links for this holding's tokens, signed from the quote this page just got. Null without a figure or a secret. */
+export function holdingTickets(h: Holding, source: Source): { keep: string; notSent: string } | null {
+  if (h.quote.kind !== "ok") return null;
+  const at = atOf(h.quote.quotedAt);
+  if (at === null) return null;
+  const base = { ticker: h.ticker, raw: h.raw, fridayCents: null, quoteCents: figureCents(h.quote.outUsdc), at, txSig: null, ...(source.kind === "sample" ? { sampleBasket: true } : {}) } as const;
+  const keep = mintTicket({ ...base, choice: "keep" });
+  const notSent = mintTicket({ ...base, choice: "not-sent" });
+  return keep && notSent ? { keep, notSent } : null;
 }

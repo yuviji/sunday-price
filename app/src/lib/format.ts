@@ -43,6 +43,11 @@ export function ptDate(iso: string | number): string {
   return inPt(iso, { month: "short", day: "numeric" });
 }
 
+/** "Sun Dec 6, 1:24 PM PT": a point in time, dated, for a receipt. Takes unix milliseconds or an ISO time. */
+export function stamp(iso: string | number): string {
+  return `${inPt(iso, { weekday: "short", month: "short", day: "numeric" }).replace(",", "")}, ${ptTime(iso)}`;
+}
+
 /** "Sunday 1:04 PM PT" */
 export function dayTime(iso: string | number): string {
   return `${inPt(iso, { weekday: "long" })} ${ptTime(iso)}`;

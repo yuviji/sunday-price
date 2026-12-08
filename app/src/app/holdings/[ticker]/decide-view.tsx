@@ -19,7 +19,7 @@ import { Icon } from "../../glyph.tsx";
 import { ShareLink } from "../../share-link.tsx";
 
 type Problem = { kind: "none" | "error"; text: string };
-type Props = { site: string; fridayDate: string | null; ticker: Ticker; source: Source; signer: string; image: string | null; holding: Holding | null; problem: Problem | null };
+type Props = { site: string; fridayDate: string | null; ticker: Ticker; source: Source; signer: string; image: string | null; holding: Holding | null; tickets: { keep: string; notSent: string } | null; problem: Problem | null };
 
 /** What the hero shows and the button promises. A 409 from the Action replaces it with the fresh quote. */
 type Live = { outUsdc: number; minRaw: string; quotedAt: string; moved: boolean };
@@ -73,7 +73,7 @@ function PanelView({ panel }: { panel: Panel }) {
   );
 }
 
-export function DecideView({ site, fridayDate, ticker, source, signer, image, holding, problem }: Props) {
+export function DecideView({ site, fridayDate, ticker, source, signer, image, holding, tickets, problem }: Props) {
   const quote = holding?.quote;
   const [live, setLive] = useState<Live | null>(
     quote?.kind === "ok" && quote.minOutUsdcRaw ? { outUsdc: quote.outUsdc, minRaw: quote.minOutUsdcRaw, quotedAt: quote.quotedAt, moved: false } : null,
@@ -134,6 +134,8 @@ export function DecideView({ site, fridayDate, ticker, source, signer, image, ho
   const count = holding ? `${tokenCount(holding.shares)} ${ticker}` : ticker;
   const friday = holding ? (holding.friday.ok ? `Friday: ${usd(holding.friday.usd)}` : UNAVAILABLE) : null;
   const stale = live !== null && now !== null && isStale(live.quotedAt, now);
+  // The tickets carry the quote this page loaded with: once the button has moved to a newer figure they no longer match it.
+  const ticketsFit = tickets !== null && live !== null && quote?.kind === "ok" && live.quotedAt === quote.quotedAt;
 
   return (
     <main className="page decide">
@@ -193,7 +195,7 @@ export function DecideView({ site, fridayDate, ticker, source, signer, image, ho
                     {build.state === "building" ? "Building the transaction…" : buttonLabel(dollars(live.minRaw))}
                   </button>
                   <div className="links">
-                    <a className="more" href={back}>
+                    <a className="more" href={ticketsFit && tickets ? tickets.keep : back}>
                       Keep it
                     </a>
                     {!stale && holding.friday.ok && shareAmount(holding.friday.usd) !== null && (
@@ -230,6 +232,11 @@ export function DecideView({ site, fridayDate, ticker, source, signer, image, ho
       {build.state === "shown" && (
         <section ref={panelRef} className={`not-sent${build.error ? " ns-error" : ""}`} aria-live="polite">
           <PanelView panel={build.panel} />
+          {!build.error && build.panel.transaction && ticketsFit && tickets && (
+            <p className="ns-who">
+              <a href={tickets.notSent}>Get Monday&apos;s receipt for this</a>
+            </p>
+          )}
         </section>
       )}
 

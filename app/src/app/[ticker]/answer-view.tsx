@@ -317,6 +317,9 @@ export function AnswerView({ initial, site, fridayDate }: { initial: Answer; sit
             {friday.ok && quote.kind === "ok" && !stale && !pending && !reachError && shareAmount(amount) === amount && (
               <ShareLink site={site} ticker={ticker} amount={amount} quotedAt={quote.quotedAt} fridayDate={fridayDate} sig={answer.share} />
             )}
+            {answer.keepTicket && !stale && !pending && !reachError && (
+              <a className="more" href={answer.keepTicket}>Keep it, and get Monday&apos;s receipt</a>
+            )}
           </div>
         </div>
       </div>
