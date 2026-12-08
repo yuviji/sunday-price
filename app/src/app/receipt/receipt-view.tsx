@@ -1,6 +1,7 @@
 import { figureEm } from "@/lib/figure.ts";
 import { type Para, pageModel, type Receipt, type Row } from "@/lib/receipt.ts";
 import { Icon } from "../glyph.tsx";
+import { CopyLink } from "./copy-link.tsx";
 
 function RowView({ row }: { row: Row }) {
   if (row.figure === null) {
@@ -40,7 +41,7 @@ const ParaView = ({ p }: { p: Para }) => (
   </p>
 );
 
-export function ReceiptView({ receipt }: { receipt: Receipt }) {
+export function ReceiptView({ receipt, testNote = null }: { receipt: Receipt; testNote?: string | null }) {
   const m = pageModel(receipt);
   const credits = (
     <div className="credit">
@@ -65,12 +66,24 @@ export function ReceiptView({ receipt }: { receipt: Receipt }) {
   }
   return (
     <main className="page rc">
+      {testNote && <p className="test-tag">TEST STATE · {testNote}</p>}
       <h1 className="rc-title">
         <span className="rc-name">{m.name}</span>
         <span className="rc-what">{m.title}</span>
       </h1>
       <RowView row={m.selling} />
       <RowView row={m.keeping} />
+      {m.keepLink && (
+        <div className="rc-keep">
+          <p>{m.keepLink.line}</p>
+          <div className="links">
+            <CopyLink />
+            <a className="more" href={m.keepLink.back.href}>
+              {m.keepLink.back.text}
+            </a>
+          </div>
+        </div>
+      )}
       <section className="fine-print" aria-labelledby="rc-fine">
         <h2 id="rc-fine">{m.fineTitle}</h2>
         <div className="fine">
