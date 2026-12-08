@@ -497,6 +497,6 @@ button:focus-visible, a:focus-visible, .stale button:focus-visible { outline: 3p
 .rc-keep { margin-top: 20px; color: var(--press-brown); font-size: var(--t-small); font-weight: 600; line-height: 1.4; max-width: 32em; }
 .rc-keep .links { margin-top: 4px; }
 .rc-copy { background: none; border: 0; font-family: inherit; cursor: pointer; text-align: left; text-decoration: underline; }
-.rc-retry { display: inline-block; margin-top: 4px; padding: 12px 0; color: var(--press-brown); font-size: var(--t-small); font-weight: 600; }
+.rc-retry { display: inline-block; margin-top: 4px; padding: 14px 0; min-height: 44px; box-sizing: border-box; color: var(--press-brown); font-size: var(--t-small); font-weight: 600; }
 .rc-lone { margin-top: 12px; }
 .rc .fine-print { margin-top: 36px; }
