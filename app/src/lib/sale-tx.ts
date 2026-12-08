@@ -30,24 +30,31 @@ function balances(list: unknown): Balance[] {
 
 const total = (list: Balance[], owner: string, mint: string) => list.filter((b) => b.owner === owner && b.mint === mint).reduce((sum, b) => sum + b.amount, 0n);
 
-/** The fee payer is the first signer. Its USDC rose and its `ticker` balance fell, or this is not that sale. */
-export function readSale(result: unknown, ticker: Ticker): SaleRead {
+/** What the ticket says the sale was: the tokens that left, and the wallet that sold them when the ticket names one. */
+export type SaleExpect = { raw: bigint; wallet?: string | null };
+
+/** A balance change is the ticket's amount when it is within one base unit of it. */
+const ROUNDING = 1n;
+
+/** The fee payer is the first signer. Its USDC rose and its `ticker` balance fell by the ticket's tokens, or this is not that sale. */
+export function readSale(result: unknown, ticker: Ticker, expect: SaleExpect): SaleRead {
   if (result === null || result === undefined) return { kind: "missing" };
   if (dig(result, "meta", "err") !== null && dig(result, "meta", "err") !== undefined) return { kind: "failed_onchain" };
   const keys = dig(result, "transaction", "message", "accountKeys");
   const payer = Array.isArray(keys) ? dig(keys[0], "pubkey") : undefined;
-  if (typeof payer !== "string") return { kind: "not_a_sale" };
+  if (typeof payer !== "string" || (expect.wallet && payer !== expect.wallet)) return { kind: "not_a_sale" };
   const pre = balances(dig(result, "meta", "preTokenBalances"));
   const post = balances(dig(result, "meta", "postTokenBalances"));
   const usdc = total(post, payer, USDC_MINT) - total(pre, payer, USDC_MINT);
   const stock = total(post, payer, TOKENS[ticker].mint) - total(pre, payer, TOKENS[ticker].mint);
-  return usdc > 0n && stock < 0n ? { kind: "paid", usdcRaw: usdc } : { kind: "not_a_sale" };
+  const moved = -stock - expect.raw;
+  return usdc > 0n && stock < 0n && moved >= -ROUNDING && moved <= ROUNDING ? { kind: "paid", usdcRaw: usdc } : { kind: "not_a_sale" };
 }
 
-export async function readSaleTx(signature: string, ticker: Ticker, call: RpcFn = rpc): Promise<SaleRead> {
+export async function readSaleTx(signature: string, ticker: Ticker, expect: SaleExpect, call: RpcFn = rpc): Promise<SaleRead> {
   const reply = await call("getTransaction", [signature, { encoding: "jsonParsed", commitment: "finalized", maxSupportedTransactionVersion: 0 }]);
   if (!reply.ok) return { kind: "unreachable", detail: reply.detail };
-  return readSale(reply.result, ticker);
+  return readSale(reply.result, ticker, expect);
 }
 
 /** USDC base units as dollars. */

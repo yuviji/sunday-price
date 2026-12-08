@@ -58,7 +58,7 @@ export default async function DecidePage({ params, searchParams }: Props) {
       signer={signer}
       image={image}
       holding={holding}
-      tickets={holding ? holdingTickets(holding) : null}
+      tickets={holding ? holdingTickets(holding, source) : null}
       problem={result.ok ? (holding ? null : { kind: "none", text: none }) : { kind: "error", text: result.reason }}
     />
   );

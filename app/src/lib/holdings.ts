@@ -95,11 +95,11 @@ export async function getHoldings(source: Source, only?: Ticker): Promise<Holdin
 }
 
 /** Monday's receipt links for this holding's tokens, signed from the quote this page just got. Null without a figure or a secret. */
-export function holdingTickets(h: Holding): { keep: string; notSent: string } | null {
+export function holdingTickets(h: Holding, source: Source): { keep: string; notSent: string } | null {
   if (h.quote.kind !== "ok") return null;
   const at = atOf(h.quote.quotedAt);
   if (at === null) return null;
-  const base = { ticker: h.ticker, raw: h.raw, fridayCents: null, quoteCents: figureCents(h.quote.outUsdc), at, txSig: null } as const;
+  const base = { ticker: h.ticker, raw: h.raw, fridayCents: null, quoteCents: figureCents(h.quote.outUsdc), at, txSig: null, ...(source.kind === "sample" ? { sampleBasket: true } : {}) } as const;
   const keep = mintTicket({ ...base, choice: "keep" });
   const notSent = mintTicket({ ...base, choice: "not-sent" });
   return keep && notSent ? { keep, notSent } : null;

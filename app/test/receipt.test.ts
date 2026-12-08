@@ -192,20 +192,87 @@ test("a sold ticket shows the USDC the transaction really paid, not the quote", 
     }
   }));
 
-test("a sold ticket is read from its transaction: the fee payer's USDC change, a stock leaving, nothing else", async () => {
+test("a sold ticket is read from its transaction: the signer's USDC change, this ticket's tokens leaving, nothing else", async () => {
   const tx = JSON.parse(readFileSync(new URL("./fixtures/sale-tx-nvdax.json", import.meta.url), "utf8"));
-  assert.deepEqual(readSale(tx, "NVDAx"), { kind: "paid", usdcRaw: 1005750000n });
-  assert.equal(readSale(tx, "TSLAx").kind, "not_a_sale", "a different name's mint did not leave");
-  assert.equal(readSale(null, "NVDAx").kind, "missing");
-  assert.equal(readSale({ ...tx, meta: { ...tx.meta, err: { InstructionError: [0, "Custom"] } } }, "NVDAx").kind, "failed_onchain");
+  const RAW = 717497083n;
+  const SELLER = "Seller1111111111111111111111111111111111111";
+  assert.deepEqual(readSale(tx, "NVDAx", { raw: RAW }), { kind: "paid", usdcRaw: 1005750000n });
+  assert.deepEqual(readSale(tx, "NVDAx", { raw: RAW, wallet: SELLER }), { kind: "paid", usdcRaw: 1005750000n }, "the ticket's own wallet");
+  assert.equal(readSale(tx, "NVDAx", { raw: RAW, wallet: "Other111111111111111111111111111111111111111" }).kind, "not_a_sale", "a transaction by another wallet");
+  assert.equal(readSale(tx, "NVDAx", { raw: RAW + 1n }).kind, "paid", "one base unit of rounding");
+  assert.equal(readSale(tx, "NVDAx", { raw: RAW - 1n }).kind, "paid");
+  assert.equal(readSale(tx, "NVDAx", { raw: RAW + 2n }).kind, "not_a_sale", "more than rounding off the ticket's tokens");
+  assert.equal(readSale(tx, "NVDAx", { raw: 100_000_000n }).kind, "not_a_sale", "a sale of a different amount is not this ticket's");
+  assert.equal(readSale(tx, "TSLAx", { raw: RAW }).kind, "not_a_sale", "a different name's mint did not leave");
+  assert.equal(readSale(null, "NVDAx", { raw: RAW }).kind, "missing");
+  assert.equal(readSale({ ...tx, meta: { ...tx.meta, err: { InstructionError: [0, "Custom"] } } }, "NVDAx", { raw: RAW }).kind, "failed_onchain");
   const noStock = { ...tx, meta: { ...tx.meta, postTokenBalances: tx.meta.postTokenBalances.filter((b: { accountIndex: number }) => b.accountIndex !== 3), preTokenBalances: tx.meta.preTokenBalances.filter((b: { accountIndex: number }) => b.accountIndex !== 3) } };
-  assert.equal(readSale(noStock, "NVDAx").kind, "not_a_sale");
+  assert.equal(readSale(noStock, "NVDAx", { raw: RAW }).kind, "not_a_sale");
   const calls: unknown[][] = [];
-  assert.deepEqual(await readSaleTx(SIG, "NVDAx", async (method, params) => (calls.push([method, params]), { ok: true, result: tx })), { kind: "paid", usdcRaw: 1005750000n });
+  assert.deepEqual(await readSaleTx(SIG, "NVDAx", { raw: RAW }, async (method, params) => (calls.push([method, params]), { ok: true, result: tx })), { kind: "paid", usdcRaw: 1005750000n });
   assert.equal(calls[0][0], "getTransaction");
-  assert.equal((await readSaleTx(SIG, "NVDAx", async () => ({ ok: true, result: null }))).kind, "missing");
-  assert.equal((await readSaleTx(SIG, "NVDAx", async () => ({ ok: false, detail: "429", rateLimited: true }))).kind, "unreachable");
+  assert.equal((await readSaleTx(SIG, "NVDAx", { raw: RAW }, async () => ({ ok: true, result: null }))).kind, "missing");
+  assert.equal((await readSaleTx(SIG, "NVDAx", { raw: RAW }, async () => ({ ok: false, detail: "429", rateLimited: true }))).kind, "unreachable");
 });
+
+test("a sample-basket ticket is titled Sample holdings, a wallet's is Your, and the flag is under the signature", () =>
+  withAsync(SECRET, async () => {
+    const hold: Ticket = { ...base, fridayCents: null };
+    const wallet = mint(hold);
+    const basket = mint({ ...hold, sampleBasket: true });
+    assert.equal(basket.ticket.sampleBasket, true);
+    assert.match(basket.path, /[?&]w=sample\b/);
+    assert.equal(wallet.ticket.sampleBasket, undefined);
+    assert.notEqual(wallet.sig, basket.sig);
+    assert.equal(verifyTicket({ ...basket.ticket, sampleBasket: false }, basket.sig), false, "dropping the flag must not verify");
+    assert.equal(verifyTicket({ ...wallet.ticket, sampleBasket: true }, wallet.sig), false, "adding the flag must not verify");
+    assert.equal(readTicket({ ...basket.q, w: "mine" }), null);
+    const r = await openReceipt(basket.ticket, basket.sig, POINT + 3600, false, deps(MON_OK));
+    if (r.state !== "graded") throw new Error(r.state);
+    assert.equal(r.title, "Sample holdings: 5 NVDAx, quoted Sun Dec 6, 1:24 PM PT");
+    assert.doesNotMatch(r.title, /Your/);
+    const own = await openReceipt(wallet.ticket, wallet.sig, POINT + 3600, false, deps(MON_OK));
+    if (own.state !== "graded") throw new Error(own.state);
+    assert.equal(own.title, "Your NVDAx, quoted Sun Dec 6, 1:24 PM PT");
+  }));
+
+test("a ticket still waiting says the link is the receipt, dated from its grading point, with a way back", () =>
+  withAsync(SECRET, async () => {
+    const m = mint(base);
+    const r = await openReceipt(m.ticket, m.sig, POINT - 60, false, deps(MON_OK));
+    const model = pageModel(r);
+    if (model.kind !== "ticket") throw new Error(model.kind);
+    assert.equal(model.keepLink?.line, "Save this link. It turns into your receipt on Mon Dec 7 at 6:30 AM PT.");
+    assert.deepEqual(model.keepLink?.back, { text: "Back to NVDAx", href: "/NVDAx" });
+    assert.match(text(html(r)), /Save this link\./);
+    const graded = pageModel(await openReceipt(m.ticket, m.sig, POINT + 3600, false, deps(MON_OK)));
+    assert.equal(graded.kind === "ticket" && graded.keepLink, null, "a graded receipt has no save line");
+    assert.doesNotMatch(text(html(r)), NEVER);
+    const nextWeek = await openReceipt({ ...m.ticket, at: AT + 86400 * 2 }, signTicket({ ...m.ticket, at: AT + 86400 * 2 }), POINT + 86400 * 5, false, deps(MON_OK));
+    const nm = pageModel(nextWeek);
+    assert.equal(nm.kind === "ticket" && nm.keepLink?.line, "Save this link. It turns into your receipt on Mon Dec 14 at 6:30 AM PT.");
+  }));
+
+test("the fine print names the 6:30 candle, not the last one, and says keeping is a price, not what a sale would pay", () =>
+  withAsync(SECRET, async () => {
+    const m = mint(base);
+    const t = text(html(await openReceipt(m.ticket, m.sig, POINT + 3600, false, deps(MON_OK))));
+    assert.match(t, /the 6:30 one-minute candle on the deepest USDC pool/);
+    assert.match(t, /It is a price, not what a sale would pay/);
+    assert.doesNotMatch(t, /last candle/);
+  }));
+
+test("a candle reply with no later candle is not called no trade", () =>
+  withAsync(SECRET, async () => {
+    const m = mint(base);
+    const late = await openReceipt(m.ticket, m.sig, POINT + 3600, false, deps({ kind: "not_yet", pool: "P" }));
+    if (late.state !== "graded") throw new Error(late.state);
+    assert.equal(late.keeping.note, NO_PRICE);
+    assert.equal(late.keeping.retry, true);
+    assert.doesNotMatch(text(html(late)), /No trade at/);
+    const soon = await openReceipt(m.ticket, m.sig, POINT + 90, false, deps({ kind: "not_yet", pool: "P" }));
+    assert.equal(soon.state, "pending");
+  }));
 
 test("a changed link opens as This ticket was changed, with no figures", () =>
   withAsync(SECRET, async () => {

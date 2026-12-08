@@ -25,11 +25,14 @@ export type Ticket = {
   choice: Choice;
   /** A sale's transaction signature; present exactly when choice is sold. */
   txSig: string | null;
+  /** True when the tokens came from the sample basket on the holdings page, not a wallet. Under the signature, so a link cannot claim to be someone's own. */
+  sampleBasket?: boolean;
 };
 
 const SIG = /^[1-9A-HJ-NP-Za-km-z]{64,90}$/;
 
-const fields = (t: Ticket) => [t.ticker, t.raw, t.fridayCents ?? "", t.quoteCents, t.at, t.choice, t.txSig ?? ""] as const;
+/** The sample flag joins the signed fields only when set, so a ticket without it signs exactly as before. */
+const fields = (t: Ticket) => [t.ticker, t.raw, t.fridayCents ?? "", t.quoteCents, t.at, t.choice, t.txSig ?? "", ...(t.sampleBasket ? ["sample-basket"] : [])] as const;
 
 /** A well-formed ticket body: the same checks the link's reader applies, so nothing odd is ever signed. */
 export function ticketIsSane(t: Ticket): boolean {
@@ -61,6 +64,7 @@ export function ticketPath(t: Ticket, sig: string): string {
   q.set("at", String(t.at));
   q.set("c", t.choice);
   if (t.txSig) q.set("x", t.txSig);
+  if (t.sampleBasket) q.set("w", "sample");
   q.set("s", sig);
   return `/receipt?${q}`;
 }
@@ -83,9 +87,11 @@ export function readTicket(q: Q): Ticket | null {
   const at = num(one(q.at));
   const choice = one(q.c);
   const a = one(q.a);
+  const w = one(q.w);
   const fridayCents = a === undefined ? null : num(a);
   if (!ticker || !isTicker(ticker) || !raw || quoteCents === null || at === null || !choice || (a !== undefined && fridayCents === null)) return null;
   if (!(CHOICES as readonly string[]).includes(choice)) return null;
-  const t: Ticket = { ticker, raw, fridayCents, quoteCents, at, choice: choice as Choice, txSig: one(q.x) ?? null };
+  if (w !== undefined && w !== "sample") return null;
+  const t: Ticket = { ticker, raw, fridayCents, quoteCents, at, choice: choice as Choice, txSig: one(q.x) ?? null, ...(w === "sample" ? { sampleBasket: true } : {}) };
   return ticketIsSane(t) ? t : null;
 }
