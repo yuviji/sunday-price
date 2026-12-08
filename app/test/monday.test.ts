@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { HttpResult } from "../src/lib/http.ts";
-import { fetchMonday, gradingPoint, mondayFromReply, mondayOutcome, mondayPool, mondayUrl, resetMondayCache, SETTLED_AFTER_S, valueUsd } from "../src/lib/monday.ts";
+import { fetchMonday, gradingPoint, mondayFromReply, mondayOutcome, mondayPool, mondayUrl, mondayWideUrl, resetMondayCache, SETTLED_AFTER_S, valueUsd } from "../src/lib/monday.ts";
 
 const utc = (iso: string) => Date.parse(iso) / 1000;
 const reply = (rows: unknown[] | null, status = 200): HttpResult => ({ status, json: rows ? { data: { attributes: { ohlcv_list: rows } } } : null, text: "", error: rows ? null : "boom", at: "2026-12-07T14:40:00Z" });
@@ -95,10 +95,51 @@ test("a finished Monday minute is asked once; an error or a candle still settlin
   const lagging = async () => (calls++, reply([[point - 60, 1, 1, 1, 150, 9]]));
   assert.equal((await mondayOutcome("SPYx", point, point + 7200, lagging)).kind, "not_yet");
   await mondayOutcome("SPYx", point, point + 7200, lagging);
-  assert.equal(calls, 2, "a reply with no later candle is never remembered as no trade");
+  assert.equal(calls, 4, "a reply with no later candle, even in the wide window, is never remembered as no trade");
   resetMondayCache();
 });
 
 test("value: raw tokens over 10^8 times USD per raw token, as the Friday value is worked out", () => {
   assert.ok(Math.abs(valueUsd(717497083n, 150) - 1076.2456245) < 1e-6);
+});
+
+test("a thin name that skips the first minutes is no trade once a wider ask finds a later candle, and that is remembered", async () => {
+  resetMondayCache();
+  const point = utc("2026-12-07T14:30:00Z");
+  const urls: string[] = [];
+  // As on Mon Dec 7: SPYx traded at -6..-2 and then not again until +3; AAPLx skipped +2. Here the name skips 6:30 to 6:32.
+  const thin = async (url: string) => {
+    urls.push(url);
+    return reply(url.includes("limit=5&") ? [[point - 60, 1, 1, 1, 150, 9]] : [[point + 180, 1, 1, 1, 151, 9], [point - 60, 1, 1, 1, 150, 9]]);
+  };
+  const now = point + 1800;
+  assert.equal((await mondayOutcome("SPYx", point, now, thin)).kind, "no_trade");
+  assert.equal(urls.length, 2);
+  assert.equal(new URL(urls[1]).searchParams.get("before_timestamp"), String(now), "the wide window ends at now when that is before 7:30 AM PT");
+  await mondayOutcome("SPYx", point, now + 5, thin);
+  assert.equal(urls.length, 2, "cached");
+  resetMondayCache();
+});
+
+test("the wide window ends at 7:30 AM PT at the latest", () => {
+  const point = utc("2026-12-07T14:30:00Z");
+  assert.equal(new URL(mondayWideUrl("P", point, point + 86400)).searchParams.get("before_timestamp"), String(point + 3600));
+  assert.ok(Number(new URL(mondayWideUrl("P", point, point + 86400)).searchParams.get("limit")) >= 61);
+});
+
+test("nothing later even in the wide window stays not yet and is asked again; under ten minutes past, no wide ask", async () => {
+  resetMondayCache();
+  const point = utc("2026-12-07T14:30:00Z");
+  let calls = 0;
+  const quiet = async () => (calls++, reply([[point - 60, 1, 1, 1, 150, 9]]));
+  assert.equal((await mondayOutcome("AAPLx", point, point + 7200, quiet)).kind, "not_yet");
+  assert.equal(calls, 2, "narrow then wide");
+  await mondayOutcome("AAPLx", point, point + 7200, quiet);
+  assert.equal(calls, 4, "not remembered");
+  calls = 0;
+  assert.equal((await mondayOutcome("AAPLx", point, point + SETTLED_AFTER_S - 1, quiet)).kind, "not_yet");
+  assert.equal(calls, 1, "too soon to ask wider");
+  const wideFails = async (url: string) => (url.includes("limit=5&") ? reply([]) : reply(null, 500));
+  assert.equal((await mondayOutcome("AAPLx", point, point + 7200, wideFails)).kind, "not_yet", "a failed wide ask leaves it not yet");
+  resetMondayCache();
 });

@@ -70,6 +70,14 @@ export function mondayUrl(pool: string, point: number): string {
   return `${GT}/pools/${pool}/ohlcv/minute?aggregate=1&before_timestamp=${point + 180}&limit=5&currency=usd&token=base`;
 }
 
+/** An hour of minutes past the open, to find a later candle on a name that skips the first few minutes. */
+export const WIDE_WINDOW_S = 3600;
+
+/** The wider ask: every minute from before the open up to 7:30 AM PT, or to now if that is sooner. */
+export function mondayWideUrl(pool: string, point: number, nowS: number): string {
+  return `${GT}/pools/${pool}/ohlcv/minute?aggregate=1&before_timestamp=${Math.min(nowS, point + WIDE_WINDOW_S)}&limit=${WIDE_WINDOW_S / 60 + 10}&currency=usd&token=base`;
+}
+
 /** Reads the candle that opens at `point` from an OHLCV reply. */
 export function mondayFromReply(pool: string, point: number, reply: HttpResult): MondayOutcome {
   const rows = dig(reply.json, "data", "attributes", "ohlcv_list");
@@ -85,18 +93,25 @@ export function mondayFromReply(pool: string, point: number, reply: HttpResult):
   return later ? { kind: "no_trade", pool } : { kind: "not_yet", pool };
 }
 
-export async function fetchMonday(ticker: Ticker, point: number, fetcher: MondayFetcher = (url) => getJson(url)): Promise<MondayOutcome> {
+/** After this long past the candle, GeckoTerminal's answer for it will not change. */
+export const SETTLED_AFTER_S = 600;
+
+/**
+ * Asks for the minutes around the open. When that holds nothing at or after the minute and the minute is long past, the
+ * name may simply have skipped its first minutes, so one wider ask looks for any later candle: one there means no trade.
+ */
+export async function fetchMonday(ticker: Ticker, point: number, fetcher: MondayFetcher = (url) => getJson(url), nowS: number = point): Promise<MondayOutcome> {
   const pool = mondayPool(ticker);
   if (!pool) return { kind: "no_pool" };
-  const reply = await fetcher(mondayUrl(pool, point)).catch((err): HttpResult => ({ status: null, json: null, text: "", error: String(err), at: new Date().toISOString() }));
-  return mondayFromReply(pool, point, reply);
+  const ask = (url: string) => fetcher(url).catch((err): HttpResult => ({ status: null, json: null, text: "", error: String(err), at: new Date().toISOString() }));
+  const first = mondayFromReply(pool, point, await ask(mondayUrl(pool, point)));
+  if (first.kind !== "not_yet" || nowS < point + SETTLED_AFTER_S) return first;
+  const wide = mondayFromReply(pool, point, await ask(mondayWideUrl(pool, point, nowS)));
+  return wide.kind === "ok" || wide.kind === "no_trade" ? wide : first;
 }
 
 /** What `raw` base units were worth at that price: raw ÷ 10^8 × USD per raw token, as the Friday value is worked out in holdings.ts. */
 export const valueUsd = (raw: bigint, usdPerRawToken: number): number => (Number(raw) / 10 ** XSTOCK_DECIMALS) * usdPerRawToken;
-
-/** After this long past the candle, GeckoTerminal's answer for it will not change. */
-export const SETTLED_AFTER_S = 600;
 
 const settled = new Map<string, MondayOutcome>();
 
@@ -105,7 +120,7 @@ export async function mondayOutcome(ticker: Ticker, point: number, nowS: number,
   const key = `${ticker}:${point}`;
   const hit = settled.get(key);
   if (hit) return hit;
-  const out = await fetchMonday(ticker, point, fetcher);
+  const out = await fetchMonday(ticker, point, fetcher, nowS);
   if ((out.kind === "ok" || out.kind === "no_trade") && nowS >= point + SETTLED_AFTER_S) {
     if (settled.size > 200) settled.clear();
     settled.set(key, out);

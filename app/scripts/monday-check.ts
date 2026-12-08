@@ -9,10 +9,10 @@ const point = gradingPoint(at);
 const pt = (s: number) => new Date(s * 1000).toLocaleString("en-US", { timeZone: "America/Los_Angeles", hourCycle: "h23", dateStyle: "medium", timeStyle: "medium" });
 console.log(`grading point ${point} = ${new Date(point * 1000).toISOString()} = ${pt(point)} PT\n`);
 for (const ticker of TICKERS) {
-  let out = await fetchMonday(ticker, point);
+  let out = await fetchMonday(ticker, point, undefined, Math.floor(Date.now() / 1000));
   for (let wait = 8000; out.kind === "failed" && /429/.test(out.detail) && wait <= 32000; wait *= 2) {
     await new Promise((r) => setTimeout(r, wait));
-    out = await fetchMonday(ticker, point);
+    out = await fetchMonday(ticker, point, undefined, Math.floor(Date.now() / 1000));
   }
   if (out.kind === "ok") {
     const p = out.point;
