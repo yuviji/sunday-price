@@ -54,8 +54,10 @@ export type MondayPoint = {
 
 export type MondayOutcome =
   | { kind: "ok"; point: MondayPoint }
-  /** GeckoTerminal answered and holds no trade in that minute. */
+  /** GeckoTerminal answered, holds a later candle, and holds no trade in that minute. */
   | { kind: "no_trade"; pool: string }
+  /** GeckoTerminal answered but holds nothing at or after that minute yet: it may only be behind, so this is not "no trade". */
+  | { kind: "not_yet"; pool: string }
   | { kind: "failed"; detail: string; pool: string }
   | { kind: "no_pool" };
 
@@ -72,13 +74,15 @@ export function mondayUrl(pool: string, point: number): string {
 export function mondayFromReply(pool: string, point: number, reply: HttpResult): MondayOutcome {
   const rows = dig(reply.json, "data", "attributes", "ohlcv_list");
   if (reply.status !== 200 || !Array.isArray(rows)) return { kind: "failed", detail: reply.error ?? `HTTP ${reply.status}`, pool };
+  let later = false;
   for (const row of rows) {
+    if (Array.isArray(row) && typeof row[0] === "number" && row[0] > point) later = true;
     if (!Array.isArray(row) || row[0] !== point) continue;
     const close = num(row[4]);
     const volume = num(row[5]);
     if (close !== null && close > 0 && volume !== null && volume > 0) return { kind: "ok", point: { openedAt: point, usdPerRawToken: close, volumeUsd: volume, pool } };
   }
-  return { kind: "no_trade", pool };
+  return later ? { kind: "no_trade", pool } : { kind: "not_yet", pool };
 }
 
 export async function fetchMonday(ticker: Ticker, point: number, fetcher: MondayFetcher = (url) => getJson(url)): Promise<MondayOutcome> {
@@ -96,7 +100,7 @@ export const SETTLED_AFTER_S = 600;
 
 const settled = new Map<string, MondayOutcome>();
 
-/** A finished Monday minute is asked for once per process; anything else (an error, a candle still settling) is asked again. */
+/** A finished Monday minute is asked for once per process; anything else (an error, a reply with no later candle, a candle still settling) is asked again. */
 export async function mondayOutcome(ticker: Ticker, point: number, nowS: number, fetcher?: MondayFetcher): Promise<MondayOutcome> {
   const key = `${ticker}:${point}`;
   const hit = settled.get(key);

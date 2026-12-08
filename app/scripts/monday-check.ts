@@ -9,7 +9,11 @@ const point = gradingPoint(at);
 const pt = (s: number) => new Date(s * 1000).toLocaleString("en-US", { timeZone: "America/Los_Angeles", hourCycle: "h23", dateStyle: "medium", timeStyle: "medium" });
 console.log(`grading point ${point} = ${new Date(point * 1000).toISOString()} = ${pt(point)} PT\n`);
 for (const ticker of TICKERS) {
-  const out = await fetchMonday(ticker, point);
+  let out = await fetchMonday(ticker, point);
+  for (let wait = 8000; out.kind === "failed" && /429/.test(out.detail) && wait <= 32000; wait *= 2) {
+    await new Promise((r) => setTimeout(r, wait));
+    out = await fetchMonday(ticker, point);
+  }
   if (out.kind === "ok") {
     const p = out.point;
     console.log(`${ticker}  pool ${p.pool}  candle opens ${new Date(p.openedAt * 1000).toISOString()}  close ${p.usdPerRawToken} USD per raw token  volume $${p.volumeUsd}`);
@@ -17,5 +21,5 @@ for (const ticker of TICKERS) {
   } else {
     console.log(`${ticker}  ${out.kind}${"detail" in out ? `: ${out.detail}` : ""}${"pool" in out ? `  pool ${out.pool}` : ""}`);
   }
-  await new Promise((r) => setTimeout(r, 2500));
+  await new Promise((r) => setTimeout(r, 6000));
 }

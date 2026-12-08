@@ -45,9 +45,10 @@ test("the candle that OPENS at the grading point is the Monday point, per raw to
 
 test("no trade in the 6:30 minute is no point: missing, wrong minute, or no volume; never filled from a neighbour", () => {
   const point = utc("2026-12-07T14:30:00Z");
-  assert.equal(mondayFromReply("P", point, reply([])).kind, "no_trade");
-  assert.equal(mondayFromReply("P", point, reply([[point - 60, 1, 1, 1, 150, 9], [point + 60, 1, 1, 1, 151, 9]])).kind, "no_trade");
-  assert.equal(mondayFromReply("P", point, reply([[point, 1, 1, 1, 150, 0]])).kind, "no_trade", "a zero-volume candle is no trade");
+  assert.equal(mondayFromReply("P", point, reply([])).kind, "not_yet", "an empty reply may only be lagging");
+  assert.equal(mondayFromReply("P", point, reply([[point - 60, 1, 1, 1, 150, 9]])).kind, "not_yet", "nothing at or after the minute yet");
+  assert.equal(mondayFromReply("P", point, reply([[point - 60, 1, 1, 1, 150, 9], [point + 60, 1, 1, 1, 151, 9]])).kind, "no_trade", "a later candle exists but none opens at the minute");
+  assert.equal(mondayFromReply("P", point, reply([[point, 1, 1, 1, 150, 0], [point + 60, 1, 1, 1, 150, 3]])).kind, "no_trade", "a zero-volume candle is no trade");
   assert.equal(mondayFromReply("P", point, reply([[point + 1, 1, 1, 1, 150, 9]])).kind, "no_trade", "a candle must open on the minute");
 });
 
@@ -89,6 +90,12 @@ test("a finished Monday minute is asked once; an error or a candle still settlin
   await mondayOutcome("SPYx", point, point + 7200, bad);
   await mondayOutcome("SPYx", point, point + 7200, bad);
   assert.equal(calls, 2, "a failure is never remembered");
+  resetMondayCache();
+  calls = 0;
+  const lagging = async () => (calls++, reply([[point - 60, 1, 1, 1, 150, 9]]));
+  assert.equal((await mondayOutcome("SPYx", point, point + 7200, lagging)).kind, "not_yet");
+  await mondayOutcome("SPYx", point, point + 7200, lagging);
+  assert.equal(calls, 2, "a reply with no later candle is never remembered as no trade");
   resetMondayCache();
 });
 
