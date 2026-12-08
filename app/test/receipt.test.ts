@@ -47,6 +47,7 @@ const mint = (t: Ticket) => {
 const MON_OK: MondayOutcome = { kind: "ok", point: { openedAt: POINT, usdPerRawToken: 150, volumeUsd: 5000, pool: "POOLADDR" } };
 const deps = (monday: MondayOutcome, sale: Awaited<ReturnType<Deps["sale"]>> = { kind: "paid", usdcRaw: 1008250000n }): Deps => ({ monday: async () => monday, sale: async () => sale });
 const html = pageText;
+const plain = (s: string | null | undefined) => (s ?? "").replace(/\u00a0/g, " ");
 const text = (s: string) => s.replace(/\s+/g, " ");
 
 const NEVER = /profit|loss|\bfees?\b|\bcosts?\b|wrong|better|worse|(?:was|were|been|the|made|chose) right|correct choice|best choice/i;
@@ -118,11 +119,11 @@ test("a pending ticket shows the selling row and when keeping opens, and no keep
     assert.equal(r.state, "pending");
     if (r.state !== "pending") return;
     assert.equal(r.selling.figure, "$1,005.75");
-    assert.match(r.selling.note ?? "", /^Quoted Sun Dec 6, 1:24 PM PT/);
+    assert.match(plain(r.selling.note), /^Quoted Sun Dec 6, 1:24 PM PT/);
     assert.equal(r.keeping.figure, null);
-    assert.equal(`${r.keeping.label} ${r.keeping.note}`, "Keeping: opens Mon Dec 7, 6:30 AM PT");
+    assert.equal(plain(`${r.keeping.label} ${r.keeping.note}`), "Keeping: Opens Mon Dec 7, 6:30 AM PT");
     const t = text(html(r));
-    assert.match(t, /Keeping: opens Mon Dec 7, 6:30 AM PT/);
+    assert.match(t, /Keeping: Opens Mon Dec 7, 6:30 AM PT/);
     assert.doesNotMatch(t, /\$1,076|Keeping was worth/);
     assert.doesNotMatch(t, NEVER);
     assert.doesNotMatch(t, /\bsold\b|success/i);
@@ -215,6 +216,42 @@ test("a sold ticket is read from its transaction: the signer's USDC change, this
   assert.equal((await readSaleTx(SIG, "NVDAx", { raw: RAW }, async () => ({ ok: false, detail: "429", rateLimited: true }))).kind, "unreachable");
 });
 
+test("a sale must have been confirmed at or after the quote; a transaction with no block time cannot be bound", () => {
+  const tx = JSON.parse(readFileSync(new URL("./fixtures/sale-tx-nvdax.json", import.meta.url), "utf8"));
+  const RAW = 717497083n;
+  assert.equal(readSale({ ...tx, blockTime: AT }, "NVDAx", { raw: RAW, notBefore: AT }).kind, "paid", "the same second");
+  assert.equal(readSale({ ...tx, blockTime: AT + 90 }, "NVDAx", { raw: RAW, notBefore: AT }).kind, "paid");
+  assert.equal(readSale({ ...tx, blockTime: AT - 1 }, "NVDAx", { raw: RAW, notBefore: AT }).kind, "not_a_sale", "a sale from before the quote is another sale");
+  assert.equal(readSale({ ...tx, blockTime: null }, "NVDAx", { raw: RAW, notBefore: AT }).kind, "not_a_sale");
+  assert.equal(readSale(tx, "NVDAx", { raw: RAW }).kind, "paid", "no bound asked, none applied");
+});
+
+test("graded receipts end on a quiet link to the stock, and a changed ticket on one to a price check", () =>
+  withAsync(SECRET, async () => {
+    const m = mint(base);
+    const graded = pageModel(await openReceipt(m.ticket, m.sig, POINT + 3600, false, deps(MON_OK)));
+    assert.deepEqual(graded.kind === "ticket" && graded.onward, { text: "See NVDAx now", href: "/NVDAx" });
+    const waiting = pageModel(await openReceipt(m.ticket, m.sig, POINT - 60, false, deps(MON_OK)));
+    assert.equal(waiting.kind === "ticket" && waiting.onward, null, "the waiting ticket has its own two links");
+    const changed = pageModel(await openReceipt({ ...m.ticket, quoteCents: 1 }, m.sig, POINT + 3600, false, deps(MON_OK)));
+    assert.deepEqual(changed.kind === "lone" && changed.onward, { text: "Check a price", href: "/replay" });
+    assert.match(html(await openReceipt(m.ticket, m.sig, POINT + 3600, false, deps(MON_OK))), /See NVDAx now/);
+  }));
+
+test("a clock time and its zone never break across lines, and every state after Keeping: starts with a capital", () =>
+  withAsync(SECRET, async () => {
+    const m = mint(base);
+    for (const [now, mon] of [[POINT - 1, MON_OK], [POINT + 60, { kind: "not_yet", pool: "P" } as MondayOutcome], [POINT + 3600, { kind: "no_trade", pool: "P" } as MondayOutcome], [POINT + 3600, { kind: "failed", detail: "x", pool: "P" } as MondayOutcome]] as const) {
+      const r = await openReceipt(m.ticket, m.sig, now, false, deps(mon));
+      if (r.state === "none" || r.state === "changed") throw new Error(r.state);
+      assert.match(r.keeping.note ?? "", /^[A-Z]/, JSON.stringify(r.keeping));
+      assert.doesNotMatch(r.keeping.note ?? "", /\d:\d\d (AM|PM)|AM PT/, "no breakable space in a clock time");
+      assert.doesNotMatch(r.selling.note ?? "", /\d:\d\d (AM|PM)/);
+    }
+    const none = await openReceipt(m.ticket, m.sig, POINT + 3600, false, deps({ kind: "no_trade", pool: "P" }));
+    if (none.state === "graded") assert.equal(none.keeping.note, "No trade at 6:30\u00a0AM\u00a0PT");
+  }));
+
 test("a sample-basket ticket is titled Sample holdings, a wallet's is Your, and the flag is under the signature", () =>
   withAsync(SECRET, async () => {
     const hold: Ticket = { ...base, fridayCents: null };
@@ -229,11 +266,11 @@ test("a sample-basket ticket is titled Sample holdings, a wallet's is Your, and 
     assert.equal(readTicket({ ...basket.q, w: "mine" }), null);
     const r = await openReceipt(basket.ticket, basket.sig, POINT + 3600, false, deps(MON_OK));
     if (r.state !== "graded") throw new Error(r.state);
-    assert.equal(r.title, "Sample holdings: 5 NVDAx, quoted Sun Dec 6, 1:24 PM PT");
+    assert.equal(plain(r.title), "Sample holdings: 5 NVDAx, quoted Sun Dec 6, 1:24 PM PT");
     assert.doesNotMatch(r.title, /Your/);
     const own = await openReceipt(wallet.ticket, wallet.sig, POINT + 3600, false, deps(MON_OK));
     if (own.state !== "graded") throw new Error(own.state);
-    assert.equal(own.title, "Your NVDAx, quoted Sun Dec 6, 1:24 PM PT");
+    assert.equal(plain(own.title), "Your NVDAx, quoted Sun Dec 6, 1:24 PM PT");
   }));
 
 test("a ticket still waiting says the link is the receipt, dated from its grading point, with a way back", () =>
@@ -242,7 +279,7 @@ test("a ticket still waiting says the link is the receipt, dated from its gradin
     const r = await openReceipt(m.ticket, m.sig, POINT - 60, false, deps(MON_OK));
     const model = pageModel(r);
     if (model.kind !== "ticket") throw new Error(model.kind);
-    assert.equal(model.keepLink?.line, "Save this link. It turns into your receipt on Mon Dec 7 at 6:30 AM PT.");
+    assert.equal(model.keepLink?.line, "Save this link. It becomes your receipt then.");
     assert.deepEqual(model.keepLink?.back, { text: "Back to NVDAx", href: "/NVDAx" });
     assert.match(text(html(r)), /Save this link\./);
     const graded = pageModel(await openReceipt(m.ticket, m.sig, POINT + 3600, false, deps(MON_OK)));
@@ -250,7 +287,7 @@ test("a ticket still waiting says the link is the receipt, dated from its gradin
     assert.doesNotMatch(text(html(r)), NEVER);
     const nextWeek = await openReceipt({ ...m.ticket, at: AT + 86400 * 2 }, signTicket({ ...m.ticket, at: AT + 86400 * 2 }), POINT + 86400 * 5, false, deps(MON_OK));
     const nm = pageModel(nextWeek);
-    assert.equal(nm.kind === "ticket" && nm.keepLink?.line, "Save this link. It turns into your receipt on Mon Dec 14 at 6:30 AM PT.");
+    assert.equal(nm.kind === "ticket" && nm.keepLink?.line, "Save this link. It becomes your receipt then.");
   }));
 
 test("the fine print names the 6:30 candle, not the last one, and says keeping is a price, not what a sale would pay", () =>
@@ -301,7 +338,7 @@ test("no trade at 6:30 AM PT: no keeping figure; GeckoTerminal failing: no price
     const none = await openReceipt(m.ticket, m.sig, POINT + SETTLING_S + 60, false, deps({ kind: "no_trade", pool: "P" }));
     if (none.state !== "graded") throw new Error(none.state);
     assert.equal(none.keeping.figure, null);
-    assert.equal(none.keeping.note, "No trade at 6:30 AM PT");
+    assert.equal(plain(none.keeping.note), "No trade at 6:30 AM PT");
     assert.equal(none.selling.figure, "$1,005.75", "the selling row still stands");
     const t = text(html(none));
     assert.match(t, /No trade at 6:30 AM PT/);

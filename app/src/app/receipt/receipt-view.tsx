@@ -60,6 +60,11 @@ export function ReceiptView({ receipt, testNote = null }: { receipt: Receipt; te
           </p>
           <p className="verdict-reason">{m.reason}</p>
         </div>
+        {m.onward && (
+          <a className="more" href={m.onward.href}>
+            {m.onward.text}
+          </a>
+        )}
         {credits}
       </main>
     );
@@ -83,6 +88,11 @@ export function ReceiptView({ receipt, testNote = null }: { receipt: Receipt; te
             </a>
           </div>
         </div>
+      )}
+      {m.onward && (
+        <a className="more" href={m.onward.href}>
+          {m.onward.text}
+        </a>
       )}
       <section className="fine-print" aria-labelledby="rc-fine">
         <h2 id="rc-fine">{m.fineTitle}</h2>

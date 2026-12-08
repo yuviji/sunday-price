@@ -31,7 +31,7 @@ function balances(list: unknown): Balance[] {
 const total = (list: Balance[], owner: string, mint: string) => list.filter((b) => b.owner === owner && b.mint === mint).reduce((sum, b) => sum + b.amount, 0n);
 
 /** What the ticket says the sale was: the tokens that left, and the wallet that sold them when the ticket names one. */
-export type SaleExpect = { raw: bigint; wallet?: string | null };
+export type SaleExpect = { raw: bigint; wallet?: string | null; /** Unix seconds: a transaction confirmed before this cannot be the sale of this quote. */ notBefore?: number };
 
 /** A balance change is the ticket's amount when it is within one base unit of it. */
 const ROUNDING = 1n;
@@ -40,6 +40,8 @@ const ROUNDING = 1n;
 export function readSale(result: unknown, ticker: Ticker, expect: SaleExpect): SaleRead {
   if (result === null || result === undefined) return { kind: "missing" };
   if (dig(result, "meta", "err") !== null && dig(result, "meta", "err") !== undefined) return { kind: "failed_onchain" };
+  const blockTime = dig(result, "blockTime");
+  if (expect.notBefore !== undefined && (typeof blockTime !== "number" || blockTime < expect.notBefore)) return { kind: "not_a_sale" };
   const keys = dig(result, "transaction", "message", "accountKeys");
   const payer = Array.isArray(keys) ? dig(keys[0], "pubkey") : undefined;
   if (typeof payer !== "string" || (expect.wallet && payer !== expect.wallet)) return { kind: "not_a_sale" };

@@ -10,7 +10,7 @@ import { ReceiptView } from "./receipt-view.tsx";
 
 export const dynamic = "force-dynamic";
 const TITLE = "Monday receipt";
-const DESCRIPTION = "A saved quote from the weekend, next to Monday's 6:30 AM PT on-chain price. Open it to see both.";
+const DESCRIPTION = "A saved quote, next to Monday's 6:30 AM PT on-chain price. Open it to see both.";
 // No figure in the preview: a receipt link's text and card never carry one.
 const generic = genericMetadata();
 export const metadata: Metadata = {
@@ -36,7 +36,7 @@ export default async function ReceiptPage({ searchParams }: Props) {
   const q = await searchParams;
   const ticket = readTicket(q);
   const testKey = process.env.NODE_ENV === "production" ? undefined : one(q.state);
-  const test = testKey && testKey in TEST_STATES ? TEST_STATES[testKey as keyof typeof TEST_STATES] : null;
+  const test = testKey && Object.hasOwn(TEST_STATES, testKey) ? TEST_STATES[testKey as keyof typeof TEST_STATES] : null;
   const deps: Deps = test ? { ...LIVE, monday: async () => test.monday } : LIVE;
   const now = Math.floor(Date.now() / 1000);
   const at = test?.shift && ticket ? gradingPoint(ticket.at) - 3600 : test ? gradingPoint(ticket?.at ?? now) + 3600 : now;
