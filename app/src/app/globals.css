@@ -488,7 +488,7 @@ button:focus-visible, a:focus-visible, .stale button:focus-visible { outline: 3p
 .rc-name { color: var(--ink); font-size: var(--t-then); font-weight: 800; line-height: 1.1; }
 .rc-row { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--rule); }
 .rc-title + .rc-row { margin-top: 24px; }
-.rc-label { font-size: var(--t-now); line-height: 1.1; font-weight: 700; letter-spacing: -0.015em; }
+.rc-label { font-size: var(--t-then); line-height: 1.15; font-weight: 700; letter-spacing: -0.01em; }
 .rc-row .figure-box { --cap: min(calc(100cqw / 3.5), 132px); }
 .rc-note { margin-top: 12px; color: var(--press-brown); font-size: var(--t-small); font-weight: 600; line-height: 1.4; max-width: 32em; }
 .rc-none { display: flex; align-items: flex-start; gap: 0.35em; margin-top: 10px; font-size: var(--t-then); line-height: 1.25; font-weight: 700; }
