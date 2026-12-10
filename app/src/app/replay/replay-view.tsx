@@ -262,6 +262,8 @@ export function ReplayView(props: Props) {
 
   const pick = (i: number) => {
     setNotice(null);
+    // A detent under the thumb for each weekend crossed, where the phone supports it.
+    if (weekends[i].friday !== weekend.friday && typeof navigator !== "undefined" && "vibrate" in navigator) navigator.vibrate(8);
     setFriday(weekends[i].friday);
   };
   const step = (d: number) => pick(Math.min(weekends.length - 1, Math.max(0, index + d)));

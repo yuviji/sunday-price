@@ -4,7 +4,7 @@
   "close_date": "2026-12-04",
   "bell_pt": "2026-12-04T13:00:00-08:00",
   "rule": "Last traded 1-minute candle that closes at or before 13:00:00 PT on the Friday, from the deepest USDC pool, with empty minutes skipped. Its open must be 12:55:00 through 12:59:00 PT. The UI price is the raw close divided by the scaledUiAmount multiplier. The time shown is the candle's, never a fetch time. No in-window trade means 'Last close unavailable'. A second pool does not have to trade in the same minute.",
-  "adopted": "option (a): the onchain rule built by data/friday-backfill.",
+  "adopted": "Option (a): the onchain rule built by data/friday-backfill.",
   "time_basis": "candle start_pt (the minute the trade happened in), never a fetch time",
   "second_source_policy": "Not required. A name whose deepest-pool candle passes is accepted even when the second pool last traded in another minute (SPYx, CRCLx, TSLAx, AAPLx). Diffs are caveats.",
   "deep_pick": "NVDAx",

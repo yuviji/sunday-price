@@ -98,7 +98,7 @@ def build():
     return {
         "schema": "onchain-reference/v1", "label": capture.ONCHAIN_LABEL, "close_date": DAY.isoformat(),
         "bell_pt": capture.bell_pt(DAY).isoformat(), "rule": capture.ONCHAIN_RULE,
-        "adopted": "option (a): the onchain rule built by data/friday-backfill.",
+        "adopted": "Option (a): the onchain rule built by data/friday-backfill.",
         "time_basis": "candle start_pt (the minute the trade happened in), never a fetch time",
         "second_source_policy": "Not required. A name whose deepest-pool candle passes is accepted even when the second "
                                 "pool last traded in another minute (SPYx, CRCLx, TSLAx, AAPLx). Diffs are caveats.",

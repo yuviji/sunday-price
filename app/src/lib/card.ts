@@ -246,7 +246,7 @@ export function layoutProblems(l: Layout): string[] {
 
 /**
  * The card for every link that carries no dated share: a headline and a mark, no number, day, time, credit or product
- * name. It never reads a quote, so it is static and caches for a day.
+ * name (Dec 7). It never reads a quote, so it is static and caches for a day.
  */
 export type GenericSpec = {
   state: "generic";

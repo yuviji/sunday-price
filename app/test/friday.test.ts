@@ -57,7 +57,7 @@ test("raw_in for $100 equals the Friday bag for all six names", () => {
   }
 });
 
-test("$1,000 of AAPLx is the 288,302,849 raw (Round 4 thin-card check)", () => {
+test("$1,000 of AAPLx is 288,302,849 raw (Round 4 thin-card check)", () => {
   const ref = fridayRef("AAPLx");
   assert.ok(ref.ok);
   if (ref.ok) assert.equal(rawInFor(1000, ref.closeUsdPerRawToken), 288302849n);

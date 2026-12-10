@@ -47,7 +47,7 @@ python3 -I test_derive.py
 - Test run: Sun Dec 6 2026, 2:03:09 to 2:03:23 PM PT (NVDAx Nov 20 weekend only, 7 calls). The full run reused these pages.
 - Full run: Sun Dec 6 2026, **2:03:33 to 2:24:34 PM PT** (22:03:33Z to 22:24:34Z).
 - Totals: 549 GeckoTerminal pages and 18 CoinGecko chunks, all HTTP 200 on the first try. No 429s, no refusals.
-- Follow-up runs, Sun Dec 6 2026 at 2:35:40 PM PT, after a review: `--steps archive --tickers SPYx --fridays 2026-06-12 --no-coingecko` (no network call: it re-read the two saved pages and rewrote that key's outcome from the old `no_progress` to `ok_data_ends`), then `--steps multipliers,probe` (6 RPC reads, all 200; 21 probe calls, 2:35:48 to 2:36:32 PM PT: 7 returned 401, 14 returned 200).
+- Follow-up runs, Sun Dec 6 2026 at 2:35:40 PM PT, after review: `--steps archive --tickers SPYx --fridays 2026-06-12 --no-coingecko` (no network call: it re-read the two saved pages and rewrote that key's outcome from the old `no_progress` to `ok_data_ends`), then `--steps multipliers,probe` (6 RPC reads, all 200; 21 probe calls, 2:35:48 to 2:36:32 PM PT: 7 returned 401, 14 returned 200).
 - The Dec 4 weekend is partial: it was fetched up to the run time (Sunday 2:08 PM PT for NVDAx to 2:24 PM PT for AAPLx), so it has Friday and Sunday but no Monday yet.
 
 ## Points (`weekends.v1.json`)
