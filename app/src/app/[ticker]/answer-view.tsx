@@ -59,6 +59,21 @@ function NoQuote({ reason, onRetry, pending }: { reason: string; onRetry: () => 
   );
 }
 
+/** The one comparison that matters, as a chip under the figure: up or down against Friday. */
+function Delta({ diff }: { diff: number }) {
+  const cents = Math.round(diff * 100) / 100;
+  const down = cents < 0;
+  const text = `${usd(Math.abs(cents))} ${cents === 0 ? "same as" : down ? "under" : "over"} Friday`;
+  return (
+    <p className={`delta${down ? " is-down" : ""}`}>
+      <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
+        <path d={down ? "M1 3h10L6 10z" : "M1 9h10L6 2z"} fill="currentColor" />
+      </svg>
+      {text}
+    </p>
+  );
+}
+
 /** The hero slot: the dollars, Can’t sell with its reason, or why there is no quote, with a way to try again. */
 function Result({ answer, stale, reload, pending }: { answer: Answer; stale: boolean; reload: () => void; pending: boolean }) {
   const { quote, friday, amount } = answer;
@@ -73,6 +88,7 @@ function Result({ answer, stale, reload, pending }: { answer: Answer; stale: boo
               <Rise text={figure} />
             </p>
           </div>
+          {friday.ok && typeof amount === "number" && <Delta diff={quote.outUsdc - amount} />}
           {stale && <Stale time={dayTime(quote.quotedAt)} onRefresh={reload} pending={pending} />}
         </>
       );

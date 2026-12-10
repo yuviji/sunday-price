@@ -609,3 +609,5 @@ details.fine-print[open]::details-content { block-size: auto; opacity: 1; }
 .not-sent { position: relative; }
 .ns-stamp { position: absolute; right: 20px; top: -22px; margin: 0; border-color: var(--pink-pages); color: var(--pink-pages); background: var(--risk-ink); mix-blend-mode: normal; }
 .ns-stamp .rc-stamp-fig { font-size: 22px; text-transform: uppercase; letter-spacing: 0.06em; }
+.delta { align-self: flex-start; display: inline-flex; align-items: center; gap: 7px; margin-top: 12px; padding: 5px 12px; border-radius: 999px; background: var(--ink); color: var(--pink-pages); font-size: var(--t-small); font-weight: 700; animation: page-in 520ms 500ms var(--ease) both; }
+.delta.is-down { background: var(--risk-ink); }
