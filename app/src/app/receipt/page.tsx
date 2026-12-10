@@ -2,7 +2,8 @@
 // and (for a sale) the chain. Nothing is stored.
 import type { Metadata } from "next";
 import { type Deps, LIVE, openReceipt } from "@/lib/receipt.ts";
-import { isSample } from "@/lib/receipt-sample.ts";
+import { redirect } from "next/navigation";
+import { isSample, samplePath } from "@/lib/receipt-sample.ts";
 import { genericMetadata } from "@/lib/share-meta.ts";
 import { gradingPoint } from "@/lib/monday.ts";
 import { readTicket } from "@/lib/ticket.ts";
@@ -34,6 +35,11 @@ const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
 export default async function ReceiptPage({ searchParams }: Props) {
   const q = await searchParams;
+  // A cold visit opens the latest real weekend's receipt, so the payoff is one tap from anywhere.
+  if (Object.keys(q).length === 0) {
+    const latest = samplePath();
+    if (latest) redirect(latest);
+  }
   const ticket = readTicket(q);
   const testKey = process.env.NODE_ENV === "production" ? undefined : one(q.state);
   const test = testKey && Object.hasOwn(TEST_STATES, testKey) ? TEST_STATES[testKey as keyof typeof TEST_STATES] : null;

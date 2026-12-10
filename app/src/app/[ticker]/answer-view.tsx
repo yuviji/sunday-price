@@ -82,6 +82,8 @@ function Result({ answer, stale, reload, pending }: { answer: Answer; stale: boo
       return (
         <>
           <div className="verdict verdict-risk">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+<img className="state-art" src="/art/cant-sell.webp" width={512} height={512} alt="" aria-hidden="true" />
             <p className="verdict-word"><Icon kind="blocked" />Can’t sell</p>
             <p className="verdict-reason">{quote.reason}</p>
             {next && <p className="verdict-next">{next}</p>}

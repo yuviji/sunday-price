@@ -40,6 +40,11 @@ async function readJson(res: Response): Promise<Record<string, unknown>> {
 function PanelView({ panel }: { panel: Panel }) {
   return (
     <>
+      {panel.transaction && (
+        <p className="rc-stamp ns-stamp" aria-hidden="true">
+          <span className="rc-stamp-fig">Not sent</span>
+        </p>
+      )}
       <p className="ns-word">
         <Icon kind={panel.transaction ? "stop" : "offline"} />
         {panel.word}
@@ -194,8 +199,26 @@ export function DecideView({ site, fridayDate, ticker, source, signer, image, ho
                       The price moved.
                     </p>
                   )}
-                  <button type="button" className="primary sell" onClick={onSell} aria-disabled={build.state === "building" || undefined}>
-                    {build.state === "building" ? "Building the transaction…" : buttonLabel(dollars(live.minRaw))}
+                  <button
+                    type="button"
+                    className="primary sell"
+                    onClick={onSell}
+                    aria-disabled={build.state === "building" || undefined}
+                    aria-label={build.state === "building" ? undefined : buttonLabel(dollars(live.minRaw))}
+                  >
+                    {build.state === "building" ? (
+                      "Building the transaction…"
+                    ) : (
+                      <>
+                        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4" />
+                          <path d="M9 12h11" />
+                          <path d="M16 8l4 4-4 4" />
+                        </svg>
+                        <span>Sell</span>
+                        <span className="floor-chip">floor {usdFloor(dollars(live.minRaw))}</span>
+                      </>
+                    )}
                   </button>
                   <div className="links">
                     <a className="more" href={ticketsFit && tickets ? tickets.keep : back}>
@@ -208,6 +231,8 @@ export function DecideView({ site, fridayDate, ticker, source, signer, image, ho
                 </>
               ) : quote.kind === "cant_sell" ? (
                 <div className="verdict verdict-risk">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+<img className="state-art" src="/art/cant-sell.webp" width={512} height={512} alt="" aria-hidden="true" />
                   <p className="verdict-word">
                     <Icon kind="blocked" />
                     Can&apos;t sell

@@ -144,8 +144,8 @@ test("Not sent panel for the empty sample wallet: Jupiter's real failure, said p
   const text = words(p);
   assert.equal(p.word, "Not sent");
   assert.match(p.lead, /Nothing was signed or sent\./);
-  assert.equal(p.who, "Nobody holds the sample basket, so we built this for our own demo wallet (D91D…neJy). It's empty today, so this would fail if anyone signed it.");
-  assert.match(check_note(p), /^Our demo wallet holds no NVDAx yet\./);
+  assert.equal(p.who, "No wallet pasted, so we built this for a public wallet (D91D…neJy). It's empty today, so this would fail if anyone signed it.");
+  assert.match(check_note(p), /^That wallet holds no NVDAx yet\./);
   const check = p.rows.find((r) => r.label === "Jupiter's check");
   assert.equal(check?.value, "This would fail today");
   assert.match(check?.note ?? "", /no SOL/);

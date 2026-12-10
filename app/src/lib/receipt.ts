@@ -160,7 +160,7 @@ export function pageModel(r: Receipt): PageModel {
     selling: r.selling,
     keeping: r.keeping,
     keepLink: r.state === "pending" ? { line: keepLine(), back: { text: `Back to ${ticket.ticker}`, href: `/${ticket.ticker}` } } : null,
-    onward: r.state === "graded" ? { text: `See ${ticket.ticker} now`, href: `/${ticket.ticker}` } : null,
+    onward: r.state === "graded" ? (r.sample ? { text: "Make yours", href: `/${ticket.ticker}` } : { text: `See ${ticket.ticker} now`, href: `/${ticket.ticker}` }) : null,
     fineTitle: `How this ${r.state === "graded" ? "receipt" : "ticket"} works`,
     fine,
     credits: [CREDIT, GT_CREDIT, ...(sold ? [] : [JUPITER_CREDIT]), NOT_FOR_US],

@@ -360,7 +360,7 @@ export function ReplayView(props: Props) {
               </div>
               <div className="presets" role="group" aria-label="Quick amounts">
                 {PRESETS.map((p) => (
-                  <button key={p} type="button" onClick={() => setText(p.toLocaleString("en-US"))}>
+                  <button key={p} type="button" aria-pressed={amount === p} onClick={() => setText(p.toLocaleString("en-US"))}>
                     {usdAmount(p)}
                   </button>
                 ))}

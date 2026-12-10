@@ -91,7 +91,11 @@ export default async function HoldingsPage({ searchParams }: Props) {
           </a>
         </div>
       ) : result.holdings.length === 0 ? (
+        <div className="h-empty-wrap">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+<img className="state-art" src="/art/empty-holdings.webp" width={512} height={512} alt="" aria-hidden="true" />
         <p className="h-empty">This wallet holds none of the six stock tokens we cover: {TICKERS.join(", ")}.</p>
+        </div>
       ) : (
         <ul className="h-list">
           {result.holdings.map((h, i) => (

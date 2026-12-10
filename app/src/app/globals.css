@@ -587,3 +587,25 @@ details.fine-print[open]::details-content { block-size: auto; opacity: 1; }
 .h-list > li { animation: page-in 520ms var(--ease) both; }
 .h-list > li:nth-child(2) { animation-delay: 70ms; } .h-list > li:nth-child(3) { animation-delay: 140ms; } .h-list > li:nth-child(n + 4) { animation-delay: 210ms; }
 @media (prefers-reduced-motion: reduce) { .h-list > li { animation: none; } }
+
+/* Amount pills, in thumb reach. */
+.presets { margin-left: 0; gap: 8px; margin-top: 10px; }
+.presets button { min-height: 40px; padding: 0 16px; border: 1.5px solid var(--press-brown); border-radius: 999px; text-decoration: none; transition: background-color 180ms var(--ease), color 180ms var(--ease), scale 120ms var(--ease); }
+.presets button:hover { background: var(--pink-tint); }
+.presets button:active { scale: 0.95; }
+.presets button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--pink-pages); }
+
+/* The replay's honesty line, as a chip. */
+.replay-tag { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px 5px 10px; border-radius: 999px; background: var(--pink-tint); color: var(--ink); }
+.replay-tag::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--press-brown); }
+
+/* State art: printed objects beside a verdict. */
+.state-art { display: block; width: clamp(140px, 40vw, 200px); height: auto; margin: 4px 0 12px; animation: page-in 600ms var(--ease) both; }
+.h-empty-wrap { display: grid; justify-items: center; text-align: center; gap: 8px; padding: 24px 0; }
+
+/* Sell: one word, an icon, the floor as a chip. */
+.sell { display: inline-flex; align-items: center; justify-content: center; gap: 10px; font-size: var(--t-then); font-weight: 750; }
+.floor-chip { padding: 4px 10px; border-radius: 999px; background: rgb(243 178 153 / 0.18); color: var(--pink-pages); font-size: var(--t-small); font-weight: 650; }
+.not-sent { position: relative; }
+.ns-stamp { position: absolute; right: 20px; top: -22px; margin: 0; border-color: var(--pink-pages); color: var(--pink-pages); background: var(--risk-ink); mix-blend-mode: normal; }
+.ns-stamp .rc-stamp-fig { font-size: 22px; text-transform: uppercase; letter-spacing: 0.06em; }

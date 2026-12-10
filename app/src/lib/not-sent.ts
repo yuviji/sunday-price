@@ -68,7 +68,7 @@ export function notSentPanel(post: ActionPost, tx: Described, ticker: Ticker, sh
   if (sim === null) {
     rows.push({ label: "Jupiter's check", value: "Simulated on mainnet with no error", note: slot.trim() || undefined });
   } else if (post.details.sample && short) {
-    rows.push({ label: "Jupiter's check", value: "This would fail today", note: `Our demo wallet ${holdsLine}. ${plainSimulationError(sim)}${slot}` });
+    rows.push({ label: "Jupiter's check", value: "This would fail today", note: `That wallet ${holdsLine}. ${plainSimulationError(sim)}${slot}` });
   } else {
     rows.push({ label: "Jupiter's check", value: "Simulated on mainnet: this would fail", note: `${plainSimulationError(sim)}${slot}` });
   }
@@ -78,7 +78,7 @@ export function notSentPanel(post: ActionPost, tx: Described, ticker: Ticker, sh
 
   const who =
     source === "sample"
-      ? `Nobody holds the sample basket, so we built this for our own demo wallet (${shortAddress(post.details.account)}). ${
+      ? `No wallet pasted, so we built this for a public wallet (${shortAddress(post.details.account)}). ${
           !short ? "This page never signs." : held === 0n ? "It's empty today, so this would fail if anyone signed it." : `It ${holdsLine}, so this would fail if anyone signed it.`
         }`
       : "Built for the wallet you pasted. Only its owner can sign it, in their own wallet. This page can't.";
