@@ -89,6 +89,9 @@ function Result({ answer, stale, reload, pending }: { answer: Answer; stale: boo
             </p>
           </div>
           {friday.ok && typeof amount === "number" && <Delta diff={quote.outUsdc - amount} />}
+          <p className="cg-mark">
+            <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">Data by CoinGecko API</a>
+          </p>
           {stale && <Stale time={dayTime(quote.quotedAt)} onRefresh={reload} pending={pending} />}
         </>
       );

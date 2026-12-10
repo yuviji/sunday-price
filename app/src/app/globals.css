@@ -613,3 +613,5 @@ details.fine-print[open]::details-content { block-size: auto; opacity: 1; }
 .delta.is-down { background: var(--risk-ink); }
 
 .top .coin { width: 40px; height: 40px; box-shadow: 0 0 0 3px var(--pink-pages), 0 0 0 4.5px var(--ink); }
+.cg-mark { margin-top: 8px; font-size: 13px; font-weight: 650; color: var(--press-brown); }
+.cg-mark a { text-decoration-color: rgb(85 48 31 / 0.4); }
