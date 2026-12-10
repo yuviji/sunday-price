@@ -56,7 +56,7 @@ REFERENCE_LABEL = "Reference at Friday's regular-session close"  # Jupiter snaps
 REFERENCE_MISSING = "Last close unavailable"
 # The reference must have been fetched in the last five minutes before the bell, and never after it.
 REFERENCE_WINDOW = timedelta(minutes=5)
-# Default since Dec 5 (the option a): a GeckoTerminal 1-minute candle. Never call this number a close.
+# Default since Dec 5 (option a): a GeckoTerminal 1-minute candle. Never call this number a close.
 ONCHAIN_LABEL = "Friday · 1:00 PM PT · on-chain price"
 ONCHAIN_DEFAULT = REPO / "data" / "friday-backfill" / "reference.json"
 ONCHAIN_SOURCE = "GeckoTerminal 1-minute OHLCV, deepest USDC pool, empty minutes skipped"
@@ -318,7 +318,7 @@ def check_saved_candles(ref_path, symbol, row, opened, day):
 
 
 def load_onchain_reference(path, day, symbol, unknowns):
-    """Friday's on-chain reference (the option a). Never filled from live data, a later snapshot or another date."""
+    """Friday's on-chain reference (option a). Never filled from live data, a later snapshot or another date."""
     bell = bell_pt(day)
     out = {"label": ONCHAIN_LABEL, "status": REFERENCE_MISSING, "reason": None, "reference_price": None,
            "close_date": day.isoformat(), "bell_pt": bell.isoformat(), "reference_file": str(path),
