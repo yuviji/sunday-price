@@ -13,8 +13,8 @@ export const NO_MONDAY_TRADE = "No trade at 6:30 AM PT";
 export { NOT_FOR_US } from "./constants.ts";
 
 export const REPLAY_DEFAULT_TICKER: Ticker = "NVDAx";
-/** The Jensen Huang weekend, Fri Nov 20 to Mon Nov 23 2026. */
-export const REPLAY_DEFAULT_WEEKEND = "2026-11-20";
+/** The latest full weekend, Fri Dec 4 to Mon Dec 7 2026. */
+export const REPLAY_DEFAULT_WEEKEND = "2026-12-04";
 export const REPLAY_DEFAULT_AMOUNT = 1000;
 export const REPLAY_MIN_AMOUNT = 1;
 export const REPLAY_MAX_AMOUNT = 1_000_000;

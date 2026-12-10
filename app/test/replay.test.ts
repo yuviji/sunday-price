@@ -152,21 +152,21 @@ test("every figure is the rounded ratio of two real points, and a missing point 
   }
 });
 
-test("coverage matches the archive: 25 weekends each (Jun 12 to Nov 27), Dec 4 held back until its Monday", () => {
+test("coverage matches the archive: 26 weekends each (Jun 12 to Dec 4)", () => {
   for (const t of TICKERS) {
     const ws = replayWeekends(t);
-    assert.equal(ws.length, 25, t);
+    assert.equal(ws.length, 26, t);
     assert.equal(ws[0].friday, "2026-06-12");
-    assert.equal(ws[ws.length - 1].friday, "2026-11-27");
+    assert.equal(ws[ws.length - 1].friday, "2026-12-04");
     assert.deepEqual([...ws].sort((a, b) => a.friday.localeCompare(b.friday)), ws);
   }
-  assert.deepEqual(REPLAY_FILE.excluded.map((e) => `${e.ticker} ${e.friday}`), TICKERS.map((t) => `${t} 2026-12-04`));
+  assert.deepEqual(REPLAY_FILE.excluded, []);
   const withFriday = (t: (typeof TICKERS)[number]) => replayWeekends(t).filter((w) => w.fridayPoint).length;
   const allThree = (t: (typeof TICKERS)[number]) => replayWeekends(t).filter((w) => w.fridayPoint && w.mondayPoint).length;
-  assert.equal(withFriday("NVDAx"), 24);
+  assert.equal(withFriday("NVDAx"), 25);
   assert.deepEqual(replayWeekends("NVDAx").filter((w) => !w.fridayPoint).map((w) => w.friday), ["2026-07-03"]);
-  assert.equal(withFriday("AAPLx"), 17);
-  assert.equal(allThree("AAPLx"), 15);
+  assert.equal(withFriday("AAPLx"), 18);
+  assert.equal(allThree("AAPLx"), 16);
 });
 
 test("only AAPLx Sep 25 fails the Friday cross-checks; multiplier steps are carried", () => {
@@ -206,10 +206,10 @@ test("amount: whole dollars from $1 to $1,000,000, commas and $ stripped, empty 
   assert.deepEqual(checkReplayAmount("0"), { ok: false, message: "Pick an amount from $1 to $1,000,000." });
 });
 
-test("query: defaults to NVDAx, the Huang weekend and $1,000; bad t or w falls back with a notice", () => {
+test("query: defaults to NVDAx, the Dec 4 weekend and $1,000; bad t or w falls back with a notice", () => {
   const d = parseReplayQuery({});
   assert.equal(d.ticker, "NVDAx");
-  assert.equal(d.weekend.friday, "2026-11-20");
+  assert.equal(d.weekend.friday, "2026-12-04");
   assert.deepEqual(d.amount, { ok: true, amount: 1000 });
   assert.equal(d.notice, null);
 
@@ -218,12 +218,12 @@ test("query: defaults to NVDAx, the Huang weekend and $1,000; bad t or w falls b
   assert.equal(q.weekend.friday, "2026-09-25");
   assert.deepEqual(q.amount, { ok: true, amount: 2500 });
 
-  const bad = parseReplayQuery({ t: "DOGE", w: "2026-12-04", a: "12.5" });
+  const bad = parseReplayQuery({ t: "DOGE", w: "2026-12-11", a: "12.5" });
   assert.equal(bad.ticker, "NVDAx");
-  assert.equal(bad.weekend.friday, "2026-11-20");
+  assert.equal(bad.weekend.friday, "2026-12-04");
   assert.equal(bad.amount.ok, false);
   assert.equal(bad.amountText, "12.5");
-  assert.equal(bad.notice, "No replay for DOGE. No replay for the weekend of 2026-12-04.");
+  assert.equal(bad.notice, "No replay for DOGE. No replay for the weekend of 2026-12-11.");
 });
 
 test("weekend names and percent text", () => {
@@ -264,7 +264,7 @@ test("strip: one bar per weekend, Friday to Monday 6:30 AM PT; a missing end is 
   for (const t of TICKERS) {
     const bars = stripBars(t);
     const ws = replayWeekends(t);
-    assert.equal(bars.length, 25);
+    assert.equal(bars.length, 26);
     bars.forEach((b, i) => {
       const v = replay(ws[i], t, 1000);
       assert.equal(b.friday, ws[i].friday);
@@ -280,7 +280,7 @@ test("strip: one bar per weekend, Friday to Monday 6:30 AM PT; a missing end is 
   assert.equal(stripBars("AAPLx").filter((b) => b.kind === "no_friday").length, 8);
   // Most NVDAx weekends are quiet; one is not.
   const moves = nv.flatMap((b) => (b.pct === null ? [] : [Math.abs(b.pct)]));
-  assert.equal(moves.length, 24);
+  assert.equal(moves.length, 25);
   assert.equal(moves.filter((m) => m < 2).length, 18);
   assert.equal(nv.reduce((a, b) => ((b.pct ?? 0) > (a.pct ?? 0) ? b : a)).friday, "2026-11-20");
   assert.equal(nv.find((b) => b.friday === "2026-11-06")?.marked, true);
@@ -347,7 +347,7 @@ test("strip readout names its reference: the percent is Friday to Monday", () =>
 });
 
 test("strip months: only the first and the last month, each where it starts", () => {
-  for (const t of TICKERS) assert.deepEqual(stripMonths(stripBars(t)), [{ i: 0, month: "Jun" }, { i: 21, month: "Nov" }], t);
+  for (const t of TICKERS) assert.deepEqual(stripMonths(stripBars(t)), [{ i: 0, month: "Jun" }, { i: 25, month: "Dec" }], t);
   assert.deepEqual(stripMonths([{ friday: "2026-06-12" }, { friday: "2026-06-19" }]), [{ i: 0, month: "Jun" }]);
   assert.deepEqual(stripMonths([]), []);
 });

@@ -1,7 +1,7 @@
 {
  "schema": "weekend-history/v1",
  "generated_by": "data/weekend-history/derive.py (reads only data/weekend-history/; no network)",
- "archive_manifest_sha256": "f982a6506c060f754487feb7a75f90a1dfad7a944f857a3cc312f1daa0533edc",
+ "archive_manifest_sha256": "ef64bf2659cdd1cafc6eb32a5943047dea4ae993f99148cc89be9b4340522d19",
  "archive_runs": [
   {
    "argv": [
@@ -39,6 +39,29 @@
    ],
    "ended_at_utc": "2026-12-06T22:36:32Z",
    "started_at_utc": "2026-12-06T22:35:40Z"
+  },
+  {
+   "argv": [],
+   "ended_at_utc": "2026-12-08T08:57:03Z",
+   "started_at_utc": "2026-12-08T06:32:33Z"
+  },
+  {
+   "argv": [],
+   "ended_at_utc": "2026-12-08T11:10:18Z",
+   "started_at_utc": "2026-12-08T08:58:06Z"
+  },
+  {
+   "argv": [
+    "--steps",
+    "archive",
+    "--tickers",
+    "CRCLx",
+    "--fridays",
+    "2026-12-04",
+    "--no-coingecko"
+   ],
+   "ended_at_utc": "2026-12-10T00:48:46Z",
+   "started_at_utc": "2026-12-10T00:48:39Z"
   }
  ],
  "window_probes": [
@@ -177,6 +200,278 @@
    ],
    "started_at_utc": "2026-12-06T22:35:48Z",
    "ticker": "NVDAx"
+  },
+  {
+   "ended_at_utc": "2026-12-08T08:57:03Z",
+   "first_served_before_pt": "2026-06-08T06:00:00-07:00",
+   "last_refused_before_pt": "2026-06-08T00:00:00-07:00",
+   "pool": "49iMatQtoyabsYAQc8GafVq6aeBFVDxSRH44oiatyyw6",
+   "results": [
+    {
+     "before_pt": "2026-06-05T00:00:00-07:00",
+     "fetched_at_utc": "2026-12-08T08:52:47Z",
+     "file": "raw/_window-probe/20261208T085247Z/before-1780642800.json.gz",
+     "http_status": 401
+    },
+    {
+     "before_pt": "2026-06-05T06:00:00-07:00",
+     "fetched_at_utc": "2026-12-08T08:52:49Z",
+     "file": "raw/_window-probe/20261208T085247Z/before-1780664400.json.gz",
+     "http_status": 401
+    },
+    {
+     "before_pt": "2026-06-05T12:00:00-07:00",
+     "fetched_at_utc": "2026-12-08T08:53:22Z",
+     "file": "raw/_window-probe/20261208T085247Z/before-1780686000.json.gz",
+     "http_status": 401
+    },
+    {
+     "before_pt": "2026-06-05T18:00:00-07:00",
+     "fetched_at_utc": "2026-12-08T08:53:24Z",
+     "file": "raw/_window-probe/20261208T085247Z/before-1780707600.json.gz",
+     "http_status": 401
+    },
+    {
+     "before_pt": "2026-06-06T00:00:00-07:00",
+     "fetched_at_utc": "2026-12-08T08:53:26Z",
+     "file": "raw/_window-probe/20261208T085247Z/before-1780729200.json.gz",
+     "http_status": 401
+    },
+    {
+     "before_pt": "2026-06-06T06:00:00-07:00",
+     "fetched_at_utc": "2026-12-08T08:53:58Z",
+     "file": "raw/_window-probe/20261208T085247Z/before-1780750800.json.gz",
+     "http_status": 401
+    },
+    {
+     "before_pt": "2026-06-06T12:00:00-07:00",
+     "fetched_at_utc": "2026-12-08T08:54:01Z",
+     "file": "raw/_window-probe/20261208T085247Z/before-1780772400.json.gz",
+     "http_status": 401
+    },
+    {
+     "before_pt": "2026-06-06T18:00:00-07:00",
+     "fetched_at_utc": "2026-12-08T08:54:03Z",
+     "file": "raw/_window-probe/20261208T085247Z/before-1780794000.json.gz",
+     "http_status": 401
+    },
+    {
+     "before_pt": "2026-06-07T00:00:00-07:00",
+     "fetched_at_utc": "2026-12-08T08:54:35Z",
+     "file": "raw/_window-probe/20261208T085247Z/before-1780815600.json.gz",
+     "http_status": 401
+    },
+    {
+     "before_pt": "2026-06-07T06:00:00-07:00",
+     "fetched_at_utc": "2026-12-08T08:54:37Z",
+     "file": "raw/_window-probe/20261208T085247Z/before-1780837200.json.gz",
+     "http_status": 401
+    },
+    {
+     "before_pt": "2026-06-07T12:00:00-07:00",
+     "fetched_at_utc": "2026-12-08T08:55:10Z",
+     "file": "raw/_window-probe/20261208T085247Z/before-1780858800.json.gz",
+     "http_status": 401
+    },
+    {
+     "before_pt": "2026-06-07T18:00:00-07:00",
+     "fetched_at_utc": "2026-12-08T08:55:12Z",
+     "file": "raw/_window-probe/20261208T085247Z/before-1780880400.json.gz",
+     "http_status": 401
+    },
+    {
+     "before_pt": "2026-06-08T00:00:00-07:00",
+     "fetched_at_utc": "2026-12-08T08:55:44Z",
+     "file": "raw/_window-probe/20261208T085247Z/before-1780902000.json.gz",
+     "http_status": 401
+    },
+    {
+     "before_pt": "2026-06-08T06:00:00-07:00",
+     "fetched_at_utc": "2026-12-08T08:55:46Z",
+     "file": "raw/_window-probe/20261208T085247Z/before-1780923600.json.gz",
+     "http_status": 200
+    },
+    {
+     "before_pt": "2026-06-08T12:00:00-07:00",
+     "fetched_at_utc": "2026-12-08T08:55:49Z",
+     "file": "raw/_window-probe/20261208T085247Z/before-1780945200.json.gz",
+     "http_status": 200
+    },
+    {
+     "before_pt": "2026-06-08T18:00:00-07:00",
+     "fetched_at_utc": "2026-12-08T08:56:21Z",
+     "file": "raw/_window-probe/20261208T085247Z/before-1780966800.json.gz",
+     "http_status": 200
+    },
+    {
+     "before_pt": "2026-06-09T00:00:00-07:00",
+     "fetched_at_utc": "2026-12-08T08:56:23Z",
+     "file": "raw/_window-probe/20261208T085247Z/before-1780988400.json.gz",
+     "http_status": 200
+    },
+    {
+     "before_pt": "2026-06-09T06:00:00-07:00",
+     "fetched_at_utc": "2026-12-08T08:56:25Z",
+     "file": "raw/_window-probe/20261208T085247Z/before-1781010000.json.gz",
+     "http_status": 200
+    },
+    {
+     "before_pt": "2026-06-09T12:00:00-07:00",
+     "fetched_at_utc": "2026-12-08T08:56:58Z",
+     "file": "raw/_window-probe/20261208T085247Z/before-1781031600.json.gz",
+     "http_status": 200
+    },
+    {
+     "before_pt": "2026-06-09T18:00:00-07:00",
+     "fetched_at_utc": "2026-12-08T08:57:00Z",
+     "file": "raw/_window-probe/20261208T085247Z/before-1781053200.json.gz",
+     "http_status": 200
+    },
+    {
+     "before_pt": "2026-06-10T00:00:00-07:00",
+     "fetched_at_utc": "2026-12-08T08:57:02Z",
+     "file": "raw/_window-probe/20261208T085247Z/before-1781074800.json.gz",
+     "http_status": 200
+    }
+   ],
+   "started_at_utc": "2026-12-08T08:52:47Z",
+   "ticker": "NVDAx"
+  },
+  {
+   "ended_at_utc": "2026-12-08T11:10:18Z",
+   "first_served_before_pt": "2026-06-08T06:00:00-07:00",
+   "last_refused_before_pt": "2026-06-08T00:00:00-07:00",
+   "pool": "49iMatQtoyabsYAQc8GafVq6aeBFVDxSRH44oiatyyw6",
+   "results": [
+    {
+     "before_pt": "2026-06-05T00:00:00-07:00",
+     "fetched_at_utc": "2026-12-08T11:05:32Z",
+     "file": "raw/_window-probe/20261208T110532Z/before-1780642800.json.gz",
+     "http_status": 401
+    },
+    {
+     "before_pt": "2026-06-05T06:00:00-07:00",
+     "fetched_at_utc": "2026-12-08T11:05:35Z",
+     "file": "raw/_window-probe/20261208T110532Z/before-1780664400.json.gz",
+     "http_status": 401
+    },
+    {
+     "before_pt": "2026-06-05T12:00:00-07:00",
+     "fetched_at_utc": "2026-12-08T11:06:07Z",
+     "file": "raw/_window-probe/20261208T110532Z/before-1780686000.json.gz",
+     "http_status": 401
+    },
+    {
+     "before_pt": "2026-06-05T18:00:00-07:00",
+     "fetched_at_utc": "2026-12-08T11:06:09Z",
+     "file": "raw/_window-probe/20261208T110532Z/before-1780707600.json.gz",
+     "http_status": 401
+    },
+    {
+     "before_pt": "2026-06-06T00:00:00-07:00",
+     "fetched_at_utc": "2026-12-08T11:06:42Z",
+     "file": "raw/_window-probe/20261208T110532Z/before-1780729200.json.gz",
+     "http_status": 401
+    },
+    {
+     "before_pt": "2026-06-06T06:00:00-07:00",
+     "fetched_at_utc": "2026-12-08T11:06:44Z",
+     "file": "raw/_window-probe/20261208T110532Z/before-1780750800.json.gz",
+     "http_status": 401
+    },
+    {
+     "before_pt": "2026-06-06T12:00:00-07:00",
+     "fetched_at_utc": "2026-12-08T11:06:46Z",
+     "file": "raw/_window-probe/20261208T110532Z/before-1780772400.json.gz",
+     "http_status": 401
+    },
+    {
+     "before_pt": "2026-06-06T18:00:00-07:00",
+     "fetched_at_utc": "2026-12-08T11:07:18Z",
+     "file": "raw/_window-probe/20261208T110532Z/before-1780794000.json.gz",
+     "http_status": 401
+    },
+    {
+     "before_pt": "2026-06-07T00:00:00-07:00",
+     "fetched_at_utc": "2026-12-08T11:07:20Z",
+     "file": "raw/_window-probe/20261208T110532Z/before-1780815600.json.gz",
+     "http_status": 401
+    },
+    {
+     "before_pt": "2026-06-07T06:00:00-07:00",
+     "fetched_at_utc": "2026-12-08T11:07:53Z",
+     "file": "raw/_window-probe/20261208T110532Z/before-1780837200.json.gz",
+     "http_status": 401
+    },
+    {
+     "before_pt": "2026-06-07T12:00:00-07:00",
+     "fetched_at_utc": "2026-12-08T11:07:55Z",
+     "file": "raw/_window-probe/20261208T110532Z/before-1780858800.json.gz",
+     "http_status": 401
+    },
+    {
+     "before_pt": "2026-06-07T18:00:00-07:00",
+     "fetched_at_utc": "2026-12-08T11:07:57Z",
+     "file": "raw/_window-probe/20261208T110532Z/before-1780880400.json.gz",
+     "http_status": 401
+    },
+    {
+     "before_pt": "2026-06-08T00:00:00-07:00",
+     "fetched_at_utc": "2026-12-08T11:08:30Z",
+     "file": "raw/_window-probe/20261208T110532Z/before-1780902000.json.gz",
+     "http_status": 401
+    },
+    {
+     "before_pt": "2026-06-08T06:00:00-07:00",
+     "fetched_at_utc": "2026-12-08T11:08:32Z",
+     "file": "raw/_window-probe/20261208T110532Z/before-1780923600.json.gz",
+     "http_status": 200
+    },
+    {
+     "before_pt": "2026-06-08T12:00:00-07:00",
+     "fetched_at_utc": "2026-12-08T11:08:34Z",
+     "file": "raw/_window-probe/20261208T110532Z/before-1780945200.json.gz",
+     "http_status": 200
+    },
+    {
+     "before_pt": "2026-06-08T18:00:00-07:00",
+     "fetched_at_utc": "2026-12-08T11:09:06Z",
+     "file": "raw/_window-probe/20261208T110532Z/before-1780966800.json.gz",
+     "http_status": 200
+    },
+    {
+     "before_pt": "2026-06-09T00:00:00-07:00",
+     "fetched_at_utc": "2026-12-08T11:09:08Z",
+     "file": "raw/_window-probe/20261208T110532Z/before-1780988400.json.gz",
+     "http_status": 200
+    },
+    {
+     "before_pt": "2026-06-09T06:00:00-07:00",
+     "fetched_at_utc": "2026-12-08T11:09:11Z",
+     "file": "raw/_window-probe/20261208T110532Z/before-1781010000.json.gz",
+     "http_status": 200
+    },
+    {
+     "before_pt": "2026-06-09T12:00:00-07:00",
+     "fetched_at_utc": "2026-12-08T11:09:43Z",
+     "file": "raw/_window-probe/20261208T110532Z/before-1781031600.json.gz",
+     "http_status": 200
+    },
+    {
+     "before_pt": "2026-06-09T18:00:00-07:00",
+     "fetched_at_utc": "2026-12-08T11:09:45Z",
+     "file": "raw/_window-probe/20261208T110532Z/before-1781053200.json.gz",
+     "http_status": 200
+    },
+    {
+     "before_pt": "2026-06-10T00:00:00-07:00",
+     "fetched_at_utc": "2026-12-08T11:10:18Z",
+     "file": "raw/_window-probe/20261208T110532Z/before-1781074800.json.gz",
+     "http_status": 200
+    }
+   ],
+   "started_at_utc": "2026-12-08T11:05:32Z",
+   "ticker": "NVDAx"
   }
  ],
  "unit": "USD per raw token, as GeckoTerminal reports it (1-minute candle close, currency=usd, token=base). This is not a per-share price: per share = raw price / the mint's scaledUiAmount multiplier. The mint stores only its current multiplier, the one before it and the time of that last step (archived from the Solana RPC), so close_usd_per_share is given only where the multiplier in force is known: from the last step on, or always for a mint whose multiplier was never changed. The ratio of two prices inside one weekend is the same per raw token and per share unless the multiplier changed inside that weekend; see multiplier_change_in_window.",
@@ -216,8 +511,8 @@
     "nvidia-xstock"
    ],
    "multiplier": {
-    "read_utc": "2026-12-06T22:35:40Z",
-    "source": "raw/NVDAx/solana-rpc/getAccountInfo-Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh-20261206T223540Z.json.gz",
+    "read_utc": "2026-12-08T11:05:25Z",
+    "source": "raw/NVDAx/solana-rpc/getAccountInfo-Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh-20261208T110525Z.json.gz",
     "scaled_ui_amount_config": {
      "authority": "S7vYFFWH6BjJyEsdrPQpqpYTqLTrPRK6KW3VwsJuRaS",
      "multiplier": "1.001701196801074",
@@ -4615,7 +4910,7 @@
       "stale": false,
       "label": "Friday · 1:00 PM PT · on-chain price",
       "traded_line": "Traded 12:59 PM PT",
-      "source": "raw/NVDAx/geckoterminal/deep-49iMatQtoyabsYAQc8GafVq6aeBFVDxSRH44oiatyyw6/2026-12-04/before-1796425440.json.gz",
+      "source": "raw/NVDAx/geckoterminal/deep-49iMatQtoyabsYAQc8GafVq6aeBFVDxSRH44oiatyyw6/2026-12-04/before-1796482080.json.gz",
       "close_usd_per_share": 138.98144795625424,
       "second_pool": {
        "traded_pt": "2026-12-04T12:59:00-08:00",
@@ -4624,7 +4919,7 @@
        "minutes_before_point": 0,
        "same_minute": true,
        "inside_5_minute_window": true,
-       "source": "raw/NVDAx/geckoterminal/second-6R4r93V5fcMzc13CL2enEepDSYcr4Qx3ptZBDwudTXCo/2026-12-04/before-1796473500.json.gz",
+       "source": "raw/NVDAx/geckoterminal/second-6R4r93V5fcMzc13CL2enEepDSYcr4Qx3ptZBDwudTXCo/2026-12-04/before-1796474040.json.gz",
        "diff_pct": 0.49041672734098096,
        "disagrees_over_1pct": false
       },
@@ -4656,7 +4951,7 @@
       "stale": false,
       "label": "Sunday · 1:00 PM PT · on-chain price",
       "traded_line": "Traded 12:59 PM PT",
-      "source": "raw/NVDAx/geckoterminal/deep-49iMatQtoyabsYAQc8GafVq6aeBFVDxSRH44oiatyyw6/2026-12-04/before-1796594880.json.gz",
+      "source": "raw/NVDAx/geckoterminal/deep-49iMatQtoyabsYAQc8GafVq6aeBFVDxSRH44oiatyyw6/2026-12-04/before-1796655600.json.gz",
       "close_usd_per_share": 139.95187678737346,
       "second_pool": {
        "traded_pt": "2026-12-06T12:59:00-08:00",
@@ -4665,7 +4960,7 @@
        "minutes_before_point": 0,
        "same_minute": true,
        "inside_5_minute_window": true,
-       "source": "raw/NVDAx/geckoterminal/second-6R4r93V5fcMzc13CL2enEepDSYcr4Qx3ptZBDwudTXCo/2026-12-04/before-1796594880.json.gz",
+       "source": "raw/NVDAx/geckoterminal/second-6R4r93V5fcMzc13CL2enEepDSYcr4Qx3ptZBDwudTXCo/2026-12-04/before-1796595420.json.gz",
        "diff_pct": 0.0,
        "disagrees_over_1pct": false
       },
@@ -4690,10 +4985,92 @@
       "ratio_vs_friday": 1.006982434313281,
       "ratio_vs_friday_per_share": 1.006982434313281
      },
-     "monday_0630_point": null,
-     "monday_0630_point_null_reason": "Monday 6:30 AM PT had not happened when the archive was fetched",
-     "monday_last_before_0630_point": null,
-     "monday_last_before_0630_point_null_reason": "Monday 6:30 AM PT had not happened when the archive was fetched",
+     "monday_0630_point": {
+      "traded_pt": "2026-12-07T06:30:00-08:00",
+      "traded_utc": "2026-12-07T14:30:00Z",
+      "close_usd_per_raw_token": 130.0627321279605,
+      "volume_usd": 61353.99179870985,
+      "minutes_before_anchor": 0,
+      "stale": false,
+      "label": "Monday · 6:30 AM PT · on-chain price",
+      "traded_line": "Traded 6:30 AM PT",
+      "source": "raw/NVDAx/geckoterminal/deep-49iMatQtoyabsYAQc8GafVq6aeBFVDxSRH44oiatyyw6/2026-12-04/before-1796655600.json.gz",
+      "close_usd_per_share": 129.69697439800092,
+      "second_pool": {
+       "traded_pt": "2026-12-07T06:30:00-08:00",
+       "close_usd_per_raw_token": 130.0627321279605,
+       "volume_usd": 1149.9266326458644,
+       "minutes_before_point": 0,
+       "same_minute": true,
+       "inside_5_minute_window": true,
+       "source": "raw/NVDAx/geckoterminal/second-6R4r93V5fcMzc13CL2enEepDSYcr4Qx3ptZBDwudTXCo/2026-12-04/before-1796655600.json.gz",
+       "diff_pct": 0.0,
+       "disagrees_over_1pct": false
+      },
+      "coingecko_hour": {
+       "nearest_utc": "2026-12-07T15:00:00Z",
+       "price_usd": 129.55774831728985,
+       "diff_pct": -0.388261727559136,
+       "bracket": [
+        [
+         "2026-12-07T14:00:00Z",
+         130.96446801407785
+        ],
+        [
+         "2026-12-07T15:00:00Z",
+         129.55774831728985
+        ]
+       ],
+       "inside_bracket": true,
+       "outside_bracket_pct": 0.0,
+       "disagrees_over_1pct": false
+      },
+      "ratio_vs_friday": 0.933196310048693,
+      "ratio_vs_friday_per_share": 0.933196310048693
+     },
+     "monday_last_before_0630_point": {
+      "traded_pt": "2026-12-07T06:29:00-08:00",
+      "traded_utc": "2026-12-07T14:29:00Z",
+      "close_usd_per_raw_token": 129.5330145002732,
+      "volume_usd": 132.165192782889,
+      "minutes_before_anchor": 0,
+      "stale": false,
+      "label": "Monday · last trade 6:29 AM PT · on-chain price",
+      "traded_line": "Traded 6:29 AM PT",
+      "source": "raw/NVDAx/geckoterminal/deep-49iMatQtoyabsYAQc8GafVq6aeBFVDxSRH44oiatyyw6/2026-12-04/before-1796655600.json.gz",
+      "close_usd_per_share": 129.16874642314386,
+      "second_pool": {
+       "traded_pt": "2026-12-07T06:29:00-08:00",
+       "close_usd_per_raw_token": 129.85253542167453,
+       "volume_usd": 224.01643372394648,
+       "minutes_before_point": 0,
+       "same_minute": true,
+       "inside_5_minute_window": true,
+       "source": "raw/NVDAx/geckoterminal/second-6R4r93V5fcMzc13CL2enEepDSYcr4Qx3ptZBDwudTXCo/2026-12-04/before-1796655600.json.gz",
+       "diff_pct": 0.24667141626713018,
+       "disagrees_over_1pct": false
+      },
+      "coingecko_hour": {
+       "nearest_utc": "2026-12-07T14:00:00Z",
+       "price_usd": 130.96446801407785,
+       "diff_pct": 1.1050877796112912,
+       "bracket": [
+        [
+         "2026-12-07T14:00:00Z",
+         130.96446801407785
+        ],
+        [
+         "2026-12-07T15:00:00Z",
+         129.55774831728985
+        ]
+       ],
+       "inside_bracket": false,
+       "outside_bracket_pct": 0.019094604655101044,
+       "disagrees_over_1pct": false
+      },
+      "ratio_vs_friday": 0.9293956015179881,
+      "ratio_vs_friday_per_share": 0.9293956015179881
+     },
      "status": "ok",
      "friday_cross_checks_pass": true,
      "flags": []
@@ -4708,8 +5085,8 @@
     "sp500-xstock"
    ],
    "multiplier": {
-    "read_utc": "2026-12-06T22:35:41Z",
-    "source": "raw/SPYx/solana-rpc/getAccountInfo-XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W-20261206T223541Z.json.gz",
+    "read_utc": "2026-12-08T11:05:26Z",
+    "source": "raw/SPYx/solana-rpc/getAccountInfo-XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W-20261208T110526Z.json.gz",
     "scaled_ui_amount_config": {
      "authority": "S7vYFFWH6BjJyEsdrPQpqpYTqLTrPRK6KW3VwsJuRaS",
      "multiplier": "1.0057321559499792",
@@ -8669,7 +9046,7 @@
       "stale": false,
       "label": "Friday · 1:00 PM PT · on-chain price",
       "traded_line": "Traded 12:58 PM PT",
-      "source": "raw/SPYx/geckoterminal/deep-6truu3rZuiB9rKQg4VYC3Dt3QwV7DgwGqXrYUcrvnDDE/2026-12-04/before-1796595120.json.gz",
+      "source": "raw/SPYx/geckoterminal/deep-6truu3rZuiB9rKQg4VYC3Dt3QwV7DgwGqXrYUcrvnDDE/2026-12-04/before-1796476800.json.gz",
       "close_usd_per_share": 729.4250531988899,
       "second_pool": {
        "traded_pt": "2026-12-04T12:58:00-08:00",
@@ -8678,7 +9055,7 @@
        "minutes_before_point": 0,
        "same_minute": true,
        "inside_5_minute_window": true,
-       "source": "raw/SPYx/geckoterminal/second-4pCZCVEiYyT4efNdXUdL2tJF8VGMgiMXrZWq6FiNXhRw/2026-12-04/before-1796467740.json.gz",
+       "source": "raw/SPYx/geckoterminal/second-4pCZCVEiYyT4efNdXUdL2tJF8VGMgiMXrZWq6FiNXhRw/2026-12-04/before-1796467980.json.gz",
        "diff_pct": -0.5510380898432254,
        "disagrees_over_1pct": false
       },
@@ -8710,7 +9087,7 @@
       "stale": false,
       "label": "Sunday · last trade 12:28 PM PT · on-chain price",
       "traded_line": "Traded 12:28 PM PT",
-      "source": "raw/SPYx/geckoterminal/deep-6truu3rZuiB9rKQg4VYC3Dt3QwV7DgwGqXrYUcrvnDDE/2026-12-04/before-1796595120.json.gz",
+      "source": "raw/SPYx/geckoterminal/deep-6truu3rZuiB9rKQg4VYC3Dt3QwV7DgwGqXrYUcrvnDDE/2026-12-04/before-1796655600.json.gz",
       "close_usd_per_share": 728.8260641752028,
       "second_pool": {
        "traded_pt": "2026-12-06T12:28:00-08:00",
@@ -8719,7 +9096,7 @@
        "minutes_before_point": 0,
        "same_minute": true,
        "inside_5_minute_window": true,
-       "source": "raw/SPYx/geckoterminal/second-4pCZCVEiYyT4efNdXUdL2tJF8VGMgiMXrZWq6FiNXhRw/2026-12-04/before-1796595120.json.gz",
+       "source": "raw/SPYx/geckoterminal/second-4pCZCVEiYyT4efNdXUdL2tJF8VGMgiMXrZWq6FiNXhRw/2026-12-04/before-1796595360.json.gz",
        "diff_pct": -0.011364235616251328,
        "disagrees_over_1pct": false
       },
@@ -8744,10 +9121,92 @@
       "ratio_vs_friday": 0.9991788203310809,
       "ratio_vs_friday_per_share": 0.9991788203310809
      },
-     "monday_0630_point": null,
-     "monday_0630_point_null_reason": "Monday 6:30 AM PT had not happened when the archive was fetched",
-     "monday_last_before_0630_point": null,
-     "monday_last_before_0630_point_null_reason": "Monday 6:30 AM PT had not happened when the archive was fetched",
+     "monday_0630_point": {
+      "traded_pt": "2026-12-07T06:30:00-08:00",
+      "traded_utc": "2026-12-07T14:30:00Z",
+      "close_usd_per_raw_token": 728.6704341895672,
+      "volume_usd": 7847.191008801272,
+      "minutes_before_anchor": 0,
+      "stale": false,
+      "label": "Monday · 6:30 AM PT · on-chain price",
+      "traded_line": "Traded 6:30 AM PT",
+      "source": "raw/SPYx/geckoterminal/deep-6truu3rZuiB9rKQg4VYC3Dt3QwV7DgwGqXrYUcrvnDDE/2026-12-04/before-1796655600.json.gz",
+      "close_usd_per_share": 723.2646624942754,
+      "second_pool": {
+       "traded_pt": "2026-12-07T06:30:00-08:00",
+       "close_usd_per_raw_token": 728.6704341895672,
+       "volume_usd": 6464.127530231246,
+       "minutes_before_point": 0,
+       "same_minute": true,
+       "inside_5_minute_window": true,
+       "source": "raw/SPYx/geckoterminal/second-4pCZCVEiYyT4efNdXUdL2tJF8VGMgiMXrZWq6FiNXhRw/2026-12-04/before-1796655600.json.gz",
+       "diff_pct": 0.0,
+       "disagrees_over_1pct": false
+      },
+      "coingecko_hour": {
+       "nearest_utc": "2026-12-07T15:00:00Z",
+       "price_usd": 723.7287554401781,
+       "diff_pct": -0.6781774746885794,
+       "bracket": [
+        [
+         "2026-12-07T14:00:00Z",
+         724.19738365182
+        ],
+        [
+         "2026-12-07T15:00:00Z",
+         723.7287554401781
+        ]
+       ],
+       "inside_bracket": false,
+       "outside_bracket_pct": -0.6138646949113813,
+       "disagrees_over_1pct": false
+      },
+      "ratio_vs_friday": 0.9915544569279625,
+      "ratio_vs_friday_per_share": 0.9915544569279624
+     },
+     "monday_last_before_0630_point": {
+      "traded_pt": "2026-12-07T06:28:00-08:00",
+      "traded_utc": "2026-12-07T14:28:00Z",
+      "close_usd_per_raw_token": 728.4643015053332,
+      "volume_usd": 0.49689278469980286,
+      "minutes_before_anchor": 1,
+      "stale": false,
+      "label": "Monday · last trade 6:28 AM PT · on-chain price",
+      "traded_line": "Traded 6:28 AM PT",
+      "source": "raw/SPYx/geckoterminal/deep-6truu3rZuiB9rKQg4VYC3Dt3QwV7DgwGqXrYUcrvnDDE/2026-12-04/before-1796655600.json.gz",
+      "close_usd_per_share": 723.0600590421574,
+      "second_pool": {
+       "traded_pt": "2026-12-07T06:28:00-08:00",
+       "close_usd_per_raw_token": 728.4124875625917,
+       "volume_usd": 991.3861561961342,
+       "minutes_before_point": 0,
+       "same_minute": true,
+       "inside_5_minute_window": true,
+       "source": "raw/SPYx/geckoterminal/second-4pCZCVEiYyT4efNdXUdL2tJF8VGMgiMXrZWq6FiNXhRw/2026-12-04/before-1796655600.json.gz",
+       "diff_pct": -0.007112763471661676,
+       "disagrees_over_1pct": false
+      },
+      "coingecko_hour": {
+       "nearest_utc": "2026-12-07T14:00:00Z",
+       "price_usd": 724.19738365182,
+       "diff_pct": -0.5857415174217673,
+       "bracket": [
+        [
+         "2026-12-07T14:00:00Z",
+         724.19738365182
+        ],
+        [
+         "2026-12-07T15:00:00Z",
+         723.7287554401781
+        ]
+       ],
+       "inside_bracket": false,
+       "outside_bracket_pct": -0.5857415174217673,
+       "disagrees_over_1pct": false
+      },
+      "ratio_vs_friday": 0.9912739573053888,
+      "ratio_vs_friday_per_share": 0.9912739573053888
+     },
      "status": "ok",
      "friday_cross_checks_pass": true,
      "flags": []
@@ -8762,8 +9221,8 @@
     "circle-xstock"
    ],
    "multiplier": {
-    "read_utc": "2026-12-06T22:35:43Z",
-    "source": "raw/CRCLx/solana-rpc/getAccountInfo-XsueG8BtpquVJX9LVLLEGuViXUungE6WmK5YZ3p3bd1-20261206T223543Z.json.gz",
+    "read_utc": "2026-12-08T11:05:28Z",
+    "source": "raw/CRCLx/solana-rpc/getAccountInfo-XsueG8BtpquVJX9LVLLEGuViXUungE6WmK5YZ3p3bd1-20261208T110528Z.json.gz",
     "scaled_ui_amount_config": {
      "authority": "S7vYFFWH6BjJyEsdrPQpqpYTqLTrPRK6KW3VwsJuRaS",
      "multiplier": "1",
@@ -13314,7 +13773,7 @@
       "stale": false,
       "label": "Friday · 1:00 PM PT · on-chain price",
       "traded_line": "Traded 12:59 PM PT",
-      "source": "raw/CRCLx/geckoterminal/deep-GYqHjuDzTiw7i52Xv1qohDE6eJr6eSZpsrBVikGZyaFV/2026-12-04/before-1796444160.json.gz",
+      "source": "raw/CRCLx/geckoterminal/deep-GYqHjuDzTiw7i52Xv1qohDE6eJr6eSZpsrBVikGZyaFV/2026-12-04/before-1796429040.json.gz",
       "close_usd_per_share": 44.6504707045553,
       "second_pool": {
        "traded_pt": "2026-12-04T12:57:00-08:00",
@@ -13323,7 +13782,7 @@
        "minutes_before_point": 2,
        "same_minute": false,
        "inside_5_minute_window": true,
-       "source": "raw/CRCLx/geckoterminal/second-Hv44BZaqT5URrrAtGk6jvfbWKL2PytWA4ur2r1QnvtQa/2026-12-04/before-1796440740.json.gz",
+       "source": "raw/CRCLx/geckoterminal/second-Hv44BZaqT5URrrAtGk6jvfbWKL2PytWA4ur2r1QnvtQa/2026-12-04/before-1796481960.json.gz",
        "diff_pct": -0.4128636256121143,
        "disagrees_over_1pct": false
       },
@@ -13355,7 +13814,7 @@
       "stale": false,
       "label": "Sunday · 1:00 PM PT · on-chain price",
       "traded_line": "Traded 12:55 PM PT",
-      "source": "raw/CRCLx/geckoterminal/deep-GYqHjuDzTiw7i52Xv1qohDE6eJr6eSZpsrBVikGZyaFV/2026-12-04/before-1796595300.json.gz",
+      "source": "raw/CRCLx/geckoterminal/deep-GYqHjuDzTiw7i52Xv1qohDE6eJr6eSZpsrBVikGZyaFV/2026-12-04/before-1796655600.json.gz",
       "close_usd_per_share": 44.64291274266591,
       "second_pool": {
        "traded_pt": "2026-12-06T12:36:00-08:00",
@@ -13364,7 +13823,7 @@
        "minutes_before_point": 19,
        "same_minute": false,
        "inside_5_minute_window": false,
-       "source": "raw/CRCLx/geckoterminal/second-Hv44BZaqT5URrrAtGk6jvfbWKL2PytWA4ur2r1QnvtQa/2026-12-04/before-1796595360.json.gz",
+       "source": "raw/CRCLx/geckoterminal/second-Hv44BZaqT5URrrAtGk6jvfbWKL2PytWA4ur2r1QnvtQa/2026-12-04/before-1796655600.json.gz",
        "disagrees_over_1pct": null,
        "note": "no cross-check trade within 5 minutes: not a check"
       },
@@ -13389,10 +13848,92 @@
       "ratio_vs_friday": 0.9998307305215346,
       "ratio_vs_friday_per_share": 0.9998307305215346
      },
-     "monday_0630_point": null,
-     "monday_0630_point_null_reason": "Monday 6:30 AM PT had not happened when the archive was fetched",
-     "monday_last_before_0630_point": null,
-     "monday_last_before_0630_point_null_reason": "Monday 6:30 AM PT had not happened when the archive was fetched",
+     "monday_0630_point": {
+      "traded_pt": "2026-12-07T06:30:00-08:00",
+      "traded_utc": "2026-12-07T14:30:00Z",
+      "close_usd_per_raw_token": 45.12532360488417,
+      "volume_usd": 78932.54357548367,
+      "minutes_before_anchor": 0,
+      "stale": false,
+      "label": "Monday · 6:30 AM PT · on-chain price",
+      "traded_line": "Traded 6:30 AM PT",
+      "source": "raw/CRCLx/geckoterminal/deep-GYqHjuDzTiw7i52Xv1qohDE6eJr6eSZpsrBVikGZyaFV/2026-12-04/before-1796655600.json.gz",
+      "close_usd_per_share": 45.12532360488417,
+      "second_pool": {
+       "traded_pt": "2026-12-07T06:30:00-08:00",
+       "close_usd_per_raw_token": 45.150841159028644,
+       "volume_usd": 2956.1916748689446,
+       "minutes_before_point": 0,
+       "same_minute": true,
+       "inside_5_minute_window": true,
+       "source": "raw/CRCLx/geckoterminal/second-Hv44BZaqT5URrrAtGk6jvfbWKL2PytWA4ur2r1QnvtQa/2026-12-04/before-1796655600.json.gz",
+       "diff_pct": 0.05654819091802654,
+       "disagrees_over_1pct": false
+      },
+      "coingecko_hour": {
+       "nearest_utc": "2026-12-07T15:00:00Z",
+       "price_usd": 46.558280496729246,
+       "diff_pct": 3.1755049656640555,
+       "bracket": [
+        [
+         "2026-12-07T14:00:00Z",
+         44.51565202995386
+        ],
+        [
+         "2026-12-07T15:00:00Z",
+         46.558280496729246
+        ]
+       ],
+       "inside_bracket": true,
+       "outside_bracket_pct": 0.0,
+       "disagrees_over_1pct": false
+      },
+      "ratio_vs_friday": 1.010634891252791,
+      "ratio_vs_friday_per_share": 1.010634891252791
+     },
+     "monday_last_before_0630_point": {
+      "traded_pt": "2026-12-07T06:29:00-08:00",
+      "traded_utc": "2026-12-07T14:29:00Z",
+      "close_usd_per_raw_token": 44.724684245775975,
+      "volume_usd": 4198.969019503055,
+      "minutes_before_anchor": 0,
+      "stale": false,
+      "label": "Monday · last trade 6:29 AM PT · on-chain price",
+      "traded_line": "Traded 6:29 AM PT",
+      "source": "raw/CRCLx/geckoterminal/deep-GYqHjuDzTiw7i52Xv1qohDE6eJr6eSZpsrBVikGZyaFV/2026-12-04/before-1796655600.json.gz",
+      "close_usd_per_share": 44.724684245775975,
+      "second_pool": {
+       "traded_pt": "2026-12-07T06:29:00-08:00",
+       "close_usd_per_raw_token": 44.76119615559415,
+       "volume_usd": 67.14896005328377,
+       "minutes_before_point": 0,
+       "same_minute": true,
+       "inside_5_minute_window": true,
+       "source": "raw/CRCLx/geckoterminal/second-Hv44BZaqT5URrrAtGk6jvfbWKL2PytWA4ur2r1QnvtQa/2026-12-04/before-1796655600.json.gz",
+       "diff_pct": 0.08163704324335441,
+       "disagrees_over_1pct": false
+      },
+      "coingecko_hour": {
+       "nearest_utc": "2026-12-07T14:00:00Z",
+       "price_usd": 44.51565202995386,
+       "diff_pct": -0.4673754982224443,
+       "bracket": [
+        [
+         "2026-12-07T14:00:00Z",
+         44.51565202995386
+        ],
+        [
+         "2026-12-07T15:00:00Z",
+         46.558280496729246
+        ]
+       ],
+       "inside_bracket": true,
+       "outside_bracket_pct": 0.0,
+       "disagrees_over_1pct": false
+      },
+      "ratio_vs_friday": 1.0016620998625463,
+      "ratio_vs_friday_per_share": 1.0016620998625463
+     },
      "status": "ok",
      "friday_cross_checks_pass": true,
      "flags": []
@@ -13407,8 +13948,8 @@
     "tesla-xstock"
    ],
    "multiplier": {
-    "read_utc": "2026-12-06T22:35:44Z",
-    "source": "raw/TSLAx/solana-rpc/getAccountInfo-XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB-20261206T223544Z.json.gz",
+    "read_utc": "2026-12-08T11:05:29Z",
+    "source": "raw/TSLAx/solana-rpc/getAccountInfo-XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB-20261208T110529Z.json.gz",
     "scaled_ui_amount_config": {
      "authority": "S7vYFFWH6BjJyEsdrPQpqpYTqLTrPRK6KW3VwsJuRaS",
      "multiplier": "1",
@@ -17999,7 +18540,7 @@
       "stale": false,
       "label": "Friday · 1:00 PM PT · on-chain price",
       "traded_line": "Traded 12:59 PM PT",
-      "source": "raw/TSLAx/geckoterminal/deep-8aDaBQkTrS6HVMjyc6EZebgdiaXhLYGriDWKWWp1NpFF/2026-12-04/before-1796427480.json.gz",
+      "source": "raw/TSLAx/geckoterminal/deep-8aDaBQkTrS6HVMjyc6EZebgdiaXhLYGriDWKWWp1NpFF/2026-12-04/before-1796508000.json.gz",
       "close_usd_per_share": 408.8627601450294,
       "second_pool": {
        "traded_pt": "2026-12-04T12:54:00-08:00",
@@ -18008,7 +18549,7 @@
        "minutes_before_point": 5,
        "same_minute": false,
        "inside_5_minute_window": false,
-       "source": "raw/TSLAx/geckoterminal/second-6FQQyf7UcyU86TZC1cmAcfC4a18SJyDggEKtQfTJWmfs/2026-12-04/before-1796595480.json.gz",
+       "source": "raw/TSLAx/geckoterminal/second-6FQQyf7UcyU86TZC1cmAcfC4a18SJyDggEKtQfTJWmfs/2026-12-04/before-1796655600.json.gz",
        "disagrees_over_1pct": null,
        "note": "no cross-check trade within 5 minutes: not a check"
       },
@@ -18040,7 +18581,7 @@
       "stale": false,
       "label": "Sunday · 1:00 PM PT · on-chain price",
       "traded_line": "Traded 12:59 PM PT",
-      "source": "raw/TSLAx/geckoterminal/deep-8aDaBQkTrS6HVMjyc6EZebgdiaXhLYGriDWKWWp1NpFF/2026-12-04/before-1796595480.json.gz",
+      "source": "raw/TSLAx/geckoterminal/deep-8aDaBQkTrS6HVMjyc6EZebgdiaXhLYGriDWKWWp1NpFF/2026-12-04/before-1796655600.json.gz",
       "close_usd_per_share": 413.8394899433391,
       "second_pool": {
        "traded_pt": "2026-12-06T12:59:00-08:00",
@@ -18049,7 +18590,7 @@
        "minutes_before_point": 0,
        "same_minute": true,
        "inside_5_minute_window": true,
-       "source": "raw/TSLAx/geckoterminal/second-6FQQyf7UcyU86TZC1cmAcfC4a18SJyDggEKtQfTJWmfs/2026-12-04/before-1796595480.json.gz",
+       "source": "raw/TSLAx/geckoterminal/second-6FQQyf7UcyU86TZC1cmAcfC4a18SJyDggEKtQfTJWmfs/2026-12-04/before-1796655600.json.gz",
        "diff_pct": -0.007452572817656655,
        "disagrees_over_1pct": false
       },
@@ -18074,10 +18615,92 @@
       "ratio_vs_friday": 1.0121721278713287,
       "ratio_vs_friday_per_share": 1.0121721278713287
      },
-     "monday_0630_point": null,
-     "monday_0630_point_null_reason": "Monday 6:30 AM PT had not happened when the archive was fetched",
-     "monday_last_before_0630_point": null,
-     "monday_last_before_0630_point_null_reason": "Monday 6:30 AM PT had not happened when the archive was fetched",
+     "monday_0630_point": {
+      "traded_pt": "2026-12-07T06:30:00-08:00",
+      "traded_utc": "2026-12-07T14:30:00Z",
+      "close_usd_per_raw_token": 366.04418497555565,
+      "volume_usd": 71698.09342430666,
+      "minutes_before_anchor": 0,
+      "stale": false,
+      "label": "Monday · 6:30 AM PT · on-chain price",
+      "traded_line": "Traded 6:30 AM PT",
+      "source": "raw/TSLAx/geckoterminal/deep-8aDaBQkTrS6HVMjyc6EZebgdiaXhLYGriDWKWWp1NpFF/2026-12-04/before-1796655600.json.gz",
+      "close_usd_per_share": 366.04418497555565,
+      "second_pool": {
+       "traded_pt": "2026-12-07T06:30:00-08:00",
+       "close_usd_per_raw_token": 364.2070905755865,
+       "volume_usd": 4786.684837872274,
+       "minutes_before_point": 0,
+       "same_minute": true,
+       "inside_5_minute_window": true,
+       "source": "raw/TSLAx/geckoterminal/second-6FQQyf7UcyU86TZC1cmAcfC4a18SJyDggEKtQfTJWmfs/2026-12-04/before-1796655600.json.gz",
+       "diff_pct": -0.5018777719667411,
+       "disagrees_over_1pct": false
+      },
+      "coingecko_hour": {
+       "nearest_utc": "2026-12-07T15:00:00Z",
+       "price_usd": 361.3463431555654,
+       "diff_pct": -1.2834084006289936,
+       "bracket": [
+        [
+         "2026-12-07T14:00:00Z",
+         371.83729082414743
+        ],
+        [
+         "2026-12-07T15:00:00Z",
+         361.3463431555654
+        ]
+       ],
+       "inside_bracket": true,
+       "outside_bracket_pct": 0.0,
+       "disagrees_over_1pct": false
+      },
+      "ratio_vs_friday": 0.8952739663688485,
+      "ratio_vs_friday_per_share": 0.8952739663688485
+     },
+     "monday_last_before_0630_point": {
+      "traded_pt": "2026-12-07T06:29:00-08:00",
+      "traded_utc": "2026-12-07T14:29:00Z",
+      "close_usd_per_raw_token": 370.5819414904599,
+      "volume_usd": 3081.6415784087862,
+      "minutes_before_anchor": 0,
+      "stale": false,
+      "label": "Monday · last trade 6:29 AM PT · on-chain price",
+      "traded_line": "Traded 6:29 AM PT",
+      "source": "raw/TSLAx/geckoterminal/deep-8aDaBQkTrS6HVMjyc6EZebgdiaXhLYGriDWKWWp1NpFF/2026-12-04/before-1796655600.json.gz",
+      "close_usd_per_share": 370.5819414904599,
+      "second_pool": {
+       "traded_pt": "2026-12-07T06:29:00-08:00",
+       "close_usd_per_raw_token": 371.65618143071225,
+       "volume_usd": 289.97824028962833,
+       "minutes_before_point": 0,
+       "same_minute": true,
+       "inside_5_minute_window": true,
+       "source": "raw/TSLAx/geckoterminal/second-6FQQyf7UcyU86TZC1cmAcfC4a18SJyDggEKtQfTJWmfs/2026-12-04/before-1796655600.json.gz",
+       "diff_pct": 0.28987919269132245,
+       "disagrees_over_1pct": false
+      },
+      "coingecko_hour": {
+       "nearest_utc": "2026-12-07T14:00:00Z",
+       "price_usd": 371.83729082414743,
+       "diff_pct": 0.3387508113964266,
+       "bracket": [
+        [
+         "2026-12-07T14:00:00Z",
+         371.83729082414743
+        ],
+        [
+         "2026-12-07T15:00:00Z",
+         361.3463431555654
+        ]
+       ],
+       "inside_bracket": true,
+       "outside_bracket_pct": 0.0,
+       "disagrees_over_1pct": false
+      },
+      "ratio_vs_friday": 0.9063724496674855,
+      "ratio_vs_friday_per_share": 0.9063724496674855
+     },
      "status": "ok",
      "friday_cross_checks_pass": true,
      "flags": []
@@ -18092,8 +18715,8 @@
     "nasdaq-xstock"
    ],
    "multiplier": {
-    "read_utc": "2026-12-06T22:35:46Z",
-    "source": "raw/QQQx/solana-rpc/getAccountInfo-Xs8S1uUs1zvS2p7iwtsG3b6fkhpvmwz4GYU3gWAmWHZ-20261206T223546Z.json.gz",
+    "read_utc": "2026-12-08T11:05:31Z",
+    "source": "raw/QQQx/solana-rpc/getAccountInfo-Xs8S1uUs1zvS2p7iwtsG3b6fkhpvmwz4GYU3gWAmWHZ-20261208T110531Z.json.gz",
     "scaled_ui_amount_config": {
      "authority": "S7vYFFWH6BjJyEsdrPQpqpYTqLTrPRK6KW3VwsJuRaS",
      "multiplier": "1.0027250296551051",
@@ -22242,7 +22865,7 @@
       "stale": false,
       "label": "Friday · 1:00 PM PT · on-chain price",
       "traded_line": "Traded 12:58 PM PT",
-      "source": "raw/QQQx/geckoterminal/deep-GMjGLWzvK75LPetrgAmdeXnvxc4fUuQPwJxeQqTDU1aG/2026-12-04/before-1796440200.json.gz",
+      "source": "raw/QQQx/geckoterminal/deep-GMjGLWzvK75LPetrgAmdeXnvxc4fUuQPwJxeQqTDU1aG/2026-12-04/before-1796556240.json.gz",
       "close_usd_per_share": 656.088600113231,
       "second_pool": {
        "traded_pt": "2026-12-04T12:58:00-08:00",
@@ -22251,7 +22874,7 @@
        "minutes_before_point": 0,
        "same_minute": true,
        "inside_5_minute_window": true,
-       "source": "raw/QQQx/geckoterminal/second-FSLSua26xaXSLUG31SnyifgS6wgkRh5SirbCZW9zXNoG/2026-12-04/before-1796595660.json.gz",
+       "source": "raw/QQQx/geckoterminal/second-FSLSua26xaXSLUG31SnyifgS6wgkRh5SirbCZW9zXNoG/2026-12-04/before-1796655600.json.gz",
        "diff_pct": -0.004991286555899865,
        "disagrees_over_1pct": false
       },
@@ -22283,7 +22906,7 @@
       "stale": false,
       "label": "Sunday · 1:00 PM PT · on-chain price",
       "traded_line": "Traded 12:59 PM PT",
-      "source": "raw/QQQx/geckoterminal/deep-GMjGLWzvK75LPetrgAmdeXnvxc4fUuQPwJxeQqTDU1aG/2026-12-04/before-1796595660.json.gz",
+      "source": "raw/QQQx/geckoterminal/deep-GMjGLWzvK75LPetrgAmdeXnvxc4fUuQPwJxeQqTDU1aG/2026-12-04/before-1796655600.json.gz",
       "close_usd_per_share": 657.3625206407885,
       "second_pool": {
        "traded_pt": "2026-12-06T12:56:00-08:00",
@@ -22292,7 +22915,7 @@
        "minutes_before_point": 3,
        "same_minute": false,
        "inside_5_minute_window": true,
-       "source": "raw/QQQx/geckoterminal/second-FSLSua26xaXSLUG31SnyifgS6wgkRh5SirbCZW9zXNoG/2026-12-04/before-1796595660.json.gz",
+       "source": "raw/QQQx/geckoterminal/second-FSLSua26xaXSLUG31SnyifgS6wgkRh5SirbCZW9zXNoG/2026-12-04/before-1796655600.json.gz",
        "diff_pct": -0.09336275879759937,
        "disagrees_over_1pct": false
       },
@@ -22317,10 +22940,92 @@
       "ratio_vs_friday": 1.001941689776865,
       "ratio_vs_friday_per_share": 1.001941689776865
      },
-     "monday_0630_point": null,
-     "monday_0630_point_null_reason": "Monday 6:30 AM PT had not happened when the archive was fetched",
-     "monday_last_before_0630_point": null,
-     "monday_last_before_0630_point_null_reason": "Monday 6:30 AM PT had not happened when the archive was fetched",
+     "monday_0630_point": {
+      "traded_pt": "2026-12-07T06:30:00-08:00",
+      "traded_utc": "2026-12-07T14:30:00Z",
+      "close_usd_per_raw_token": 648.0491126056198,
+      "volume_usd": 14622.641525152927,
+      "minutes_before_anchor": 0,
+      "stale": false,
+      "label": "Monday · 6:30 AM PT · on-chain price",
+      "traded_line": "Traded 6:30 AM PT",
+      "source": "raw/QQQx/geckoterminal/deep-GMjGLWzvK75LPetrgAmdeXnvxc4fUuQPwJxeQqTDU1aG/2026-12-04/before-1796655600.json.gz",
+      "close_usd_per_share": 645.8171196247198,
+      "second_pool": {
+       "traded_pt": "2026-12-07T06:30:00-08:00",
+       "close_usd_per_raw_token": 648.0491126056198,
+       "volume_usd": 978.1051064307932,
+       "minutes_before_point": 0,
+       "same_minute": true,
+       "inside_5_minute_window": true,
+       "source": "raw/QQQx/geckoterminal/second-FSLSua26xaXSLUG31SnyifgS6wgkRh5SirbCZW9zXNoG/2026-12-04/before-1796655600.json.gz",
+       "diff_pct": 0.0,
+       "disagrees_over_1pct": false
+      },
+      "coingecko_hour": {
+       "nearest_utc": "2026-12-07T15:00:00Z",
+       "price_usd": 646.2973360923901,
+       "diff_pct": -0.2703153941815195,
+       "bracket": [
+        [
+         "2026-12-07T14:00:00Z",
+         646.2771903969224
+        ],
+        [
+         "2026-12-07T15:00:00Z",
+         646.2973360923901
+        ]
+       ],
+       "inside_bracket": false,
+       "outside_bracket_pct": -0.2703153941815195,
+       "disagrees_over_1pct": false
+      },
+      "ratio_vs_friday": 0.9843443698202674,
+      "ratio_vs_friday_per_share": 0.9843443698202674
+     },
+     "monday_last_before_0630_point": {
+      "traded_pt": "2026-12-07T06:29:00-08:00",
+      "traded_utc": "2026-12-07T14:29:00Z",
+      "close_usd_per_raw_token": 649.4666847696571,
+      "volume_usd": 2220.232932887197,
+      "minutes_before_anchor": 0,
+      "stale": false,
+      "label": "Monday · last trade 6:29 AM PT · on-chain price",
+      "traded_line": "Traded 6:29 AM PT",
+      "source": "raw/QQQx/geckoterminal/deep-GMjGLWzvK75LPetrgAmdeXnvxc4fUuQPwJxeQqTDU1aG/2026-12-04/before-1796655600.json.gz",
+      "close_usd_per_share": 647.2298094255866,
+      "second_pool": {
+       "traded_pt": "2026-12-07T05:59:00-08:00",
+       "close_usd_per_raw_token": 647.0321107768438,
+       "volume_usd": 33.16307439025186,
+       "minutes_before_point": 30,
+       "same_minute": false,
+       "inside_5_minute_window": false,
+       "source": "raw/QQQx/geckoterminal/second-FSLSua26xaXSLUG31SnyifgS6wgkRh5SirbCZW9zXNoG/2026-12-04/before-1796655600.json.gz",
+       "disagrees_over_1pct": null,
+       "note": "no cross-check trade within 5 minutes: not a check"
+      },
+      "coingecko_hour": {
+       "nearest_utc": "2026-12-07T14:00:00Z",
+       "price_usd": 646.2771903969224,
+       "diff_pct": -0.4910943775146781,
+       "bracket": [
+        [
+         "2026-12-07T14:00:00Z",
+         646.2771903969224
+        ],
+        [
+         "2026-12-07T15:00:00Z",
+         646.2973360923901
+        ]
+       ],
+       "inside_bracket": false,
+       "outside_bracket_pct": -0.4879924947021941,
+       "disagrees_over_1pct": false
+      },
+      "ratio_vs_friday": 0.9864975695567405,
+      "ratio_vs_friday_per_share": 0.9864975695567405
+     },
      "status": "ok",
      "friday_cross_checks_pass": true,
      "flags": []
@@ -22335,8 +23040,8 @@
     "apple-xstock"
    ],
    "multiplier": {
-    "read_utc": "2026-12-06T22:35:47Z",
-    "source": "raw/AAPLx/solana-rpc/getAccountInfo-XsbEhLAtcf6HdfpFZ5xEMdqW8nfAvcsP5bdudRLJzJp-20261206T223547Z.json.gz",
+    "read_utc": "2026-12-08T11:05:32Z",
+    "source": "raw/AAPLx/solana-rpc/getAccountInfo-XsbEhLAtcf6HdfpFZ5xEMdqW8nfAvcsP5bdudRLJzJp-20261208T110532Z.json.gz",
     "scaled_ui_amount_config": {
      "authority": "S7vYFFWH6BjJyEsdrPQpqpYTqLTrPRK6KW3VwsJuRaS",
      "multiplier": "1.0032690125398187",
@@ -26017,7 +26722,7 @@
       "stale": false,
       "label": "Friday · 1:00 PM PT · on-chain price",
       "traded_line": "Traded 12:56 PM PT",
-      "source": "raw/AAPLx/geckoterminal/deep-CKwJZwm7oj3nu4653N1EpDrqXbXAYXoPFiPeEnLouF8y/2026-12-04/before-1796595840.json.gz",
+      "source": "raw/AAPLx/geckoterminal/deep-CKwJZwm7oj3nu4653N1EpDrqXbXAYXoPFiPeEnLouF8y/2026-12-04/before-1796655600.json.gz",
       "close_usd_per_share": 345.5436194770065,
       "second_pool": {
        "traded_pt": "2026-12-04T12:56:00-08:00",
@@ -26026,7 +26731,7 @@
        "minutes_before_point": 0,
        "same_minute": true,
        "inside_5_minute_window": true,
-       "source": "raw/AAPLx/geckoterminal/second-ApniVWuZbZoruTAJdyJcLBA4AVw4DKGdV5fHxo6qrAZT/2026-12-04/before-1796595840.json.gz",
+       "source": "raw/AAPLx/geckoterminal/second-ApniVWuZbZoruTAJdyJcLBA4AVw4DKGdV5fHxo6qrAZT/2026-12-04/before-1796655600.json.gz",
        "diff_pct": -0.13015055726550706,
        "disagrees_over_1pct": false
       },
@@ -26058,7 +26763,7 @@
       "stale": false,
       "label": "Sunday · 1:00 PM PT · on-chain price",
       "traded_line": "Traded 12:59 PM PT",
-      "source": "raw/AAPLx/geckoterminal/deep-CKwJZwm7oj3nu4653N1EpDrqXbXAYXoPFiPeEnLouF8y/2026-12-04/before-1796595840.json.gz",
+      "source": "raw/AAPLx/geckoterminal/deep-CKwJZwm7oj3nu4653N1EpDrqXbXAYXoPFiPeEnLouF8y/2026-12-04/before-1796655600.json.gz",
       "close_usd_per_share": 345.7912250732375,
       "second_pool": {
        "traded_pt": "2026-12-06T12:59:00-08:00",
@@ -26067,7 +26772,7 @@
        "minutes_before_point": 0,
        "same_minute": true,
        "inside_5_minute_window": true,
-       "source": "raw/AAPLx/geckoterminal/second-ApniVWuZbZoruTAJdyJcLBA4AVw4DKGdV5fHxo6qrAZT/2026-12-04/before-1796595840.json.gz",
+       "source": "raw/AAPLx/geckoterminal/second-ApniVWuZbZoruTAJdyJcLBA4AVw4DKGdV5fHxo6qrAZT/2026-12-04/before-1796655600.json.gz",
        "diff_pct": -0.007452572817656655,
        "disagrees_over_1pct": false
       },
@@ -26092,10 +26797,92 @@
       "ratio_vs_friday": 1.0007165682775616,
       "ratio_vs_friday_per_share": 1.0007165682775616
      },
-     "monday_0630_point": null,
-     "monday_0630_point_null_reason": "Monday 6:30 AM PT had not happened when the archive was fetched",
-     "monday_last_before_0630_point": null,
-     "monday_last_before_0630_point_null_reason": "Monday 6:30 AM PT had not happened when the archive was fetched",
+     "monday_0630_point": {
+      "traded_pt": "2026-12-07T06:30:00-08:00",
+      "traded_utc": "2026-12-07T14:30:00Z",
+      "close_usd_per_raw_token": 350.8714481102377,
+      "volume_usd": 10343.403329514766,
+      "minutes_before_anchor": 0,
+      "stale": false,
+      "label": "Monday · 6:30 AM PT · on-chain price",
+      "traded_line": "Traded 6:30 AM PT",
+      "source": "raw/AAPLx/geckoterminal/deep-CKwJZwm7oj3nu4653N1EpDrqXbXAYXoPFiPeEnLouF8y/2026-12-04/before-1796655600.json.gz",
+      "close_usd_per_share": 349.5423820418187,
+      "second_pool": {
+       "traded_pt": "2026-12-07T06:30:00-08:00",
+       "close_usd_per_raw_token": 350.8714481102377,
+       "volume_usd": 3970.4074083749906,
+       "minutes_before_point": 0,
+       "same_minute": true,
+       "inside_5_minute_window": true,
+       "source": "raw/AAPLx/geckoterminal/second-ApniVWuZbZoruTAJdyJcLBA4AVw4DKGdV5fHxo6qrAZT/2026-12-04/before-1796655600.json.gz",
+       "diff_pct": 0.0,
+       "disagrees_over_1pct": false
+      },
+      "coingecko_hour": {
+       "nearest_utc": "2026-12-07T15:00:00Z",
+       "price_usd": 350.66673233733076,
+       "diff_pct": -0.05834495055369038,
+       "bracket": [
+        [
+         "2026-12-07T14:00:00Z",
+         348.4877584924722
+        ],
+        [
+         "2026-12-07T15:00:00Z",
+         350.66673233733076
+        ]
+       ],
+       "inside_bracket": false,
+       "outside_bracket_pct": -0.05834495055369038,
+       "disagrees_over_1pct": false
+      },
+      "ratio_vs_friday": 1.0115723814286153,
+      "ratio_vs_friday_per_share": 1.0115723814286153
+     },
+     "monday_last_before_0630_point": {
+      "traded_pt": "2026-12-07T06:29:00-08:00",
+      "traded_utc": "2026-12-07T14:29:00Z",
+      "close_usd_per_raw_token": 351.2455709800087,
+      "volume_usd": 503.5199464060562,
+      "minutes_before_anchor": 0,
+      "stale": false,
+      "label": "Monday · last trade 6:29 AM PT · on-chain price",
+      "traded_line": "Traded 6:29 AM PT",
+      "source": "raw/AAPLx/geckoterminal/deep-CKwJZwm7oj3nu4653N1EpDrqXbXAYXoPFiPeEnLouF8y/2026-12-04/before-1796655600.json.gz",
+      "close_usd_per_share": 349.9150877714539,
+      "second_pool": {
+       "traded_pt": "2026-12-07T06:29:00-08:00",
+       "close_usd_per_raw_token": 349.5337262931236,
+       "volume_usd": 648.1050960920944,
+       "minutes_before_point": 0,
+       "same_minute": true,
+       "inside_5_minute_window": true,
+       "source": "raw/AAPLx/geckoterminal/second-ApniVWuZbZoruTAJdyJcLBA4AVw4DKGdV5fHxo6qrAZT/2026-12-04/before-1796655600.json.gz",
+       "diff_pct": -0.48736406329876747,
+       "disagrees_over_1pct": false
+      },
+      "coingecko_hour": {
+       "nearest_utc": "2026-12-07T14:00:00Z",
+       "price_usd": 348.4877584924722,
+       "diff_pct": -0.7851522454338622,
+       "bracket": [
+        [
+         "2026-12-07T14:00:00Z",
+         348.4877584924722
+        ],
+        [
+         "2026-12-07T15:00:00Z",
+         350.66673233733076
+        ]
+       ],
+       "inside_bracket": false,
+       "outside_bracket_pct": -0.16479599758737473,
+       "disagrees_over_1pct": false
+      },
+      "ratio_vs_friday": 1.0126509883211383,
+      "ratio_vs_friday_per_share": 1.012650988321138
+     },
      "status": "ok",
      "friday_cross_checks_pass": true,
      "flags": []
@@ -26114,16 +26901,16 @@
    "AAPLx 2026-09-25"
   ],
   "sunday_points": {
-   "total": 156,
+   "total": 155,
    "labelled_1pm": 86,
    "stale_over_60_min": 8
   },
   "monday_last_before_0630_stale_over_60_min": 3,
   "second_pool_checks": {
-   "points": 574,
-   "inside_5_minute_window": 398,
-   "older_candle_no_check": 131,
-   "no_candle": 45,
+   "points": 583,
+   "inside_5_minute_window": 409,
+   "older_candle_no_check": 132,
+   "no_candle": 53,
    "disagree_over_1pct": 0
   },
   "coingecko_unit_evidence": {
@@ -26175,6 +26962,6 @@
    "AAPLx 2026-09-25 friday_point: coingecko_hour -1.03% outside the hourly bracket",
    "AAPLx 2026-10-02 monday_0630_point: coingecko_hour +1.02% outside the hourly bracket"
   ],
-  "page_edge_candles_with_other_open_high_low": 215
+  "page_edge_candles_with_other_open_high_low": 219
  }
 }

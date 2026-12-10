@@ -1,7 +1,7 @@
 {
  "schema": "replay/v1",
  "generatedBy": "app/scripts/build-replay-data.ts from data/weekend-history/weekends.v1.json",
- "sourceSha256": "3484b974357fc4f8bee96932c1e7ea7641a79281d6034145c468e235fce7deec",
+ "sourceSha256": "385745fe17ec63c3180107b06b05aecc644563abf72beafbcd6d4becd6c5168e",
  "unit": "USD per raw token: the close of a GeckoTerminal one-minute candle on the deep USDC pool. Not a per-share price.",
  "notASale": "These are on-chain prices. The pools are Raydium CLMM and there is no keyless depth history, so nothing here says what selling would have returned.",
  "labels": {
@@ -999,6 +999,45 @@
     "fridayCrossChecksPass": true,
     "coingeckoPass": true,
     "multiplierStepPct": null
+   },
+   {
+    "friday": "2026-12-04",
+    "sunday": "2026-12-06",
+    "monday": "2026-12-07",
+    "market": null,
+    "fridayPoint": {
+     "tradedPt": "2026-12-04T12:59:00-08:00",
+     "tradedLine": "Traded 12:59 PM PT",
+     "usdPerRawToken": 139.37338877944555,
+     "stale": false,
+     "minutesBeforeAnchor": 0,
+     "archiveLabel": "Friday · 1:00 PM PT · on-chain price",
+     "coingeckoPass": true,
+     "secondPoolPass": true
+    },
+    "sundayPoint": {
+     "tradedPt": "2026-12-06T12:59:00-08:00",
+     "tradedLine": "Traded 12:59 PM PT",
+     "usdPerRawToken": 140.34655431161738,
+     "stale": false,
+     "minutesBeforeAnchor": 0,
+     "archiveLabel": "Sunday · 1:00 PM PT · on-chain price",
+     "coingeckoPass": true,
+     "secondPoolPass": true
+    },
+    "mondayPoint": {
+     "tradedPt": "2026-12-07T06:30:00-08:00",
+     "tradedLine": "Traded 6:30 AM PT",
+     "usdPerRawToken": 130.0627321279605,
+     "stale": false,
+     "minutesBeforeAnchor": 0,
+     "archiveLabel": "Monday · 6:30 AM PT · on-chain price",
+     "coingeckoPass": true,
+     "secondPoolPass": true
+    },
+    "fridayCrossChecksPass": true,
+    "coingeckoPass": true,
+    "multiplierStepPct": null
    }
   ],
   "SPYx": [
@@ -1874,6 +1913,45 @@
     },
     "fridayCrossChecksPass": true,
     "coingeckoPass": false,
+    "multiplierStepPct": null
+   },
+   {
+    "friday": "2026-12-04",
+    "sunday": "2026-12-06",
+    "monday": "2026-12-07",
+    "market": null,
+    "fridayPoint": {
+     "tradedPt": "2026-12-04T12:58:00-08:00",
+     "tradedLine": "Traded 12:58 PM PT",
+     "usdPerRawToken": 734.8768684345755,
+     "stale": false,
+     "minutesBeforeAnchor": 1,
+     "archiveLabel": "Friday · 1:00 PM PT · on-chain price",
+     "coingeckoPass": true,
+     "secondPoolPass": true
+    },
+    "sundayPoint": {
+     "tradedPt": "2026-12-06T12:28:00-08:00",
+     "tradedLine": "Traded 12:28 PM PT",
+     "usdPerRawToken": 734.273402491058,
+     "stale": false,
+     "minutesBeforeAnchor": 31,
+     "archiveLabel": "Sunday · last trade 12:28 PM PT · on-chain price",
+     "coingeckoPass": true,
+     "secondPoolPass": true
+    },
+    "mondayPoint": {
+     "tradedPt": "2026-12-07T06:30:00-08:00",
+     "tradedLine": "Traded 6:30 AM PT",
+     "usdPerRawToken": 728.6704341895672,
+     "stale": false,
+     "minutesBeforeAnchor": 0,
+     "archiveLabel": "Monday · 6:30 AM PT · on-chain price",
+     "coingeckoPass": true,
+     "secondPoolPass": true
+    },
+    "fridayCrossChecksPass": true,
+    "coingeckoPass": true,
     "multiplierStepPct": null
    }
   ],
@@ -2848,6 +2926,45 @@
      "secondPoolPass": true
     },
     "fridayCrossChecksPass": null,
+    "coingeckoPass": true,
+    "multiplierStepPct": null
+   },
+   {
+    "friday": "2026-12-04",
+    "sunday": "2026-12-06",
+    "monday": "2026-12-07",
+    "market": null,
+    "fridayPoint": {
+     "tradedPt": "2026-12-04T12:59:00-08:00",
+     "tradedLine": "Traded 12:59 PM PT",
+     "usdPerRawToken": 44.6504707045553,
+     "stale": false,
+     "minutesBeforeAnchor": 0,
+     "archiveLabel": "Friday · 1:00 PM PT · on-chain price",
+     "coingeckoPass": true,
+     "secondPoolPass": true
+    },
+    "sundayPoint": {
+     "tradedPt": "2026-12-06T12:55:00-08:00",
+     "tradedLine": "Traded 12:55 PM PT",
+     "usdPerRawToken": 44.64291274266591,
+     "stale": false,
+     "minutesBeforeAnchor": 4,
+     "archiveLabel": "Sunday · 1:00 PM PT · on-chain price",
+     "coingeckoPass": true,
+     "secondPoolPass": null
+    },
+    "mondayPoint": {
+     "tradedPt": "2026-12-07T06:30:00-08:00",
+     "tradedLine": "Traded 6:30 AM PT",
+     "usdPerRawToken": 45.12532360488417,
+     "stale": false,
+     "minutesBeforeAnchor": 0,
+     "archiveLabel": "Monday · 6:30 AM PT · on-chain price",
+     "coingeckoPass": true,
+     "secondPoolPass": true
+    },
+    "fridayCrossChecksPass": true,
     "coingeckoPass": true,
     "multiplierStepPct": null
    }
@@ -3834,6 +3951,45 @@
     "fridayCrossChecksPass": true,
     "coingeckoPass": true,
     "multiplierStepPct": null
+   },
+   {
+    "friday": "2026-12-04",
+    "sunday": "2026-12-06",
+    "monday": "2026-12-07",
+    "market": null,
+    "fridayPoint": {
+     "tradedPt": "2026-12-04T12:59:00-08:00",
+     "tradedLine": "Traded 12:59 PM PT",
+     "usdPerRawToken": 408.8627601450294,
+     "stale": false,
+     "minutesBeforeAnchor": 0,
+     "archiveLabel": "Friday · 1:00 PM PT · on-chain price",
+     "coingeckoPass": true,
+     "secondPoolPass": null
+    },
+    "sundayPoint": {
+     "tradedPt": "2026-12-06T12:59:00-08:00",
+     "tradedLine": "Traded 12:59 PM PT",
+     "usdPerRawToken": 413.8394899433391,
+     "stale": false,
+     "minutesBeforeAnchor": 0,
+     "archiveLabel": "Sunday · 1:00 PM PT · on-chain price",
+     "coingeckoPass": true,
+     "secondPoolPass": true
+    },
+    "mondayPoint": {
+     "tradedPt": "2026-12-07T06:30:00-08:00",
+     "tradedLine": "Traded 6:30 AM PT",
+     "usdPerRawToken": 366.04418497555565,
+     "stale": false,
+     "minutesBeforeAnchor": 0,
+     "archiveLabel": "Monday · 6:30 AM PT · on-chain price",
+     "coingeckoPass": true,
+     "secondPoolPass": true
+    },
+    "fridayCrossChecksPass": true,
+    "coingeckoPass": true,
+    "multiplierStepPct": null
    }
   ],
   "QQQx": [
@@ -4746,6 +4902,45 @@
     "fridayCrossChecksPass": null,
     "coingeckoPass": true,
     "multiplierStepPct": null
+   },
+   {
+    "friday": "2026-12-04",
+    "sunday": "2026-12-06",
+    "monday": "2026-12-07",
+    "market": null,
+    "fridayPoint": {
+     "tradedPt": "2026-12-04T12:58:00-08:00",
+     "tradedLine": "Traded 12:58 PM PT",
+     "usdPerRawToken": 658.3560921102722,
+     "stale": false,
+     "minutesBeforeAnchor": 1,
+     "archiveLabel": "Friday · 1:00 PM PT · on-chain price",
+     "coingeckoPass": true,
+     "secondPoolPass": true
+    },
+    "sundayPoint": {
+     "tradedPt": "2026-12-06T12:59:00-08:00",
+     "tradedLine": "Traded 12:59 PM PT",
+     "usdPerRawToken": 659.6344154038595,
+     "stale": false,
+     "minutesBeforeAnchor": 0,
+     "archiveLabel": "Sunday · 1:00 PM PT · on-chain price",
+     "coingeckoPass": true,
+     "secondPoolPass": true
+    },
+    "mondayPoint": {
+     "tradedPt": "2026-12-07T06:30:00-08:00",
+     "tradedLine": "Traded 6:30 AM PT",
+     "usdPerRawToken": 648.0491126056198,
+     "stale": false,
+     "minutesBeforeAnchor": 0,
+     "archiveLabel": "Monday · 6:30 AM PT · on-chain price",
+     "coingeckoPass": true,
+     "secondPoolPass": true
+    },
+    "fridayCrossChecksPass": true,
+    "coingeckoPass": true,
+    "multiplierStepPct": null
    }
   ],
   "AAPLx": [
@@ -5631,39 +5826,47 @@
     "fridayCrossChecksPass": true,
     "coingeckoPass": true,
     "multiplierStepPct": null
+   },
+   {
+    "friday": "2026-12-04",
+    "sunday": "2026-12-06",
+    "monday": "2026-12-07",
+    "market": null,
+    "fridayPoint": {
+     "tradedPt": "2026-12-04T12:56:00-08:00",
+     "tradedLine": "Traded 12:56 PM PT",
+     "usdPerRawToken": 346.8574810382938,
+     "stale": false,
+     "minutesBeforeAnchor": 3,
+     "archiveLabel": "Friday · 1:00 PM PT · on-chain price",
+     "coingeckoPass": true,
+     "secondPoolPass": true
+    },
+    "sundayPoint": {
+     "tradedPt": "2026-12-06T12:59:00-08:00",
+     "tradedLine": "Traded 12:59 PM PT",
+     "usdPerRawToken": 347.1060281060408,
+     "stale": false,
+     "minutesBeforeAnchor": 0,
+     "archiveLabel": "Sunday · 1:00 PM PT · on-chain price",
+     "coingeckoPass": true,
+     "secondPoolPass": true
+    },
+    "mondayPoint": {
+     "tradedPt": "2026-12-07T06:30:00-08:00",
+     "tradedLine": "Traded 6:30 AM PT",
+     "usdPerRawToken": 350.8714481102377,
+     "stale": false,
+     "minutesBeforeAnchor": 0,
+     "archiveLabel": "Monday · 6:30 AM PT · on-chain price",
+     "coingeckoPass": true,
+     "secondPoolPass": true
+    },
+    "fridayCrossChecksPass": true,
+    "coingeckoPass": true,
+    "multiplierStepPct": null
    }
   ]
  },
- "excluded": [
-  {
-   "ticker": "NVDAx",
-   "friday": "2026-12-04",
-   "reason": "Monday 6:30 AM PT had not happened when the archive was fetched; re-run fetch.py and derive.py after it."
-  },
-  {
-   "ticker": "SPYx",
-   "friday": "2026-12-04",
-   "reason": "Monday 6:30 AM PT had not happened when the archive was fetched; re-run fetch.py and derive.py after it."
-  },
-  {
-   "ticker": "CRCLx",
-   "friday": "2026-12-04",
-   "reason": "Monday 6:30 AM PT had not happened when the archive was fetched; re-run fetch.py and derive.py after it."
-  },
-  {
-   "ticker": "TSLAx",
-   "friday": "2026-12-04",
-   "reason": "Monday 6:30 AM PT had not happened when the archive was fetched; re-run fetch.py and derive.py after it."
-  },
-  {
-   "ticker": "QQQx",
-   "friday": "2026-12-04",
-   "reason": "Monday 6:30 AM PT had not happened when the archive was fetched; re-run fetch.py and derive.py after it."
-  },
-  {
-   "ticker": "AAPLx",
-   "friday": "2026-12-04",
-   "reason": "Monday 6:30 AM PT had not happened when the archive was fetched; re-run fetch.py and derive.py after it."
-  }
- ]
+ "excluded": []
 }
