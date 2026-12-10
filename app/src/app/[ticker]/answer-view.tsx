@@ -12,6 +12,8 @@ import { isStale } from "@/lib/stale.ts";
 import { shareAmount } from "@/lib/share.ts";
 import { Icon } from "../glyph.tsx";
 import { ShareLink } from "../share-link.tsx";
+import { Rise } from "../rise.tsx";
+import { openFold } from "../fold.ts";
 
 const FIXTURE_NOTE: Record<Fixture, string> = {
   unavailable: "Friday reference removed for this test. Quote is live.",
@@ -67,7 +69,9 @@ function Result({ answer, stale, reload, pending }: { answer: Answer; stale: boo
         <>
           <p className="now">{sellLabel(friday.ok, amount)}</p>
           <div className="figure-box" style={{ "--em": figureEm(figure) } as React.CSSProperties}>
-            <p className="figure">{figure}</p>
+            <p className="figure" key={figure}>
+              <Rise text={figure} />
+            </p>
           </div>
           {stale && <Stale time={dayTime(quote.quotedAt)} onRefresh={reload} pending={pending} />}
         </>
@@ -313,7 +317,7 @@ export function AnswerView({ initial, site, fridayDate }: { initial: Answer; sit
           </form>
 
           <div className="links">
-            <a className="more" href="#fine">How we got this number</a>
+            <a className="more" href="#fine" onClick={() => openFold("fine")}>How we got this number</a>
             {friday.ok && quote.kind === "ok" && !stale && !pending && !reachError && shareAmount(amount) === amount && (
               <ShareLink site={site} ticker={ticker} amount={amount} quotedAt={quote.quotedAt} fridayDate={fridayDate} sig={answer.share} />
             )}
@@ -324,11 +328,11 @@ export function AnswerView({ initial, site, fridayDate }: { initial: Answer; sit
         </div>
       </div>
 
-      <section className="fine-print" id="fine" aria-labelledby="fine-title">
-        <h2 id="fine-title">How we got this number</h2>
+      <details className="fine-print" id="fine">
+        <summary><h2 id="fine-title">How we got this number</h2></summary>
         <Fine answer={answer} offline={reachError} />
         <How answer={answer} />
-      </section>
+      </details>
 
       <nav className="names" aria-labelledby="names-title">
         <p id="names-title">Try another stock</p>

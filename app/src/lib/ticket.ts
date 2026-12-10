@@ -64,7 +64,7 @@ export function ticketPath(t: Ticket, sig: string): string {
   q.set("at", String(t.at));
   q.set("c", t.choice);
   if (t.txSig) q.set("x", t.txSig);
-  if (t.sampleBasket) q.set("w", "sample");
+  if (t.sampleBasket) q.set("w", "list");
   q.set("s", sig);
   return `/receipt?${q}`;
 }
@@ -91,7 +91,7 @@ export function readTicket(q: Q): Ticket | null {
   const fridayCents = a === undefined ? null : num(a);
   if (!ticker || !isTicker(ticker) || !raw || quoteCents === null || at === null || !choice || (a !== undefined && fridayCents === null)) return null;
   if (!(CHOICES as readonly string[]).includes(choice)) return null;
-  if (w !== undefined && w !== "sample") return null;
-  const t: Ticket = { ticker, raw, fridayCents, quoteCents, at, choice: choice as Choice, txSig: one(q.x) ?? null, ...(w === "sample" ? { sampleBasket: true } : {}) };
+  if (w !== undefined && w !== "list") return null;
+  const t: Ticket = { ticker, raw, fridayCents, quoteCents, at, choice: choice as Choice, txSig: one(q.x) ?? null, ...(w === "list" ? { sampleBasket: true } : {}) };
   return ticketIsSane(t) ? t : null;
 }

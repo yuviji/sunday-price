@@ -252,13 +252,13 @@ test("a clock time and its zone never break across lines, and every state after 
     if (none.state === "graded") assert.equal(none.keeping.note, "No trade at 6:30\u00a0AM\u00a0PT");
   }));
 
-test("a sample-basket ticket is titled Sample holdings, a wallet's is Your, and the flag is under the signature", () =>
+test("a list ticket is titled by its count, a wallet's is Your, and the flag is under the signature", () =>
   withAsync(SECRET, async () => {
     const hold: Ticket = { ...base, fridayCents: null };
     const wallet = mint(hold);
     const basket = mint({ ...hold, sampleBasket: true });
     assert.equal(basket.ticket.sampleBasket, true);
-    assert.match(basket.path, /[?&]w=sample\b/);
+    assert.match(basket.path, /[?&]w=list\b/);
     assert.equal(wallet.ticket.sampleBasket, undefined);
     assert.notEqual(wallet.sig, basket.sig);
     assert.equal(verifyTicket({ ...basket.ticket, sampleBasket: false }, basket.sig), false, "dropping the flag must not verify");
@@ -266,7 +266,7 @@ test("a sample-basket ticket is titled Sample holdings, a wallet's is Your, and 
     assert.equal(readTicket({ ...basket.q, w: "mine" }), null);
     const r = await openReceipt(basket.ticket, basket.sig, POINT + 3600, false, deps(MON_OK));
     if (r.state !== "graded") throw new Error(r.state);
-    assert.equal(plain(r.title), "Sample holdings: 5 NVDAx, quoted Sun Dec 6, 1:24 PM PT");
+    assert.equal(plain(r.title), "5 NVDAx, quoted Sun Dec 6, 1:24 PM PT");
     assert.doesNotMatch(r.title, /Your/);
     const own = await openReceipt(wallet.ticket, wallet.sig, POINT + 3600, false, deps(MON_OK));
     if (own.state !== "graded") throw new Error(own.state);
@@ -401,9 +401,9 @@ test("the sample ticket is the committed film-log line, labelled a replay", () =
     const graded = await openReceipt(t, q.s, POINT + 3600, isSample(t), deps(MON_OK));
     if (graded.state !== "graded") throw new Error(graded.state);
     assert.equal(graded.title, SAMPLE_TITLE);
-    assert.equal(SAMPLE_TITLE, "Replay: a $1,000 Sunday Dec 6 quote, graded against Monday Dec 7");
+    assert.equal(SAMPLE_TITLE, "Last weekend: a $1,000 Sunday Dec 6 quote, graded against Monday Dec 7");
     const pageText = text(html(graded));
-    assert.match(pageText, /Replay: a \$1,000 Sunday Dec 6 quote, graded against Monday Dec 7/);
+    assert.match(pageText, /Last weekend: a \$1,000 Sunday Dec 6 quote, graded against Monday Dec 7/);
     assert.match(pageText, /\$1,005\.75/);
     assert.match(pageText, /Not sent: graded from the Sunday quote, no sale happened/);
     const live = await openReceipt(t, q.s, POINT + 3600, false, deps(MON_OK));

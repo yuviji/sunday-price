@@ -30,6 +30,8 @@ export type Holding = {
   /** CoinGecko's current_price is per share as wallets show it, not per raw token (app/DESIGN-REVIEW.md, Holdings, Dec 6). */
   priceUsd: number | null;
   marketUsd: number | null;
+  /** CoinGecko's image for the token, when it answered. */
+  image: string | null;
   quote: QuoteOutcome;
   friday: FridayValue;
 };
@@ -88,7 +90,7 @@ export async function getHoldings(source: Source, only?: Ticker): Promise<Holdin
     const mint = mints.mints[b.ticker];
     const shares = sharesForRaw(b.raw, mint.multiplier, mint.decimals);
     const priceUsd = markets.ok ? (markets.coins[b.ticker]?.priceUsd ?? null) : null;
-    return { ticker: b.ticker, raw: String(b.raw), shares, priceUsd, marketUsd: marketValue(shares, priceUsd), quote: quotes[i], friday: fridayValue(b.ticker, b.raw) };
+    return { ticker: b.ticker, raw: String(b.raw), shares, priceUsd, marketUsd: marketValue(shares, priceUsd), image: markets.ok ? (markets.coins[b.ticker]?.image ?? null) : null, quote: quotes[i], friday: fridayValue(b.ticker, b.raw) };
   });
   for (const h of holdings) if (h.quote.kind === "unavailable") console.warn(`[jupiter] ${h.ticker} quote unavailable: ${h.quote.detail}`);
   return { ok: true, source, holdings, coinMissing: coinMissingLine(markets), checkedAt: new Date().toISOString() };

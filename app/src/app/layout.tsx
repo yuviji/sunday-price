@@ -4,6 +4,7 @@ import { PAGE_TITLE } from "@/lib/constants.ts";
 import { genericMetadata } from "@/lib/share-meta.ts";
 import { siteUrl } from "@/lib/site.ts";
 import "./globals.css";
+import { Dock } from "./dock.tsx";
 
 const franklin = localFont({ src: "./fonts/LibreFranklin.ttf", weight: "100 900", variable: "--font-franklin", display: "swap" });
 
@@ -24,7 +25,10 @@ export const viewport: Viewport = { themeColor: "#f3b299", width: "device-width"
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={franklin.variable}>
-      <body>{children}</body>
+      <body>
+        {children}
+        <Dock />
+      </body>
     </html>
   );
 }

@@ -500,3 +500,90 @@ button:focus-visible, a:focus-visible, .stale button:focus-visible { outline: 3p
 .rc-retry { display: inline-block; margin-top: 4px; padding: 14px 0; min-height: 44px; box-sizing: border-box; color: var(--press-brown); font-size: var(--t-small); font-weight: 600; }
 .rc-lone { margin-top: 12px; }
 .rc .fine-print { margin-top: 36px; }
+
+/* ---- motion: the figure sets itself in, the strip draws itself, pages arrive ---- */
+.figure .ch { display: inline-block; animation: ch-in 620ms var(--ease) both; animation-delay: calc(var(--c) * 34ms); }
+@keyframes ch-in { from { opacity: 0; transform: translateY(0.3em); filter: blur(6px); } }
+.bar { animation: bar-in 760ms var(--ease) both; animation-delay: calc(120ms + var(--b, 0) * 22ms); }
+.bar.up { transform-origin: 50% 100%; }
+.bar.down { transform-origin: 50% 0; }
+@keyframes bar-in { from { scale: 1 0; opacity: 0; } }
+.page > * { animation: page-in 520ms var(--ease) both; }
+.page > *:nth-child(2) { animation-delay: 50ms; }
+.page > *:nth-child(3) { animation-delay: 100ms; }
+.page > *:nth-child(n + 4) { animation-delay: 150ms; }
+@keyframes page-in { from { opacity: 0; transform: translateY(10px); } }
+
+/* ---- the dock: three places, icons first ---- */
+body { padding-bottom: 88px; }
+.dock {
+  --w: 64px;
+  position: fixed; z-index: 20; left: 50%; bottom: max(14px, env(safe-area-inset-bottom));
+  translate: -50% 0;
+  display: flex; padding: 5px; gap: 0;
+  background: rgb(28 20 16 / 0.92); color: var(--pink-pages);
+  border-radius: 999px; box-shadow: 0 10px 30px rgb(85 48 31 / 0.28), 0 1px 0 rgb(255 255 255 / 0.08) inset;
+  backdrop-filter: blur(8px);
+  animation: dock-in 700ms 200ms var(--ease) both;
+}
+@keyframes dock-in { from { opacity: 0; translate: -50% 24px; } }
+.dock a { position: relative; z-index: 1; width: var(--w); height: 46px; display: grid; place-items: center; border-radius: 999px; text-decoration: none; color: inherit; opacity: 0.7; transition: opacity 200ms var(--ease), color 260ms var(--ease); }
+.dock a:hover { opacity: 1; }
+.dock a.is-on { color: var(--ink); opacity: 1; }
+.dock a:focus-visible { outline: 2px solid var(--pink-pages); outline-offset: 2px; }
+.dock-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.dock-pill { position: absolute; top: 5px; left: 5px; width: var(--w); height: 46px; border-radius: 999px; background: var(--pink-pages); opacity: var(--on); transform: translateX(calc(var(--a) * var(--w))); transition: transform 420ms var(--ease); }
+.dock a:active svg { scale: 0.9; }
+.dock svg { transition: scale 160ms var(--ease); }
+@media (min-width: 900px) {
+  .dock { --w: 118px; bottom: 22px; }
+  .dock a { grid-auto-flow: column; gap: 8px; font-size: var(--t-small); font-weight: 650; }
+  .dock-word { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .figure .ch, .bar, .page > *, .dock { animation: none; }
+  .dock-pill { transition: none; }
+}
+
+/* The closed exchange: an engraving, printed in the page's own ink. */
+.art { display: block; width: 100%; max-width: 420px; height: auto; margin-top: 20px; opacity: 0.92; animation: art-in 1400ms 250ms var(--ease) both; pointer-events: none; }
+@keyframes art-in { from { clip-path: inset(0 100% 0 0); opacity: 0; } to { clip-path: inset(0 0 0 0); opacity: 0.92; } }
+@media (prefers-reduced-motion: reduce) { .art { animation: none; } }
+.dock a { display: flex; align-items: center; justify-content: center; gap: 8px; }
+
+/* The receipt's stamp: the gap between the two rows, pressed on once. */
+.rc-stamp {
+  align-self: flex-end; margin: -8px 4px 8px 0;
+  display: grid; justify-items: center; gap: 2px;
+  padding: 12px 18px 10px; border: 3px double var(--risk-ink); border-radius: 14px;
+  color: var(--risk-ink); rotate: -7deg;
+  font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; line-height: 1;
+  mix-blend-mode: multiply;
+  animation: stamp 520ms 900ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.rc-stamp-word { font-size: 13px; }
+.rc-stamp-fig { font-size: 30px; letter-spacing: -0.01em; text-transform: none; }
+@keyframes stamp { 0% { opacity: 0; scale: 1.8; } 60% { opacity: 1; scale: 0.96; } 100% { opacity: 0.9; scale: 1; } }
+@media (prefers-reduced-motion: reduce) { .rc-stamp { animation: none; } }
+
+/* Fine print folds away: one line until asked for. */
+details.fine-print { interpolate-size: allow-keywords; }
+details.fine-print > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 6px 0; }
+details.fine-print > summary::-webkit-details-marker { display: none; }
+details.fine-print > summary h2 { margin: 0; }
+details.fine-print > summary::after {
+  content: ""; width: 9px; height: 9px; margin-top: -4px;
+  border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; rotate: 45deg;
+  transition: rotate 260ms var(--ease), margin 260ms var(--ease);
+}
+details.fine-print[open] > summary::after { rotate: 225deg; margin-top: 4px; }
+details.fine-print[open] > summary { margin-bottom: 10px; }
+details.fine-print::details-content { block-size: 0; overflow: hidden; opacity: 0; transition: block-size 380ms var(--ease), opacity 300ms var(--ease), content-visibility 380ms allow-discrete; }
+details.fine-print[open]::details-content { block-size: auto; opacity: 1; }
+@media (prefers-reduced-motion: reduce) { details.fine-print::details-content { transition: none; } }
+.h-coin { width: 22px; height: 22px; border-radius: 50%; vertical-align: -5px; margin-right: 8px; display: inline-block; }
+.h-row { transition: background-color 200ms var(--ease), translate 200ms var(--ease); }
+.h-row:hover { translate: 4px 0; }
+.h-list > li { animation: page-in 520ms var(--ease) both; }
+.h-list > li:nth-child(2) { animation-delay: 70ms; } .h-list > li:nth-child(3) { animation-delay: 140ms; } .h-list > li:nth-child(n + 4) { animation-delay: 210ms; }
+@media (prefers-reduced-motion: reduce) { .h-list > li { animation: none; } }

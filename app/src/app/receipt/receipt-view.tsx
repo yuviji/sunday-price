@@ -2,6 +2,7 @@ import { figureEm } from "@/lib/figure.ts";
 import { type Para, pageModel, type Receipt, type Row } from "@/lib/receipt.ts";
 import { Icon } from "../glyph.tsx";
 import { CopyLink } from "./copy-link.tsx";
+import { Rise } from "../rise.tsx";
 
 function RowView({ row }: { row: Row }) {
   if (row.figure === null) {
@@ -25,11 +26,32 @@ function RowView({ row }: { row: Row }) {
       <p className="rc-label">{row.label}</p>
       <div className="answer">
         <div className="figure-box" style={{ "--em": figureEm(row.figure) } as React.CSSProperties}>
-          <p className="figure">{row.figure}</p>
+          <p className="figure">
+            <Rise text={row.figure} />
+          </p>
         </div>
       </div>
       {row.note && <p className="rc-note">{row.note}</p>}
     </section>
+  );
+}
+
+const dollars = (f: string | null) => (f === null ? null : Number(f.replace(/[^0-9.]/g, "")));
+
+/** The difference between the two rows, pressed on like a stamp. Only when both rows have a figure. */
+function Stamp({ selling, keeping }: { selling: Row; keeping: Row }) {
+  const a = dollars(selling.figure);
+  const b = dollars(keeping.figure);
+  if (a === null || b === null || !Number.isFinite(a) || !Number.isFinite(b)) return null;
+  const d = Math.round((a - b) * 100) / 100;
+  if (d === 0) return null;
+  const word = d > 0 ? "Selling" : "Keeping";
+  const amount = Math.abs(d).toLocaleString("en-US", { style: "currency", currency: "USD" });
+  return (
+    <p className="rc-stamp" aria-label={`${word} came out ${amount} ahead`}>
+      <span className="rc-stamp-word">{word}</span>
+      <span className="rc-stamp-fig">+{amount}</span>
+    </p>
   );
 }
 
@@ -65,6 +87,8 @@ export function ReceiptView({ receipt, testNote = null }: { receipt: Receipt; te
             {m.onward.text}
           </a>
         )}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="art" src="/art/closed-exchange.webp" width={960} height={720} alt="" aria-hidden="true" decoding="async" />
         {credits}
       </main>
     );
@@ -78,6 +102,7 @@ export function ReceiptView({ receipt, testNote = null }: { receipt: Receipt; te
       </h1>
       <RowView row={m.selling} />
       <RowView row={m.keeping} />
+      <Stamp selling={m.selling} keeping={m.keeping} />
       {m.keepLink && (
         <div className="rc-keep">
           <p>{m.keepLink.line}</p>
@@ -94,14 +119,14 @@ export function ReceiptView({ receipt, testNote = null }: { receipt: Receipt; te
           {m.onward.text}
         </a>
       )}
-      <section className="fine-print" aria-labelledby="rc-fine">
-        <h2 id="rc-fine">{m.fineTitle}</h2>
+      <details className="fine-print">
+        <summary><h2 id="rc-fine">{m.fineTitle}</h2></summary>
         <div className="fine">
           {m.fine.map((p, i) => (
             <ParaView key={i} p={p} />
           ))}
         </div>
-      </section>
+      </details>
       {credits}
     </main>
   );

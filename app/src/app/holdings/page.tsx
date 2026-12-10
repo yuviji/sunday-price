@@ -39,6 +39,7 @@ function Row({ h, source, first }: { h: Holding; source: Source; first: boolean 
     <li className={first ? "h-first" : undefined}>
       <a className="h-row" href={holdingsHref(source, h.ticker)}>
         <p className="h-name">
+          {h.image ? <img className="h-coin" src={h.image} alt="" width={22} height={22} /> : <span className="h-coin coin-empty" aria-hidden="true" />}
           <b>
             {tokenCount(h.shares)} {h.ticker}
           </b>{" "}
@@ -67,9 +68,9 @@ export default async function HoldingsPage({ searchParams }: Props) {
   return (
     <main className="page holdings">
       <header className="h-head">
-        <h1 className="h-title">{wallet ? `Wallet ${shortAddress(source.address)}` : "Sample holdings"}</h1>
+        <h1 className="h-title">{wallet ? `Wallet ${shortAddress(source.address)}` : "Holdings"}</h1>
         <p className="h-sub">
-          {wallet ? "Read from Solana just now, read-only. What selling pays now, next to Friday." : "A sample basket, not anyone's wallet. What selling pays now, next to Friday."}
+          {wallet ? "Read from Solana just now. What selling pays, next to Friday." : "What selling pays now, next to Friday."}
         </p>
         <p className="h-key">
           Market = CoinGecko&apos;s price
@@ -129,13 +130,13 @@ export default async function HoldingsPage({ searchParams }: Props) {
         )}
         {wallet && (
           <p className="h-help">
-            <a href="/holdings">Back to the sample</a>
+            <a href="/holdings">Clear wallet</a>
           </p>
         )}
       </form>
 
-      <section className="fine-print" aria-labelledby="h-fine-title">
-        <h2 id="h-fine-title">Where these numbers come from</h2>
+      <details className="fine-print">
+        <summary><h2 id="h-fine-title">Where these numbers come from</h2></summary>
         <div className="how">
           <p>
             <b>Market price</b> is your tokens at CoinGecko&apos;s current price for each stock token. {AVERAGE_LINE}
@@ -152,7 +153,7 @@ export default async function HoldingsPage({ searchParams }: Props) {
             <b>Token counts</b> are what a wallet shows: xStocks scale each token by a share multiplier, which we read from Solana.
           </p>
         </div>
-      </section>
+      </details>
 
       <div className="credit">
         <p>{CREDIT}</p>

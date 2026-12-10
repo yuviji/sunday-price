@@ -17,6 +17,7 @@ import type { Described } from "@/lib/tx.ts";
 import { shareAmount } from "@/lib/share.ts";
 import { Icon } from "../../glyph.tsx";
 import { ShareLink } from "../../share-link.tsx";
+import { Rise } from "../../rise.tsx";
 
 type Problem = { kind: "none" | "error"; text: string };
 type Props = { site: string; fridayDate: string | null; ticker: Ticker; source: Source; signer: string; image: string | null; holding: Holding | null; tickets: { keep: string; notSent: string } | null; problem: Problem | null };
@@ -172,7 +173,9 @@ export function DecideView({ site, fridayDate, ticker, source, signer, image, ho
                   <section className="answer" aria-live="polite">
                     <p className="now">Sell it now:</p>
                     <div className="figure-box" style={{ "--em": figureEm(usd(live.outUsdc)) } as React.CSSProperties}>
-                      <p className="figure">{usd(live.outUsdc)}</p>
+                      <p className="figure" key={usd(live.outUsdc)}>
+                        <Rise text={usd(live.outUsdc)} />
+                      </p>
                     </div>
                   </section>
                   {stale && (
@@ -241,8 +244,8 @@ export function DecideView({ site, fridayDate, ticker, source, signer, image, ho
       )}
 
       {holding && quote && (
-        <section className="fine-print" aria-labelledby="d-fine-title">
-          <h2 id="d-fine-title">How this works</h2>
+        <details className="fine-print">
+          <summary><h2 id="d-fine-title">How this works</h2></summary>
           <div className="fine">
             {holding.friday.ok ? (
               <p>
@@ -279,16 +282,16 @@ export function DecideView({ site, fridayDate, ticker, source, signer, image, ho
             </p>
             {source.kind === "sample" && (
               <p>
-                <b>The sample</b> is not anyone&apos;s wallet. Its transaction is built for our own demo wallet,{" "}
-                <span className="mono">{shortAddress(signer)}</span>.
+                <b>No wallet pasted:</b> the transaction is built for a public wallet,{" "}
+                <span className="mono">{shortAddress(signer)}</span>, so you can see it. It is never sent.
               </p>
             )}
           </div>
-        </section>
+        </details>
       )}
 
       <p className="d-back">
-        <a href={back}>{source.kind === "sample" ? "All sample holdings" : "All holdings in this wallet"}</a>
+        <a href={back}>{source.kind === "sample" ? "All holdings" : "All holdings in this wallet"}</a>
       </p>
 
       <div className="credit">

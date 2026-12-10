@@ -5,6 +5,8 @@ import { type CSSProperties, type KeyboardEvent, type PointerEvent, useEffect, u
 import { CREDIT, GT_CREDIT, TICKERS, type Ticker } from "@/lib/constants.ts";
 import { figureEm } from "@/lib/figure.ts";
 import { usdAmount } from "@/lib/format.ts";
+import { Rise } from "../rise.tsx";
+import { openFold } from "../fold.ts";
 import {
   checkLines,
   checkReplayAmount,
@@ -113,7 +115,7 @@ function Strip({ bars, index, onPick, label }: { bars: StripBar[]; index: number
           {bars.map((b, i) => (
             <span key={b.friday} className={`col${i === index ? " is-sel" : ""}${i === preview ? " is-hover" : ""}`}>
               {b.kind === "move" ? (
-                <span className={`bar ${(b.pct ?? 0) >= 0 ? "up" : "down"}`} style={{ "--h": height(b) } as CSSProperties} />
+                <span className={`bar ${(b.pct ?? 0) >= 0 ? "up" : "down"}`} style={{ "--h": height(b), "--b": i } as CSSProperties} />
               ) : (
                 <span className="ring" />
               )}
@@ -137,7 +139,9 @@ function Strip({ bars, index, onPick, label }: { bars: StripBar[]; index: number
 function Figure({ text }: { text: string }) {
   return (
     <div className="figure-box replay-figure" style={{ "--em": figureEm(text) } as CSSProperties}>
-      <p className="figure">{text}</p>
+      <p className="figure" key={text}>
+        <Rise text={text} />
+      </p>
     </div>
   );
 }
@@ -325,7 +329,7 @@ export function ReplayView(props: Props) {
                 {staleNote && <p>{staleNote}</p>}
                 {mark && (
                   <p>
-                    {mark} <a href="#where">See the checks</a>
+                    {mark} <a href="#where" onClick={() => openFold("where")}>See the checks</a>
                   </p>
                 )}
               </div>
@@ -371,9 +375,11 @@ export function ReplayView(props: Props) {
             </p>
             {props.receiptSample && (
               <p className="live-step">
-                <a href="/receipt/sample">See a sample Monday receipt</a>
+                <a href="/receipt/latest">Last Monday&apos;s receipt</a>
               </p>
             )}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="art" src="/art/closed-exchange.webp" width={960} height={720} alt="" aria-hidden="true" decoding="async" />
           </div>
         </div>
       </div>
@@ -382,8 +388,8 @@ export function ReplayView(props: Props) {
         {spoken}
       </p>
 
-      <section className="fine-print replay-fine" id="where" aria-labelledby="where-title">
-        <h2 id="where-title">Where these numbers come from</h2>
+      <details className="fine-print replay-fine" id="where">
+        <summary><h2 id="where-title">Where these numbers come from</h2></summary>
         <div className="fine">
           <p>
             Your Friday amount, scaled by the token&apos;s on-chain price at each time. These are prices, not a sale. We have no record of how much
@@ -450,7 +456,7 @@ export function ReplayView(props: Props) {
             </tbody>
           </table>
         </details>
-      </section>
+      </details>
 
       <div className="credit">
         <p>{CREDIT}</p>

@@ -13,7 +13,7 @@ import { type Ticket, verifyTicket } from "./ticket.ts";
 /** Keeps a clock time and its zone on one line: "6:30 AM PT" never breaks across lines. */
 export const glue = (s: string): string => s.replace(/(\d{1,2}:\d{2}) (AM|PM)( PT)?/g, (_m, t, ap, pt) => `${t}\u00a0${ap}${pt ? "\u00a0PT" : ""}`);
 
-export const SAMPLE_TITLE = "Replay: a $1,000 Sunday Dec 6 quote, graded against Monday Dec 7";
+export const SAMPLE_TITLE = "Last weekend: a $1,000 Sunday Dec 6 quote, graded against Monday Dec 7";
 export const MONDAY_ROW_LABEL = glue("Mon 6:30 AM PT, on-chain price");
 export const NOT_SENT_LINE = "Not sent: graded from the Sunday quote, no sale happened";
 export const CHANGED = "This ticket was changed";
@@ -76,7 +76,7 @@ export function titleFor(t: Ticket, sample: boolean): string {
   if (sample) return SAMPLE_TITLE;
   if (t.sampleBasket) {
     const shares = SAMPLE.find((s) => s.ticker === t.ticker)?.shares;
-    return `Sample holdings: ${shares ? `${shares} ` : ""}${t.ticker}, quoted ${quoteStamp(t)}`;
+    return `${shares ? `${shares} ` : ""}${t.ticker}, quoted ${quoteStamp(t)}`;
   }
   return `${t.fridayCents !== null ? `Friday ${usdAmount(t.fridayCents / 100)} of ${t.ticker}` : `Your ${t.ticker}`}, quoted ${quoteStamp(t)}`;
 }
@@ -140,7 +140,7 @@ export function pageModel(r: Receipt): PageModel {
       kind: "lone",
       word: changed ? CHANGED : "No ticket here",
       reason: changed ? "No receipt for this link. Open the ticket from the page that gave it to you." : "A receipt opens from a ticket link on a stock's page.",
-      onward: changed ? { text: "Check a price", href: "/replay" } : null,
+      onward: changed ? { text: "Check a price", href: "/replay" } : { text: "Last Monday's receipt", href: "/receipt/latest" },
       credits: [CREDIT, GT_CREDIT, NOT_FOR_US],
     };
   }

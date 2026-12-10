@@ -31,7 +31,7 @@ test("no product name, banned word or forecast in anything the page can show", (
   const isReplay = (file: string) => /[\\/]replay(\.ts|[\\/])/.test(file);
   // The Monday receipt (flow 5) and the two quiet links to it may say Monday and receipt; nothing else may.
   const receiptBanned = new RegExp(banned.source.replace("|\\breceipts?\\b", "").replace("|monday", ""), "i");
-  const isReceipt = (file: string) => /[\\/]receipt[\\/]|lib[\\/](receipt|receipt-sample|monday|ticket|sale-tx)\.ts|answer-view\.tsx|decide-view\.tsx/.test(file);
+  const isReceipt = (file: string) => /[\\/]receipt[\\/]|lib[\\/](receipt|receipt-sample|monday|ticket|sale-tx)\.ts|answer-view\.tsx|decide-view\.tsx|dock\.tsx/.test(file);
   for (const file of files(SRC)) {
     const rule = isReplay(file) ? replayBanned : isReceipt(file) ? receiptBanned : banned;
     const hit = shownText(readFileSync(file, "utf8")).split("\n").find((line) => rule.test(line));

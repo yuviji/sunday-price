@@ -47,7 +47,7 @@ export default async function DecidePage({ params, searchParams }: Props) {
   const image = markets.ok ? (markets.coins[raw]?.image ?? null) : null;
   const holding = result.ok ? (result.holdings[0] ?? null) : null;
   const signer = source.kind === "wallet" ? source.address : SAMPLE_WALLET;
-  const none = source.kind === "wallet" ? `This wallet holds no ${raw}.` : `The sample doesn't hold ${raw}.`;
+  const none = source.kind === "wallet" ? `This wallet holds no ${raw}.` : `No ${raw} in this list.`;
 
   return (
     <DecideView
