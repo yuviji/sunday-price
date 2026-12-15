@@ -26,8 +26,8 @@ test("holidays move the next open", () => {
   // Christmas Friday 2026: Thursday night skips to Monday.
   assert.equal(marketHeadline(et("2026-12-25T10:00:00-05:00")), "Wall Street is closed till Monday.");
   // Thanksgiving Thursday: next open is Friday.
-  assert.equal(marketHeadline(et("2026-11-26T10:00:00-05:00")), "Wall Street is closed till Friday.");
-  assert.equal(marketHeadline(et("2026-11-25T17:00:00-05:00")), "Wall Street is closed till Friday.");
+  assert.equal(marketHeadline(et("2026-11-26T10:00:00-05:00")), "Wall Street is closed till Friday, Nov 27.");
+  assert.equal(marketHeadline(et("2026-11-25T17:00:00-05:00")), "Wall Street is closed till Friday, Nov 27.");
   // MLK Monday 2027: the weekend runs to Tuesday.
   assert.equal(marketHeadline(et("2027-01-16T12:00:00-05:00")), "Wall Street is closed till Tuesday.");
   // Summer time: 9:30 AM EDT.

@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { ActionPost, Moved } from "@/lib/actions.ts";
 import { AVERAGE_LINE, buttonLabel } from "@/lib/copy.ts";
-import { FRIDAY_LINE, type Ticker, UNAVAILABLE, USDC_DECIMALS } from "@/lib/constants.ts";
+import { fridayLine, type Ticker, UNAVAILABLE, USDC_DECIMALS } from "@/lib/constants.ts";
 import { figureEm } from "@/lib/figure.ts";
 import { dayTime, ptTime, quotedLine, routeVenues, shortAddress, tokenCount, usd, usdFloor } from "@/lib/format.ts";
 import type { Holding } from "@/lib/holdings.ts";
@@ -143,7 +143,6 @@ export function DecideView({ site, fridayDate, ticker, source, signer, image, ho
   }
 
   const count = holding ? `${tokenCount(holding.shares)} ${ticker}` : ticker;
-  const friday = holding ? (holding.friday.ok ? `Friday: ${usd(holding.friday.usd)}` : UNAVAILABLE) : null;
   const stale = live !== null && now !== null && isStale(live.quotedAt, now);
   // The tickets carry the quote this page loaded with: once the button has moved to a newer figure they no longer match it.
   const ticketsFit = tickets !== null && live !== null && quote?.kind === "ok" && live.quotedAt === quote.quotedAt;
@@ -244,9 +243,9 @@ export function DecideView({ site, fridayDate, ticker, source, signer, image, ho
           <div className="fine">
             {holding.friday.ok ? (
               <p>
-                {count} on Friday: {usd(holding.friday.usd)}
+                {count} at the {fridayDate ?? "reference"} price: {usd(holding.friday.usd)}
                 <br />
-                {FRIDAY_LINE}
+                {fridayDate ? fridayLine(fridayDate) : "On-chain price at 1:00 PM PT on the reference day"}
                 <br />
                 <a href={`https://www.geckoterminal.com/solana/pools/${holding.friday.poolAddress}`}>Last trade at {ptTime(holding.friday.candleStartPt)}, from GeckoTerminal</a>
               </p>

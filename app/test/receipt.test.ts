@@ -139,7 +139,7 @@ test("a graded keep ticket: the signed quote next to raw tokens times Monday's p
     const t = text(html(r));
     assert.match(plain(t), /Sun 1:24 PM PT quote \$1,005\.75/);
     assert.match(plain(t), /Mon 6:30 AM PT \$1,076\.25.*Mon 6:30 AM PT, on-chain price/);
-    assert.match(t, /Friday \$1,000 of NVDAx, quoted Sun Dec 6, 1:24 PM PT/);
+    assert.match(t, /\$1,000 of NVDAx at the Dec 4 price, quoted Sun Dec 6, 1:24 PM PT/);
     assert.doesNotMatch(t, NEVER);
     assert.doesNotMatch(t, /\bsold\b|success|received/i, "no sale words on a keep ticket");
     assert.match(t, /Data by CoinGecko API, Jupiter and xStocks\./);

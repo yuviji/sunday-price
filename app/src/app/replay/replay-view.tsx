@@ -9,8 +9,11 @@ import { Flip } from "../flip.tsx";
 import {
   checkLines,
   checkReplayAmount,
+  dayName,
   findWeekend,
   markLine,
+  marketNote,
+  marketShort,
   pctText,
   REPLAY_DEFAULT_AMOUNT,
   REPLAY_FILE,
@@ -169,7 +172,7 @@ function Points({ view, amountError }: { view: View; amountError: string | null 
   if (view.status === "no_friday") {
     return (
       <div className="ticket mon one">
-        <p className="t-stub">No Friday trade</p>
+        <p className="t-stub">No trade on Friday, {dayName(view.weekend.friday)}</p>
       </div>
     );
   }
@@ -187,23 +190,23 @@ function Points({ view, amountError }: { view: View; amountError: string | null 
       }
       back={
         <div className="t-slip mon-back">
-          <p className="row"><span>Friday 1:00 PM PT</span><span>{fri.dollarsText ?? "No trade"}</span></p>
+          <p className="row"><span>{dayName(view.weekend.friday)}, 1:00 PM PT</span><span>{fri.dollarsText ?? "No trade"}</span></p>
           <p className="row"><span>Sunday 1:00 PM PT</span><span>{sun.dollarsText ?? "No trade"}</span></p>
           <p className="row"><span>Monday 6:30 AM PT</span><span>{mon.dollarsText ?? "No trade"}</span></p>
-          {mon.pctVsFridayText && <p className="row"><span>Since Friday</span><span>{mon.pctVsFridayText}</span></p>}
+          {mon.pctVsFridayText && <p className="row"><span>Since {dayName(view.weekend.friday)}</span><span>{mon.pctVsFridayText}</span></p>}
         </div>
       }
     />
   );
 }
 
-function PointDetail({ p, point }: { p: ReplayPointView; point: ReplayPoint | null }) {
+function PointDetail({ p, point, friday }: { p: ReplayPointView; point: ReplayPoint | null; friday: string }) {
   return (
     <li>
       <p className="d-label">{p.label}</p>
       <p className="d-value">
         {p.dollarsText ?? p.note}
-        {p.pctVsFridayText && <span className="d-pct">, {p.pctVsFridayText} from Friday</span>}
+        {p.pctVsFridayText && <span className="d-pct">, {p.pctVsFridayText} from {dayName(friday)}</span>}
       </p>
       {point && (
         <p>
@@ -252,7 +255,7 @@ export function ReplayView(props: Props) {
       ? ""
       : view.status === "no_friday"
         ? `${name}, ${weekendLong(weekend)}: ${REPLAY_FILE.unavailable}.`
-        : `${name}, ${weekendLong(weekend)}. Friday ${view.points[0].dollarsText}. ${shortLabel("sunday", weekend.sundayPoint)} ${view.points[1].dollarsText}. Monday 6:30 AM PT ${view.points[2].dollarsText ?? view.points[2].note}.`;
+        : `${name}, ${weekendLong(weekend)}. ${shortLabel("friday", weekend.fridayPoint, weekend.friday)}: ${view.points[0].dollarsText}. ${shortLabel("sunday", weekend.sundayPoint)} ${view.points[1].dollarsText}. Monday 6:30 AM PT ${view.points[2].dollarsText ?? view.points[2].note}.`;
   useEffect(() => {
     const t = setTimeout(() => setSpoken(summary), 600);
     return () => clearTimeout(t);
@@ -282,7 +285,7 @@ export function ReplayView(props: Props) {
                 <span aria-hidden="true">$</span>
                 <input
                   id="replay-amount"
-                  aria-label="Amount on Friday"
+                  aria-label={`Amount on Friday, ${dayName(weekend.friday)}`}
                   inputMode="numeric"
                   autoComplete="off"
                   enterKeyHint="done"
@@ -297,7 +300,7 @@ export function ReplayView(props: Props) {
                 />
               </span>
             ) : (
-              <button type="button" className="h-amount" aria-label={`Amount on Friday: ${amount === null ? text : usdAmount(amount)}. Change`} onClick={() => setEditing(true)}>
+              <button type="button" className="h-amount" aria-label={`Amount on Friday, ${dayName(weekend.friday)}: ${amount === null ? text : usdAmount(amount)}. Change`} onClick={() => setEditing(true)}>
                 {amount === null ? `$${text}` : usdAmount(amount)}
               </button>
             )}{" "}
@@ -320,7 +323,7 @@ export function ReplayView(props: Props) {
                 ))}
               </select>
             </span>
-            , on Friday, {new Date(`${weekend.friday}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}.
+            , on Friday, {dayName(weekend.friday)}.
           </h1>
         </div>
 
@@ -346,7 +349,7 @@ export function ReplayView(props: Props) {
                 </button>
               </div>
             </div>
-            {weekend.market && <p className="t-small">{weekend.market.kind === "closed" ? "Markets shut Friday" : weekend.market.note}</p>}
+            {weekend.market && <p className="t-small">{marketShort(weekend.market)}</p>}
           </div>
 
           <div className="picker">
@@ -364,17 +367,17 @@ export function ReplayView(props: Props) {
         <summary><h2 id="where-title">Where these numbers come from</h2></summary>
         <div className="fine">
           {story && <p>{story}</p>}
-          {weekend.market && <p>{weekend.market.note}</p>}
+          {weekend.market && <p>{marketNote(weekend.market)}</p>}
           {staleNote && <p>{staleNote}</p>}
           {mark && <p>{mark}</p>}
           <p>
-            Your Friday amount, scaled by the token&apos;s on-chain price at each time. These are prices, not a sale. We have no record of how much
+            Your amount on Friday, {dayName(weekend.friday)}, scaled by the token&apos;s on-chain price at each time. These are prices, not a sale. We have no record of how much
             these pools could take back then, so the replay never says what selling would have paid.
           </p>
-          <p>On a normal week, US regular trading ends Friday at <span className="nowrap">1:00 PM PT</span> and opens again Monday at <span className="nowrap">6:30 AM PT</span>.</p>
+          <p>On a normal week, US regular trading stops for the weekend at <span className="nowrap">1:00 PM PT</span> and opens again Monday at <span className="nowrap">6:30 AM PT</span>.</p>
           <ul className="d-points">
             {view.points.map((p, i) => (
-              <PointDetail key={p.slot} p={amountError ? { ...p, dollarsText: null } : p} point={[weekend.fridayPoint, weekend.sundayPoint, weekend.mondayPoint][i]} />
+              <PointDetail key={p.slot} p={amountError ? { ...p, dollarsText: null } : p} point={[weekend.fridayPoint, weekend.sundayPoint, weekend.mondayPoint][i]} friday={weekend.friday} />
             ))}
           </ul>
           {weekend.multiplierStepPct !== null && (
@@ -390,7 +393,7 @@ export function ReplayView(props: Props) {
           <summary>All {weekends.length} weekends for {ticker}</summary>
           <table>
             <caption className="sr-only">
-              {name} ({ticker}) at {amount === null ? "your amount" : usdAmount(amount)} on Friday, every weekend in the replay
+              {name} ({ticker}) at {amount === null ? "your amount" : usdAmount(amount)}, every weekend in the replay
             </caption>
             <thead>
               <tr>

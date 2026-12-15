@@ -4,6 +4,7 @@
 // shows only that the link is ours. Server only (it verifies signatures).
 import { CREDIT_TEXT, GT_CREDIT, JUPITER_CREDIT, NOT_FOR_US, type Ticker } from "./constants.ts";
 import { stamp, usd, usdAmount } from "./format.ts";
+import { fridayDateLabel } from "./friday.ts";
 import { gradingPoint, mondayOutcome, mondayPool, type MondayOutcome, valueUsd } from "./monday.ts";
 import { NO_MONDAY_TRADE } from "./replay.ts";
 import { readSaleTx, type SaleRead, usdcDollars } from "./sale-tx.ts";
@@ -73,7 +74,7 @@ function sellingRow(t: Ticket, sale: SaleRead | null): Row {
 }
 
 export function titleFor(t: Ticket): string {
-  return `${t.fridayCents !== null ? `Friday ${usdAmount(t.fridayCents / 100)} of ${t.ticker}` : `Your ${t.ticker}`}, quoted ${quoteStamp(t)}`;
+  return `${t.fridayCents !== null ? `${usdAmount(t.fridayCents / 100)} of ${t.ticker} at the ${fridayDateLabel() ?? "reference"} price` : `Your ${t.ticker}`}, quoted ${quoteStamp(t)}`;
 }
 
 

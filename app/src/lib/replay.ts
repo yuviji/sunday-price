@@ -2,7 +2,7 @@
 // price was worth at Sunday 1:00 PM PT and Monday 6:30 AM PT, from GeckoTerminal one-minute closes.
 // Prices only, never a sale. Data: src/data/replay.v1.json, built by scripts/build-replay-data.ts.
 import replayFile from "../data/replay.v1.json" with { type: "json" };
-import { FRIDAY_LINE, TICKERS, type Ticker } from "./constants.ts";
+import { fridayLine, TICKERS, type Ticker } from "./constants.ts";
 import { usdAmount } from "./format.ts";
 
 export const REPLAY_LABEL = "These are on-chain prices, not sales.";
@@ -98,6 +98,24 @@ export function findWeekend(ticker: Ticker, friday: string, file: ReplayFile = R
 
 const MONTH_DAY = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric" });
 
+/** "Nov 20", for naming a weekend's own Friday: a bare "Friday" never renders. */
+export function dayName(iso: string): string {
+  return MONTH_DAY.format(new Date(`${iso}T00:00:00Z`));
+}
+
+const WEEKDAY = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "long" });
+
+/** The data's holiday note with its weekday dated: "US markets closed Friday, Jun 19 (Juneteenth)." */
+export function marketNote(m: MarketDay): string {
+  const day = WEEKDAY.format(new Date(`${m.date}T00:00:00Z`));
+  return m.note.replace(new RegExp(`\\b${day}\\b`), `${day}, ${dayName(m.date)}`);
+}
+
+/** The short line under the weekend: "Markets shut Monday, Sep 7", or the dated half-day note. */
+export function marketShort(m: MarketDay): string {
+  return m.kind === "closed" ? `Markets shut ${WEEKDAY.format(new Date(`${m.date}T00:00:00Z`))}, ${dayName(m.date)}` : marketNote(m);
+}
+
 /** "Nov 20 to 23", or "Oct 30 to Nov 2" across a month end. */
 export function weekendName(w: Pick<ReplayWeekend, "friday" | "monday">): string {
   const fri = MONTH_DAY.format(new Date(`${w.friday}T00:00:00Z`));
@@ -180,7 +198,7 @@ export function replay(weekend: ReplayWeekend, ticker: Ticker, amount: number): 
     label: REPLAY_LABEL,
     status: fri ? "ok" : "no_friday",
     points: [
-      view("friday", FRIDAY_LINE, fri, REPLAY_FILE.unavailable),
+      view("friday", fridayLine(dayName(weekend.friday)), fri, REPLAY_FILE.unavailable),
       view("sunday", SUNDAY_LABEL, sun, REPLAY_FILE.unavailable),
       view("monday", MONDAY_LABEL, mon, NO_MONDAY_TRADE),
     ],
@@ -236,9 +254,9 @@ export function weekendLong(w: Pick<ReplayWeekend, "friday" | "monday">): string
   return `${day(w.friday)} – ${day(w.monday)}`;
 }
 
-/** The hero's short label: "Friday", "Sunday" (or "Sunday 11:32 AM PT" when its last trade came over an hour early), "Monday 6:30 AM PT". */
-export function shortLabel(slot: Slot, point: ReplayPoint | null): string {
-  if (slot === "friday") return "Friday";
+/** The hero's short label: "Friday, Nov 20", "Sunday" (or "Sunday 11:32 AM PT" when its last trade came over an hour early), "Monday 6:30 AM PT". */
+export function shortLabel(slot: Slot, point: ReplayPoint | null, friday?: string): string {
+  if (slot === "friday") return friday ? `Friday, ${dayName(friday)}` : "The reference";
   if (slot === "monday") return "Monday 6:30 AM PT";
   return point?.stale ? `Sunday ${point.tradedLine.replace(/^Traded /, "")}` : "Sunday";
 }
@@ -284,7 +302,7 @@ export function stripScale(bars: StripBar[], floor = 5): { up: number; down: num
 
 /** The label at the chosen bar's tip. The percent says what it measures, so the strip needs no axis. */
 export function stripReadout(bar: StripBar): string {
-  if (bar.kind === "no_friday") return "No Friday price";
+  if (bar.kind === "no_friday") return `No price on ${dayName(bar.friday)}`;
   if (bar.kind === "no_monday") return "No Monday trade";
   return `${pctText(bar.pct ?? 0)} by Monday`;
 }
@@ -303,7 +321,7 @@ export function stripMonths(bars: Pick<StripBar, "friday">[]): { i: number; mont
 /** What a screen reader hears for one weekend on the strip. */
 export function stripValueText(bar: StripBar): string {
   const what =
-    bar.kind === "no_friday" ? REPLAY_FILE.unavailable : bar.kind === "no_monday" ? NO_MONDAY_TRADE : `Monday ${pctText(bar.pct ?? 0)} from Friday`;
+    bar.kind === "no_friday" ? REPLAY_FILE.unavailable : bar.kind === "no_monday" ? NO_MONDAY_TRADE : `Monday ${pctText(bar.pct ?? 0)} from ${dayName(bar.friday)}`;
   const market = bar.market === "closed" ? ", US market holiday" : bar.market === "half_day" ? ", US market half day" : "";
   return `${bar.name}: ${what}${market}`;
 }
@@ -319,14 +337,14 @@ export function checkLines(p: ReplayPoint): string[] {
   return lines;
 }
 
-const SLOT_NAMES: Record<Slot, string> = { friday: "Friday's", sunday: "Sunday's", monday: "Monday's" };
+const SLOT_NAMES: Record<Exclude<Slot, "friday">, string> = { sunday: "Sunday's", monday: "Monday's" };
 
 /** The hero's warning when a cross-check fails, naming the points; null when every check passed or none ran. */
 export function markLine(w: ReplayWeekend): string | null {
   const points: [Slot, ReplayPoint | null][] = [["friday", w.fridayPoint], ["sunday", w.sundayPoint], ["monday", w.mondayPoint]];
   const off = points.filter(([, p]) => p && (p.coingeckoPass === false || p.secondPoolPass === false));
   if (!off.length) return null;
-  const names = off.map(([s]) => SLOT_NAMES[s]);
+  const names = off.map(([s]) => (s === "friday" ? `${dayName(w.friday)}'s` : SLOT_NAMES[s]));
   const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
   const onlyCoinGecko = off.every(([, p]) => p?.secondPoolPass !== false);
   const what = onlyCoinGecko ? "CoinGecko's hourly prices" : "a cross-check";

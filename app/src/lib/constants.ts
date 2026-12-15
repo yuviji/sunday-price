@@ -14,10 +14,12 @@ export const NOT_FOR_US = "Not for US persons.";
 export const CREDIT_TEXT = "Data by CoinGecko API, Jupiter and xStocks.";
 export const CREDIT_LINES = [CREDIT, GT_CREDIT, JUPITER_CREDIT] as const;
 
-/** The data files' Friday label, kept character for character with capture.py. Never rendered: pages print FRIDAY_LINE. */
+/** The data files' Friday label, kept character for character with capture.py. Never rendered: pages print fridayLine(date). */
 export const FRIDAY_LABEL = "Friday · 1:00 PM PT · on-chain price";
-/** What the pages print for the Friday reference: a plain phrase, no separators. */
-export const FRIDAY_LINE = "Friday's on-chain price at 1:00 PM PT";
+/** What the pages print for a Friday reference, always with its date ("Dec 4"): a bare "Friday" stops being true a week later. */
+export function fridayLine(date: string): string {
+  return `On-chain price at 1:00 PM PT on Friday, ${date}`;
+}
 export const UNAVAILABLE = "Last close unavailable";
 export const CHIP_CLOSED = "Regular hours closed";
 export const PAGE_TITLE = "What your stock sells for this weekend";

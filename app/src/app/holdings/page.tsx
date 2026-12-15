@@ -1,5 +1,5 @@
 // Holdings (scope B flow 2): any wallet pasted as ?wallet=, read-only. No address yet: one field to paste one.
-// Every figure is live: CoinGecko's price, Jupiter's quote for the whole balance, and Friday's on-chain price.
+// Every figure is live: CoinGecko's price and Jupiter's quote for the whole balance; the Dec 4 on-chain price is committed.
 import type { Metadata } from "next";
 import { UNAVAILABLE } from "@/lib/constants.ts";
 import { shortAddress, tokenCount, usd } from "@/lib/format.ts";
@@ -7,11 +7,15 @@ import { type Holding, getHoldings } from "@/lib/holdings.ts";
 import { holdingsHref, parseSource, type Source } from "@/lib/source.ts";
 import { STOCK_NAMES } from "@/lib/replay.ts";
 import { AVERAGE_LINE } from "@/lib/copy.ts";
+import { fridayDateLabel } from "@/lib/friday.ts";
 import { Credit } from "../credit.tsx";
 
 const TITLE = "What's in your wallet";
 const DESCRIPTION = "Paste a Solana address to see what each tokenized stock in it sells for right now.";
 export const metadata: Metadata = { title: TITLE, description: DESCRIPTION, openGraph: { title: TITLE, description: DESCRIPTION }, twitter: { title: TITLE, description: DESCRIPTION } };
+
+/** The committed reference is one dated Friday, so the fold names its date. */
+const REF_DAY = fridayDateLabel() ?? "Dec 4";
 
 const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six"];
 const countWord = (n: number) => WORDS[n] ?? String(n);
@@ -132,7 +136,8 @@ export default async function HoldingsPage({ searchParams }: Props) {
             Solana&apos;s exchanges for the best price. Nothing is bought or sold.
           </p>
           <p>
-            <b>On Friday</b> is the same tokens at the last trade on Solana before 1:00 PM PT Friday, from GeckoTerminal&apos;s one-minute data.{" "}
+            <b>At the {REF_DAY} price</b> is the same tokens at the last trade on Solana before 1:00 PM PT on Friday, {REF_DAY}, from
+            GeckoTerminal&apos;s one-minute data.{" "}
             {UNAVAILABLE} means no trade in that window, so we show no number.
           </p>
           <p>

@@ -2,11 +2,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { buildReplay, serialize, SOURCE, TARGET } from "../scripts/build-replay-data.ts";
-import { CREDIT, FRIDAY_LABEL, FRIDAY_LINE, GT_CREDIT, TICKERS, UNAVAILABLE } from "../src/lib/constants.ts";
+import { CREDIT, FRIDAY_LABEL, fridayLine, GT_CREDIT, TICKERS, UNAVAILABLE } from "../src/lib/constants.ts";
 import {
   checkLines,
   checkReplayAmount,
   markLine,
+  marketNote,
+  marketShort,
   replayHref,
   shortLabel,
   staleSundayLine,
@@ -76,9 +78,9 @@ test("labels and credits are exact", () => {
   assert.equal(REPLAY_LABEL, "These are on-chain prices, not sales.");
   assert.equal(SUNDAY_LABEL, "Sunday's on-chain price at 1:00 PM PT");
   assert.equal(MONDAY_LABEL, "Monday's on-chain price at 6:30 AM PT");
-  assert.equal(FRIDAY_LINE, "Friday's on-chain price at 1:00 PM PT");
+  assert.equal(fridayLine("Nov 20"), "On-chain price at 1:00 PM PT on Friday, Nov 20");
   assert.equal(SOURCE_LINE, "GeckoTerminal one-minute trades.");
-  for (const label of [REPLAY_LABEL, SUNDAY_LABEL, MONDAY_LABEL, FRIDAY_LINE, SOURCE_LINE]) {
+  for (const label of [REPLAY_LABEL, SUNDAY_LABEL, MONDAY_LABEL, fridayLine("Nov 20"), SOURCE_LINE]) {
     assert.doesNotMatch(label, /\b(close|closed|official|fee|cost)\b/i);
     assert.doesNotMatch(label, /[·→⇒]|->/);
   }
@@ -91,7 +93,7 @@ test("NVDAx Huang weekend at $1,000: $1,000 / $1,064 / $1,300", () => {
   assert.equal(v.weekendName, "Nov 20 to 23");
   assert.deepEqual(v.points.map((p) => p.dollars), [1000, 1064, 1300]);
   assert.deepEqual(v.points.map((p) => p.dollarsText), ["$1,000", "$1,064", "$1,300"]);
-  assert.deepEqual(v.points.map((p) => p.label), [FRIDAY_LINE, SUNDAY_LABEL, MONDAY_LABEL]);
+  assert.deepEqual(v.points.map((p) => p.label), [fridayLine("Nov 20"), SUNDAY_LABEL, MONDAY_LABEL]);
   assert.deepEqual(v.points.map((p) => p.tradedLine), ["Traded 12:59 PM PT", "Traded 12:59 PM PT", "Traded 6:30 AM PT"]);
   // The unrounded figures from research/scope-v2.md: $1,063.55 and $1,299.91.
   const w = v.weekend;
@@ -255,7 +257,7 @@ test("weekend headings and short labels; a stale Sunday names its own minute", (
   const huang = findWeekend("NVDAx", "2026-11-20");
   const jul10 = findWeekend("NVDAx", "2026-07-10");
   assert.ok(huang && jul10);
-  assert.equal(shortLabel("friday", huang.fridayPoint), "Friday");
+  assert.equal(shortLabel("friday", huang.fridayPoint, huang.friday), "Friday, Nov 20");
   assert.equal(shortLabel("sunday", huang.sundayPoint), "Sunday");
   assert.equal(shortLabel("monday", huang.mondayPoint), "Monday 6:30 AM PT");
   assert.equal(shortLabel("sunday", jul10.sundayPoint), "Sunday 11:32 AM PT");
@@ -304,9 +306,9 @@ test("strip scale: each side reaches the stock's largest move that way, never un
 
 test("strip value text for screen readers", () => {
   const nv = stripBars("NVDAx");
-  assert.equal(stripValueText(nv[23]), "Nov 20 to 23: Monday +30.0% from Friday");
+  assert.equal(stripValueText(nv[23]), "Nov 20 to 23: Monday +30.0% from Nov 20");
   assert.equal(stripValueText(nv[3]), "Jul 3 to 6: Last close unavailable, US market holiday");
-  assert.equal(stripValueText(nv[24]), "Nov 27 to 30: Monday −0.5% from Friday, US market half day");
+  assert.equal(stripValueText(nv[24]), "Nov 27 to 30: Monday −0.5% from Nov 27, US market half day");
   const noMon = stripBars("AAPLx").find((b) => b.kind === "no_monday");
   assert.ok(noMon);
   assert.equal(stripValueText(noMon), `${noMon.name}: ${NO_MONDAY_TRADE}`);
@@ -327,7 +329,7 @@ test("cross-checks: every point says what was checked, a failed check is never d
       assert.equal(markLine(w) !== null, failed, `${t} ${w.friday}`);
     }
   }
-  assert.equal(markLine(findWeekend("AAPLx", "2026-09-25")!), "Friday's price is more than 1% from CoinGecko's hourly prices.");
+  assert.equal(markLine(findWeekend("AAPLx", "2026-09-25")!), "Sep 25's price is more than 1% from CoinGecko's hourly prices.");
 });
 
 test("a replay link reproduces the view", () => {
@@ -344,7 +346,7 @@ test("strip readout names its reference: the percent is Friday to Monday", () =>
   const nv = stripBars("NVDAx");
   assert.equal(stripReadout(nv[23]), "+30.0% by Monday");
   assert.equal(stripReadout(nv.find((b) => b.friday === "2026-11-06")!), "−7.2% by Monday");
-  assert.equal(stripReadout(nv[3]), "No Friday price");
+  assert.equal(stripReadout(nv[3]), "No price on Jul 3");
   const noMon = stripBars("AAPLx").find((b) => b.kind === "no_monday");
   assert.ok(noMon);
   assert.equal(stripReadout(noMon), "No Monday trade");
@@ -363,4 +365,15 @@ test("amount field on blur: commas restored, an empty field shows the $1,000 the
   assert.equal(settledAmountText("   "), "1,000");
   assert.equal(settledAmountText("12.50"), "12.50");
   assert.equal(settledAmountText("0"), "0");
+});
+
+test("holiday notes name the dated weekday, never a bare Friday", () => {
+  assert.equal(marketNote({ date: "2026-06-19", kind: "closed", note: "US markets closed Friday (Juneteenth)." }), "US markets closed Friday, Jun 19 (Juneteenth).");
+  assert.equal(marketNote({ date: "2026-11-27", kind: "half_day", note: "US regular hours ended 10:00 AM PT Friday (half day)." }), "US regular hours ended 10:00 AM PT Friday, Nov 27 (half day).");
+  assert.equal(marketShort({ date: "2026-09-07", kind: "closed", note: "US markets closed Monday (Labor Day)." }), "Markets shut Monday, Sep 7");
+  for (const t of TICKERS) {
+    for (const w of REPLAY_FILE.tickers[t]) {
+      if (w.market) assert.doesNotMatch(`${marketNote(w.market)} ${marketShort(w.market)}`, /\bFriday\b(?!, [A-Z][a-z]{2} \d)/);
+    }
+  }
 });

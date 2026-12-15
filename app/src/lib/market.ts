@@ -13,6 +13,7 @@ const EARLY_CLOSE = new Set(["2026-11-27", "2026-12-24", "2027-11-26"]);
 const OPEN_MIN = 9 * 60 + 30;
 const CLOSE_MIN = 16 * 60;
 const EARLY_MIN = 13 * 60;
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 export type MarketState =
@@ -48,7 +49,9 @@ export function marketState(ms: number): MarketState {
   while (!isTradingDay(next)) next = nextDate(next);
   const gap = Math.round((Date.parse(`${next}T12:00:00Z`) - Date.parse(`${date}T12:00:00Z`)) / 86_400_000);
   if (gap === 1 && isTradingDay(date)) return { kind: "closed", until: clock(OPEN_MIN), reason: "night" };
-  return { kind: "closed", until: DAYS[weekday(next)], reason: "weekend" };
+  // A bare "Friday" never renders (it reads like the reference day), so a Friday open carries its date: "Friday, Nov 27".
+  const day = DAYS[weekday(next)];
+  return { kind: "closed", until: day === "Friday" ? `Friday, ${MONTHS[Number(next.slice(5, 7)) - 1]} ${Number(next.slice(8, 10))}` : day, reason: "weekend" };
 }
 
 /** "Wall Street is open till 4 PM.", "Wall Street is closed till 9:30 AM.", "Wall Street is closed till Monday." */
