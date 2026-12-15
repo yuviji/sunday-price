@@ -50,14 +50,14 @@ export function notSentPanel(post: ActionPost, tx: Described, ticker: Ticker, sh
       ? {
           label: "For at least",
           value: `${usdcExact(min)} in USDC`,
-          brief: `${usdFloor(Number(min) / 10 ** USDC_DECIMALS)} in digital dollars`,
+          brief: usdFloor(Number(min) / 10 ** USDC_DECIMALS),
           note: `Jupiter's quote of ${usdcExact(swap.quotedOutRaw)} less ${(swap.slippageBps / 100).toFixed(2)}% slippage. Jupiter's program stops the swap if less would come out.`,
         }
       : { label: "For at least", value: "We couldn't verify the minimum in this transaction" },
   );
   if (swap) {
     const into = swap.destination;
-    rows.push({ label: "Paid into", value: into?.exists ? `USDC account ${shortAddress(into.address)}` : "A USDC account this transaction opens", brief: into?.exists ? "Your USDC (digital dollars)" : "A new USDC account for you" });
+    rows.push({ label: "Paid into", value: into?.exists ? `USDC account ${shortAddress(into.address)}` : "A USDC account this transaction opens", brief: into?.exists ? "Your USDC" : "A new USDC account" });
   }
   rows.push({ label: "Your wallet", value: shortAddress(tx.signer), mono: true, note: `${tx.signaturesRequired} signature needed, ${tx.unsigned ? "none" : "some"} present` });
   rows.push({ label: "Programs", value: tx.programs.map((p) => p.name ?? shortAddress(p.id)).join(", ") });
