@@ -88,7 +88,7 @@ test("share signature: name, amount, cents and at; the figure is the page's own 
     assert.equal(signShare("NVDAx", 1000, 1, null), null);
   }));
 
-test("no route signs a client-supplied figure: only getAnswer, the decide page's holdings quote and the committed sample sign, and no route reads f or s", () => {
+test("no route signs a client-supplied figure: only getAnswer and the decide page's holdings quote sign, and no route reads f or s", () => {
   const root = fileURLToPath(new URL("../src/", import.meta.url));
   const files: string[] = [];
   const walk = (dir: string) => {
@@ -100,7 +100,7 @@ test("no route signs a client-supplied figure: only getAnswer, the decide page's
   };
   walk(root);
   const callers = files.filter((f) => /\b(sign(Share|Fields|Ticket)|mintTicket)\(/.test(readFileSync(f, "utf8")) && !/lib\/(sign|share-sign|ticket)\.ts$/.test(f));
-  assert.deepEqual(callers.map((f) => f.slice(root.length)).sort(), ["lib/answer.ts", "lib/holdings.ts", "lib/receipt-sample.ts"]);
+  assert.deepEqual(callers.map((f) => f.slice(root.length)).sort(), ["lib/answer.ts", "lib/holdings.ts"]);
   const holdings = readFileSync(`${root}lib/holdings.ts`, "utf8");
   assert.match(holdings, /quoteCents: figureCents\(h\.quote\.outUsdc\)/, "the decide page's tickets carry the page's own Jupiter quote");
   assert.match(readFileSync(`${root}lib/answer.ts`, "utf8"), /quoteCents: figureCents\(quote\.outUsdc\)/, "so does /[ticker]'s");

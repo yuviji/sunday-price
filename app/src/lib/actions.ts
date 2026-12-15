@@ -1,7 +1,7 @@
 // The Solana Action behind "Sell for at least $Y (or not at all)" (Solana Actions spec v2.4): GET describes the
 // sale, POST {account} returns Jupiter's real unsigned mainnet transaction for that wallet. We never sign or send it.
 import { isAddress } from "./base58.ts";
-import { isTicker, JUPITER_CREDIT, SAMPLE_WALLET, SLIPPAGE_BPS, TOKENS, type Ticker, USDC_DECIMALS } from "./constants.ts";
+import { isTicker, JUPITER_CREDIT, SLIPPAGE_BPS, TOKENS, type Ticker, USDC_DECIMALS } from "./constants.ts";
 import { tokenCount, usdFloor } from "./format.ts";
 import { buildSwap, type QuoteWithBody, sellQuoteWithBody, type Swap } from "./jupiter.ts";
 import { cachedMints, readXstockBalances, sharesForRaw, type WalletRead } from "./solana.ts";
@@ -76,8 +76,6 @@ export type ActionPost = {
   details: {
     ticker: Ticker;
     account: string;
-    /** The team's sample wallet: built even when it holds too little, so the page can show Jupiter's real verdict. */
-    sample: boolean;
     heldRaw: string;
     inAmountRaw: string;
     minOutUsdcRaw: string | null;
@@ -134,9 +132,8 @@ export async function postSell(p: SellParams, body: unknown, deps: SellDeps = li
   const read = await deps.balances(account);
   if (!read.ok) return { status: 503, body: { message: read.rateLimited ? "Solana's public server is busy. Try again in a minute." : "We couldn't read this wallet from Solana. Try again." } };
   const held = read.balances[p.ticker] ?? 0n;
-  const sample = account === SAMPLE_WALLET && p.raw !== null;
-  if (!sample && held === 0n) return { status: 422, body: { message: `This wallet holds no ${p.ticker}, so there's nothing to sell.` } };
-  if (!sample && p.raw !== null && held < p.raw) return { status: 422, body: { message: `This wallet holds less ${p.ticker} than this sale needs.` } };
+  if (held === 0n) return { status: 422, body: { message: `This wallet holds no ${p.ticker}, so there's nothing to sell.` } };
+  if (p.raw !== null && held < p.raw) return { status: 422, body: { message: `This wallet holds less ${p.ticker} than this sale needs.` } };
   const raw = p.raw ?? held;
 
   // Without a pressed minimum (another Actions client), Jupiter's default 50 bps. With one, tighten the slippage so the
@@ -187,7 +184,6 @@ export async function postSell(p: SellParams, body: unknown, deps: SellDeps = li
       details: {
         ticker: p.ticker,
         account,
-        sample,
         heldRaw: String(held),
         inAmountRaw: String(raw),
         minOutUsdcRaw: outcome.minOutUsdcRaw,

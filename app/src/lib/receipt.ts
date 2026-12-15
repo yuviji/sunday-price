@@ -6,14 +6,12 @@ import { CREDIT_TEXT, GT_CREDIT, JUPITER_CREDIT, NOT_FOR_US, type Ticker } from 
 import { stamp, usd, usdAmount } from "./format.ts";
 import { gradingPoint, mondayOutcome, mondayPool, type MondayOutcome, valueUsd } from "./monday.ts";
 import { NO_MONDAY_TRADE } from "./replay.ts";
-import { SAMPLE } from "./holdings.ts";
 import { readSaleTx, type SaleRead, usdcDollars } from "./sale-tx.ts";
 import { type Ticket, verifyTicket } from "./ticket.ts";
 
 /** Keeps a clock time and its zone on one line: "6:30 AM PT" never breaks across lines. */
 export const glue = (s: string): string => s.replace(/(\d{1,2}:\d{2}) (AM|PM)( PT)?/g, (_m, t, ap, pt) => `${t}\u00a0${ap}${pt ? "\u00a0PT" : ""}`);
 
-export const SAMPLE_TITLE = "Your weekend, settled.";
 export const MONDAY_ROW_LABEL = glue("Mon 6:30 AM PT, on-chain price");
 export const NOT_SENT_LINE = "Not sent: graded from the Sunday quote, no sale happened";
 export const CHANGED = "This link was changed.";
@@ -38,8 +36,8 @@ export type Row = {
 export type Receipt =
   | { state: "none" }
   | { state: "changed" }
-  | { state: "pending"; ticket: Ticket; title: string; selling: Row; keeping: Row; opens: string; sample: boolean }
-  | { state: "graded"; ticket: Ticket; title: string; selling: Row; keeping: Row; sample: boolean };
+  | { state: "pending"; ticket: Ticket; title: string; selling: Row; keeping: Row; opens: string }
+  | { state: "graded"; ticket: Ticket; title: string; selling: Row; keeping: Row };
 
 export type Deps = {
   monday: (ticker: Ticker, point: number, nowS: number) => Promise<MondayOutcome>;
@@ -74,23 +72,18 @@ function sellingRow(t: Ticket, sale: SaleRead | null): Row {
   return { label, figure: cents(t.quoteCents), note: t.choice === "not-sent" ? NOT_SENT_LINE : `Jupiter quoted this at ${quoteStamp(t)}. It is not a sale.` };
 }
 
-export function titleFor(t: Ticket, sample: boolean): string {
-  if (sample) return SAMPLE_TITLE;
-  if (t.sampleBasket) {
-    const shares = SAMPLE.find((s) => s.ticker === t.ticker)?.shares;
-    return `${shares ? `${shares} ` : ""}${t.ticker}, quoted ${quoteStamp(t)}`;
-  }
+export function titleFor(t: Ticket): string {
   return `${t.fridayCents !== null ? `Friday ${usdAmount(t.fridayCents / 100)} of ${t.ticker}` : `Your ${t.ticker}`}, quoted ${quoteStamp(t)}`;
 }
 
 
-/** Open a link. `sample` says whether the ticket is the committed example (the page labels it as a replay). */
-export async function openReceipt(ticket: Ticket | null, sig: string | null | undefined, nowS: number, sample: boolean, deps: Deps = LIVE): Promise<Receipt> {
+/** Open a link. */
+export async function openReceipt(ticket: Ticket | null, sig: string | null | undefined, nowS: number, deps: Deps = LIVE): Promise<Receipt> {
   if (!ticket || !verifyTicket(ticket, sig)) return { state: "changed" };
   const point = gradingPoint(ticket.at);
   const opens = glue(shortStamp(point * 1000));
   const pendingKeeping: Row = { label: "Keeping:", figure: null, note: `Opens ${opens}`, inline: true, icon: "clock" };
-  const pending = (keeping: Row = pendingKeeping): Receipt => ({ state: "pending", ticket, title: titleFor(ticket, sample), selling: sellingRow(ticket, null), keeping, opens, sample });
+  const pending = (keeping: Row = pendingKeeping): Receipt => ({ state: "pending", ticket, title: titleFor(ticket), selling: sellingRow(ticket, null), keeping, opens });
   if (nowS < point) return pending();
 
   const [monday, sale] = await Promise.all([deps.monday(ticket.ticker, point, nowS), ticket.choice === "sold" && ticket.txSig ? deps.sale(ticket.txSig, ticket.ticker, BigInt(ticket.raw), ticket.at) : Promise.resolve(null)]);
@@ -107,10 +100,9 @@ export async function openReceipt(ticket: Ticket | null, sig: string | null | un
   return {
     state: "graded",
     ticket,
-    title: titleFor(ticket, sample),
+    title: titleFor(ticket),
     selling: sellingRow(ticket, sale),
     keeping,
-    sample,
   };
 }
 
@@ -142,7 +134,7 @@ export function pageModel(r: Receipt): PageModel {
       kind: "lone",
       word: changed ? CHANGED : "No receipt here.",
       reason: changed ? "No receipt for this link. Open the ticket from the page that gave it to you." : "A receipt opens from a ticket link on a stock's page.",
-      onward: changed ? { text: "Check a price", href: "/NVDAx" } : { text: "Last Monday's receipt", href: "/receipt/latest" },
+      onward: { text: "Check a price", href: "/NVDAx" },
       credits: [CREDIT_TEXT, GT_CREDIT, NOT_FOR_US],
     };
   }

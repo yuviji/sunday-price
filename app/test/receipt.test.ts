@@ -3,8 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { signFields } from "../src/lib/sign.ts";
 import { type MondayOutcome } from "../src/lib/monday.ts";
-import { type Deps, MONDAY_ROW_LABEL, NO_PRICE, NOT_SENT_LINE, openReceipt, pageModel, pageText, SAMPLE_TITLE, SETTLING_S } from "../src/lib/receipt.ts";
-import { isSample, SAMPLE_FILE, sampleTicket, samplePath } from "../src/lib/receipt-sample.ts";
+import { type Deps, MONDAY_ROW_LABEL, NO_PRICE, NOT_SENT_LINE, openReceipt, pageModel, pageText, SETTLING_S } from "../src/lib/receipt.ts";
 import { readSale, readSaleTx } from "../src/lib/sale-tx.ts";
 import { type Choice, mintTicket, readTicket, signTicket, type Ticket, verifyTicket } from "../src/lib/ticket.ts";
 
@@ -91,7 +90,6 @@ test("a ticket without a usable secret is never signed and nothing verifies; no 
       assert.equal(mintTicket(base), null);
       assert.equal(signTicket(base), null);
       assert.equal(verifyTicket(base, "A".repeat(43)), false);
-      assert.equal(samplePath(), null);
     });
   }
 });
@@ -115,7 +113,7 @@ test("a link that is not shaped like a ticket reads as nothing", () => {
 test("a pending ticket shows the selling row and when keeping opens, and no keeping figure", () =>
   withAsync(SECRET, async () => {
     const m = mint(base);
-    const r = await openReceipt(m.ticket, m.sig, POINT - 1, false, deps(MON_OK));
+    const r = await openReceipt(m.ticket, m.sig, POINT - 1, deps(MON_OK));
     assert.equal(r.state, "pending");
     if (r.state !== "pending") return;
     assert.equal(r.selling.figure, "$1,005.75");
@@ -132,7 +130,7 @@ test("a pending ticket shows the selling row and when keeping opens, and no keep
 test("a graded keep ticket: the signed quote next to raw tokens times Monday's price", () =>
   withAsync(SECRET, async () => {
     const m = mint(base);
-    const r = await openReceipt(m.ticket, m.sig, POINT + 3600, false, deps(MON_OK));
+    const r = await openReceipt(m.ticket, m.sig, POINT + 3600, deps(MON_OK));
     assert.equal(r.state, "graded");
     if (r.state !== "graded") return;
     assert.equal(r.selling.figure, "$1,005.75");
@@ -155,7 +153,7 @@ test("a graded keep ticket: the signed quote next to raw tokens times Monday's p
 test("a Not sent ticket reads exactly the Not sent line and shows no USDC received", () =>
   withAsync(SECRET, async () => {
     const m = mint(ticket("not-sent"));
-    const r = await openReceipt(m.ticket, m.sig, POINT + 3600, false, deps(MON_OK, { kind: "paid", usdcRaw: 5n }));
+    const r = await openReceipt(m.ticket, m.sig, POINT + 3600, deps(MON_OK, { kind: "paid", usdcRaw: 5n }));
     assert.equal(r.state, "graded");
     if (r.state !== "graded") return;
     assert.equal(r.selling.note, "Not sent: graded from the Sunday quote, no sale happened");
@@ -164,18 +162,18 @@ test("a Not sent ticket reads exactly the Not sent line and shows no USDC receiv
     assert.match(t, /Not sent: graded from the Sunday quote, no sale happened/);
     assert.doesNotMatch(t, /received|\bsold\b|success|USDC received|The sale paid/i);
     assert.doesNotMatch(t, NEVER);
-    const pending = text(html(await openReceipt(m.ticket, m.sig, POINT - 5, false, deps(MON_OK))));
+    const pending = text(html(await openReceipt(m.ticket, m.sig, POINT - 5, deps(MON_OK))));
     assert.match(pending, /Not sent: graded from the Sunday quote, no sale happened/);
   }));
 
 test("a sold ticket shows the USDC the transaction really paid, not the quote", () =>
   withAsync(SECRET, async () => {
     const m = mint(ticket("sold"));
-    const r = await openReceipt(m.ticket, m.sig, POINT + 3600, false, deps(MON_OK, { kind: "paid", usdcRaw: 1005750000n }));
+    const r = await openReceipt(m.ticket, m.sig, POINT + 3600, deps(MON_OK, { kind: "paid", usdcRaw: 1005750000n }));
     if (r.state !== "graded") throw new Error(r.state);
     assert.equal(r.selling.label, "The sale paid");
     assert.equal(r.selling.figure, "$1,005.75");
-    const real = await openReceipt(m.ticket, m.sig, POINT + 3600, false, deps(MON_OK, { kind: "paid", usdcRaw: 990123456n }));
+    const real = await openReceipt(m.ticket, m.sig, POINT + 3600, deps(MON_OK, { kind: "paid", usdcRaw: 990123456n }));
     if (real.state !== "graded") throw new Error(real.state);
     assert.equal(real.selling.figure, "$990.12", "the chain's figure, not the $1,005.75 quote");
     assert.doesNotMatch(text(html(real)), NEVER);
@@ -185,7 +183,7 @@ test("a sold ticket shows the USDC the transaction really paid, not the quote", 
       [{ kind: "not_a_sale" }, /doesn't show NVDAx paid out in USDC/],
       [{ kind: "unreachable", detail: "x" }, /No transaction data right now/],
     ] as const) {
-      const r2 = await openReceipt(m.ticket, m.sig, POINT + 3600, false, deps(MON_OK, sale));
+      const r2 = await openReceipt(m.ticket, m.sig, POINT + 3600, deps(MON_OK, sale));
       if (r2.state !== "graded") throw new Error(r2.state);
       assert.equal(r2.selling.figure, null);
       assert.match(text(html(r2)), say);
@@ -229,46 +227,34 @@ test("a sale must have been confirmed at or after the quote; a transaction with 
 test("graded receipts end on a quiet link to the stock, and a changed ticket on one to a price check", () =>
   withAsync(SECRET, async () => {
     const m = mint(base);
-    const graded = pageModel(await openReceipt(m.ticket, m.sig, POINT + 3600, false, deps(MON_OK)));
+    const graded = pageModel(await openReceipt(m.ticket, m.sig, POINT + 3600, deps(MON_OK)));
     assert.deepEqual(graded.kind === "ticket" && graded.onward, { text: "Check another stock", href: "/stocks" });
-    const waiting = pageModel(await openReceipt(m.ticket, m.sig, POINT - 60, false, deps(MON_OK)));
+    const waiting = pageModel(await openReceipt(m.ticket, m.sig, POINT - 60, deps(MON_OK)));
     assert.equal(waiting.kind === "ticket" && waiting.onward, null, "the waiting ticket has its own two links");
-    const changed = pageModel(await openReceipt({ ...m.ticket, quoteCents: 1 }, m.sig, POINT + 3600, false, deps(MON_OK)));
+    const changed = pageModel(await openReceipt({ ...m.ticket, quoteCents: 1 }, m.sig, POINT + 3600, deps(MON_OK)));
     assert.deepEqual(changed.kind === "lone" && changed.onward, { text: "Check a price", href: "/NVDAx" });
-    assert.match(html(await openReceipt(m.ticket, m.sig, POINT + 3600, false, deps(MON_OK))), /Check another stock/);
+    assert.match(html(await openReceipt(m.ticket, m.sig, POINT + 3600, deps(MON_OK))), /Check another stock/);
   }));
 
 test("a clock time and its zone never break across lines, and every state after Keeping: starts with a capital", () =>
   withAsync(SECRET, async () => {
     const m = mint(base);
     for (const [now, mon] of [[POINT - 1, MON_OK], [POINT + 60, { kind: "not_yet", pool: "P" } as MondayOutcome], [POINT + 3600, { kind: "no_trade", pool: "P" } as MondayOutcome], [POINT + 3600, { kind: "failed", detail: "x", pool: "P" } as MondayOutcome]] as const) {
-      const r = await openReceipt(m.ticket, m.sig, now, false, deps(mon));
+      const r = await openReceipt(m.ticket, m.sig, now, deps(mon));
       if (r.state === "none" || r.state === "changed") throw new Error(r.state);
       assert.match(r.keeping.note ?? "", /^[A-Z]/, JSON.stringify(r.keeping));
       assert.doesNotMatch(r.keeping.note ?? "", /\d:\d\d (AM|PM)|AM PT/, "no breakable space in a clock time");
       assert.doesNotMatch(r.selling.note ?? "", /\d:\d\d (AM|PM)/);
     }
-    const none = await openReceipt(m.ticket, m.sig, POINT + 3600, false, deps({ kind: "no_trade", pool: "P" }));
+    const none = await openReceipt(m.ticket, m.sig, POINT + 3600, deps({ kind: "no_trade", pool: "P" }));
     if (none.state === "graded") assert.equal(none.keeping.note, "No trade at 6:30\u00a0AM\u00a0PT");
   }));
 
-test("a list ticket is titled by its count, a wallet's is Your, and the flag is under the signature", () =>
+test("a wallet's ticket is titled Your", () =>
   withAsync(SECRET, async () => {
-    const hold: Ticket = { ...base, fridayCents: null };
-    const wallet = mint(hold);
-    const basket = mint({ ...hold, sampleBasket: true });
-    assert.equal(basket.ticket.sampleBasket, true);
-    assert.match(basket.path, /[?&]w=list\b/);
-    assert.equal(wallet.ticket.sampleBasket, undefined);
-    assert.notEqual(wallet.sig, basket.sig);
-    assert.equal(verifyTicket({ ...basket.ticket, sampleBasket: false }, basket.sig), false, "dropping the flag must not verify");
-    assert.equal(verifyTicket({ ...wallet.ticket, sampleBasket: true }, wallet.sig), false, "adding the flag must not verify");
-    assert.equal(readTicket({ ...basket.q, w: "mine" }), null);
-    const r = await openReceipt(basket.ticket, basket.sig, POINT + 3600, false, deps(MON_OK));
-    if (r.state !== "graded") throw new Error(r.state);
-    assert.equal(plain(r.title), "5 NVDAx, quoted Sun Dec 6, 1:24 PM PT");
-    assert.doesNotMatch(r.title, /Your/);
-    const own = await openReceipt(wallet.ticket, wallet.sig, POINT + 3600, false, deps(MON_OK));
+    const wallet = mint({ ...base, fridayCents: null });
+    assert.equal(readTicket({ ...wallet.q, w: "list" }), null, "the old sample-basket flag no longer reads");
+    const own = await openReceipt(wallet.ticket, wallet.sig, POINT + 3600, deps(MON_OK));
     if (own.state !== "graded") throw new Error(own.state);
     assert.equal(plain(own.title), "Your NVDAx, quoted Sun Dec 6, 1:24 PM PT");
   }));
@@ -276,16 +262,16 @@ test("a list ticket is titled by its count, a wallet's is Your, and the flag is 
 test("a ticket still waiting says the link is the receipt, dated from its grading point, with a way back", () =>
   withAsync(SECRET, async () => {
     const m = mint(base);
-    const r = await openReceipt(m.ticket, m.sig, POINT - 60, false, deps(MON_OK));
+    const r = await openReceipt(m.ticket, m.sig, POINT - 60, deps(MON_OK));
     const model = pageModel(r);
     if (model.kind !== "ticket") throw new Error(model.kind);
     assert.equal(model.keepLink?.line, "Save this link. It becomes your receipt.");
     assert.deepEqual(model.keepLink?.back, { text: "Back to NVDAx", href: "/NVDAx" });
     assert.match(text(html(r)), /Save this link\./);
-    const graded = pageModel(await openReceipt(m.ticket, m.sig, POINT + 3600, false, deps(MON_OK)));
+    const graded = pageModel(await openReceipt(m.ticket, m.sig, POINT + 3600, deps(MON_OK)));
     assert.equal(graded.kind === "ticket" && graded.keepLink, null, "a graded receipt has no save line");
     assert.doesNotMatch(text(html(r)), NEVER);
-    const nextWeek = await openReceipt({ ...m.ticket, at: AT + 86400 * 2 }, signTicket({ ...m.ticket, at: AT + 86400 * 2 }), POINT + 86400 * 5, false, deps(MON_OK));
+    const nextWeek = await openReceipt({ ...m.ticket, at: AT + 86400 * 2 }, signTicket({ ...m.ticket, at: AT + 86400 * 2 }), POINT + 86400 * 5, deps(MON_OK));
     const nm = pageModel(nextWeek);
     assert.equal(nm.kind === "ticket" && nm.keepLink?.line, "Save this link. It becomes your receipt.");
   }));
@@ -293,7 +279,7 @@ test("a ticket still waiting says the link is the receipt, dated from its gradin
 test("the fine print names the 6:30 candle, not the last one, and says keeping is a price, not what a sale would pay", () =>
   withAsync(SECRET, async () => {
     const m = mint(base);
-    const t = text(html(await openReceipt(m.ticket, m.sig, POINT + 3600, false, deps(MON_OK))));
+    const t = text(html(await openReceipt(m.ticket, m.sig, POINT + 3600, deps(MON_OK))));
     assert.match(t, /the 6:30 one-minute candle on the deepest USDC pool/);
     assert.match(t, /It is a price, not what a sale would pay/);
     assert.doesNotMatch(t, /last candle/);
@@ -302,12 +288,12 @@ test("the fine print names the 6:30 candle, not the last one, and says keeping i
 test("a candle reply with no later candle is not called no trade", () =>
   withAsync(SECRET, async () => {
     const m = mint(base);
-    const late = await openReceipt(m.ticket, m.sig, POINT + 3600, false, deps({ kind: "not_yet", pool: "P" }));
+    const late = await openReceipt(m.ticket, m.sig, POINT + 3600, deps({ kind: "not_yet", pool: "P" }));
     if (late.state !== "graded") throw new Error(late.state);
     assert.equal(late.keeping.note, NO_PRICE);
     assert.equal(late.keeping.retry, true);
     assert.doesNotMatch(text(html(late)), /No trade at/);
-    const soon = await openReceipt(m.ticket, m.sig, POINT + 90, false, deps({ kind: "not_yet", pool: "P" }));
+    const soon = await openReceipt(m.ticket, m.sig, POINT + 90, deps({ kind: "not_yet", pool: "P" }));
     assert.equal(soon.state, "pending");
   }));
 
@@ -316,26 +302,26 @@ test("a changed link opens as This link was changed., with no figures", () =>
     const m = mint(base);
     const edits: Ticket[] = [{ ...m.ticket, quoteCents: 999999 }, { ...m.ticket, raw: "1" }, { ...m.ticket, choice: "not-sent" }];
     for (const edited of edits) {
-      const r = await openReceipt(edited, m.sig, POINT + 3600, false, deps(MON_OK));
+      const r = await openReceipt(edited, m.sig, POINT + 3600, deps(MON_OK));
       assert.equal(r.state, "changed");
       const t = text(html(r));
       assert.match(t, /This link was changed\./);
       assert.doesNotMatch(t, /\$\d/);
     }
-    for (const r of [await openReceipt(null, m.sig, POINT + 3600, false, deps(MON_OK)), await openReceipt(m.ticket, undefined, POINT + 3600, false, deps(MON_OK))]) assert.equal(r.state, "changed");
-    assert.match(text(html(await openReceipt(m.ticket, "x".repeat(43), POINT + 3600, false, deps(MON_OK)))), /This link was changed\./);
+    for (const r of [await openReceipt(null, m.sig, POINT + 3600, deps(MON_OK)), await openReceipt(m.ticket, undefined, POINT + 3600, deps(MON_OK))]) assert.equal(r.state, "changed");
+    assert.match(text(html(await openReceipt(m.ticket, "x".repeat(43), POINT + 3600, deps(MON_OK)))), /This link was changed\./);
   }));
 
 test("with no secret nothing verifies, so no receipt is ever shown", async () => {
   const m = with_(SECRET, () => mint(base));
-  const r = await with_(undefined, () => openReceipt(m.ticket, m.sig, POINT + 3600, false, deps(MON_OK)));
+  const r = await with_(undefined, () => openReceipt(m.ticket, m.sig, POINT + 3600, deps(MON_OK)));
   assert.equal(r.state, "changed");
 });
 
 test("no trade at 6:30 AM PT: no keeping figure; GeckoTerminal failing: no price right now, with a retry", () =>
   withAsync(SECRET, async () => {
     const m = mint(base);
-    const none = await openReceipt(m.ticket, m.sig, POINT + SETTLING_S + 60, false, deps({ kind: "no_trade", pool: "P" }));
+    const none = await openReceipt(m.ticket, m.sig, POINT + SETTLING_S + 60, deps({ kind: "no_trade", pool: "P" }));
     if (none.state !== "graded") throw new Error(none.state);
     assert.equal(none.keeping.figure, null);
     assert.equal(plain(none.keeping.note), "No trade at 6:30 AM PT");
@@ -345,7 +331,7 @@ test("no trade at 6:30 AM PT: no keeping figure; GeckoTerminal failing: no price
     assert.doesNotMatch(t, /Keeping was worth/);
     assert.doesNotMatch(t, NEVER);
 
-    const failed = await openReceipt(m.ticket, m.sig, POINT + 3600, false, deps({ kind: "failed", detail: "429", pool: "P" }));
+    const failed = await openReceipt(m.ticket, m.sig, POINT + 3600, deps({ kind: "failed", detail: "429", pool: "P" }));
     if (failed.state !== "graded") throw new Error(failed.state);
     assert.equal(failed.keeping.note, NO_PRICE);
     assert.equal(failed.keeping.figure, null);
@@ -357,11 +343,11 @@ test("no trade at 6:30 AM PT: no keeping figure; GeckoTerminal failing: no price
 test("a candle that has not shown up yet just after 6:30 is not called no trade", () =>
   withAsync(SECRET, async () => {
     const m = mint(base);
-    const r = await openReceipt(m.ticket, m.sig, POINT + 90, false, deps({ kind: "no_trade", pool: "P" }));
+    const r = await openReceipt(m.ticket, m.sig, POINT + 90, deps({ kind: "no_trade", pool: "P" }));
     assert.equal(r.state, "pending");
     if (r.state === "pending") assert.match(r.keeping.note ?? "", /just passed/);
     assert.doesNotMatch(text(html(r)), /No trade at/);
-    assert.equal((await openReceipt(m.ticket, m.sig, POINT + 90, false, deps(MON_OK))).state, "graded", "a candle that is there grades at once");
+    assert.equal((await openReceipt(m.ticket, m.sig, POINT + 90, deps(MON_OK))).state, "graded", "a candle that is there grades at once");
   }));
 
 test("a receipt never says which choice was right, nor profit, loss, fee or cost", () =>
@@ -369,57 +355,22 @@ test("a receipt never says which choice was right, nor profit, loss, fee or cost
     for (const choice of ["keep", "not-sent", "sold"] as const) {
       const m = mint(ticket(choice));
       for (const [now, mon] of [[POINT - 100, MON_OK], [POINT + 3600, MON_OK], [POINT + 3600, { kind: "no_trade", pool: "P" } as MondayOutcome], [POINT + 3600, { kind: "failed", detail: "x", pool: "P" } as MondayOutcome]] as const) {
-        const t = text(html(await openReceipt(m.ticket, m.sig, now, false, deps(mon))));
+        const t = text(html(await openReceipt(m.ticket, m.sig, now, deps(mon))));
         assert.doesNotMatch(t, NEVER, `${choice} ${now}`);
         if (choice !== "sold") assert.doesNotMatch(t, /\bsold\b|success|\breceived\b/i, `${choice} ${now}`);
       }
     }
   }));
 
-test("the sample ticket is the committed film-log line, labelled a replay", () =>
-  withAsync(SECRET, async () => {
-    const jsonl = readFileSync(new URL("../../research/sunday-price/captures/film-20261206T212431Z.jsonl", import.meta.url), "utf8").split("\n");
-    const line = JSON.parse(jsonl[SAMPLE_FILE.line - 1]);
-    assert.equal(line.symbol, SAMPLE_FILE.symbol);
-    assert.equal(line.basis, "friday");
-    assert.equal(line.size_usd, SAMPLE_FILE.size_usd);
-    assert.equal(line.raw_in, SAMPLE_FILE.raw_in);
-    assert.equal(line.ok, true);
-    assert.equal(line.t_utc, SAMPLE_FILE.t_utc);
-    assert.equal(line.t_pt_label, SAMPLE_FILE.t_pt_label);
-    assert.equal(Date.parse(line.t_utc) / 1000, SAMPLE_FILE.at);
-    assert.equal(line.you_get_back, SAMPLE_FILE.you_get_back);
-    assert.equal(line.out_usdc_exact, SAMPLE_FILE.out_usdc_exact);
-    assert.equal(Math.round(line.you_get_back * 100), SAMPLE_FILE.quote_cents);
-    assert.equal(SAMPLE_FILE.quote_cents, 100575);
-    assert.equal(sampleTicket().raw, "717497083");
-
-    const q = query(samplePath()!);
-    const t = readTicket(q)!;
-    assert.equal(isSample(t), true);
-    assert.equal(isSample({ ...t, quoteCents: t.quoteCents + 1 }), false);
-    const graded = await openReceipt(t, q.s, POINT + 3600, isSample(t), deps(MON_OK));
-    if (graded.state !== "graded") throw new Error(graded.state);
-    assert.equal(graded.title, SAMPLE_TITLE);
-    assert.equal(SAMPLE_TITLE, "Your weekend, settled.");
-    const pageText = text(html(graded));
-    assert.match(pageText, /Your weekend, settled\./);
-    assert.match(pageText, /\$1,005\.75/);
-    assert.match(pageText, /Not sent: graded from the Sunday quote, no sale happened/);
-    const live = await openReceipt(t, q.s, POINT + 3600, false, deps(MON_OK));
-    if (live.state !== "graded") throw new Error(live.state);
-    assert.notEqual(live.title, SAMPLE_TITLE, "the replay label is only for the sample");
-  }));
-
 test("the first screen of a receipt has three text blocks: the title, the selling row, the keeping row", () =>
   withAsync(SECRET, async () => {
     const m = mint(base);
-    const model = pageModel(await openReceipt(m.ticket, m.sig, POINT + 3600, false, deps(MON_OK)));
+    const model = pageModel(await openReceipt(m.ticket, m.sig, POINT + 3600, deps(MON_OK)));
     assert.equal(model.kind, "ticket");
     if (model.kind !== "ticket") return;
     assert.equal([model.title, model.selling, model.keeping].length, 3);
     assert.equal(model.credits.includes("Quotes: Jupiter"), true);
     const sold = mint(ticket("sold"));
-    const soldModel = pageModel(await openReceipt(sold.ticket, sold.sig, POINT + 3600, false, deps(MON_OK)));
+    const soldModel = pageModel(await openReceipt(sold.ticket, sold.sig, POINT + 3600, deps(MON_OK)));
     assert.equal(soldModel.kind === "ticket" && soldModel.credits.some((c) => c === "Quotes: Jupiter"), false, "no Jupiter data shows on a sale read from the chain");
   }));

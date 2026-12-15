@@ -1,7 +1,7 @@
 "use client";
 
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
-import type { Answer, Fixture } from "@/lib/answer.ts";
+import type { Answer } from "@/lib/answer.ts";
 import { deepestPoolLine, nextStep, noFridayLine, sellLabel } from "@/lib/copy.ts";
 import { CHIP_CLOSED, CTA, FRIDAY_LINE, JUPITER_CREDIT, TICKERS, TRADES_CREDIT } from "@/lib/constants.ts";
 import { figureEm } from "@/lib/figure.ts";
@@ -13,13 +13,6 @@ import { shareAmount } from "@/lib/share.ts";
 import { ShareLink } from "../share-link.tsx";
 import { Credit } from "../credit.tsx";
 import { Flip } from "../flip.tsx";
-
-const FIXTURE_NOTE: Record<Fixture, string> = {
-  unavailable: "Friday reference removed for this test. Quote is live.",
-  "cant-sell": "Jupiter's no-route reply replayed for this test.",
-  "api-error": "Jupiter outage simulated for this test.",
-  stale: "Clock moved 3 minutes ahead for this test. Quote is live.",
-};
 
 const DEX_NAMES: Record<string, string> = { "raydium-clmm": "Raydium", raydium: "Raydium", orca: "Orca", meteora: "Meteora" };
 /** GeckoTerminal's dex id as a name: "hadron" → "Hadron", "some-dex" → "Some Dex". */
@@ -276,7 +269,7 @@ export function AnswerView({ initial, site, fridayDate }: { initial: Answer; sit
     return () => clearInterval(id);
   }, []);
 
-  const { ticker, amount, friday, quote, fixture } = answer;
+  const { ticker, amount, friday, quote } = answer;
 
   /** typed: what was in the box when it was submitted; once the answer lands it is reformatted, unless edited since. */
   async function load(next: number, typed?: string) {
@@ -286,7 +279,6 @@ export function AnswerView({ initial, site, fridayDate }: { initial: Answer; sit
     setInputError(null);
     try {
       const params = new URLSearchParams({ ticker, amount: String(next) });
-      if (fixture) params.set("state", fixture);
       const res = await fetch(`/api/answer?${params}`, { cache: "no-store" });
       const body = await res.json();
       if (!res.ok) {
@@ -320,7 +312,7 @@ export function AnswerView({ initial, site, fridayDate }: { initial: Answer; sit
     void load(checked.amount, text);
   }
 
-  const clock = now === null ? null : now + (fixture === "stale" ? 3 * 60_000 : 0);
+  const clock = now === null ? null : now;
   const quoted = quote.kind === "ok" || quote.kind === "cant_sell";
   const stale = clock !== null && quoted && isStale(quote.quotedAt, clock);
   const reload = () => load(amount);
@@ -330,7 +322,6 @@ export function AnswerView({ initial, site, fridayDate }: { initial: Answer; sit
 
   return (
     <main className="page answer-page">
-      {fixture && <p className="test-note">Test state: {FIXTURE_NOTE[fixture]}</p>}
 
       <h1 className="t-head head">Wall Street is closed.</h1>
 

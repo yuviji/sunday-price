@@ -29,11 +29,8 @@ export function verifiedMinimum(tx: Described, post: ActionPost): string | null 
 }
 
 /** buttonMinRaw: the minimum on the button that was pressed. The Action refuses to build below it, so it can only be equal or lower. */
-export function notSentPanel(post: ActionPost, tx: Described, ticker: Ticker, sharesPerRaw: number, source: "sample" | "wallet", buttonMinRaw: string | null = null): Panel {
+export function notSentPanel(post: ActionPost, tx: Described, ticker: Ticker, sharesPerRaw: number, buttonMinRaw: string | null = null): Panel {
   const swap = tx.swap;
-  const held = BigInt(post.details.heldRaw);
-  const short = held < BigInt(post.details.inAmountRaw);
-  const holdsLine = held === 0n ? `holds no ${ticker} yet` : `holds less ${ticker} than this sale`;
   const rows: Row[] = [];
 
   if (swap) {
@@ -67,8 +64,6 @@ export function notSentPanel(post: ActionPost, tx: Described, ticker: Ticker, sh
   const slot = post.details.simulationSlot === null ? "" : ` Slot ${post.details.simulationSlot.toLocaleString("en-US")}.`;
   if (sim === null) {
     rows.push({ label: "Jupiter's check", value: "Simulated on mainnet with no error", note: slot.trim() || undefined });
-  } else if (post.details.sample && short) {
-    rows.push({ label: "Jupiter's check", value: "This would fail today", note: `That wallet ${holdsLine}. ${plainSimulationError(sim)}${slot}` });
   } else {
     rows.push({ label: "Jupiter's check", value: "Simulated on mainnet: this would fail", note: `${plainSimulationError(sim)}${slot}` });
   }
@@ -76,12 +71,7 @@ export function notSentPanel(post: ActionPost, tx: Described, ticker: Ticker, sh
     rows.push({ label: "Expires", value: `After block ${post.details.lastValidBlockHeight.toLocaleString("en-US")}`, note: "About a minute after it was built. After that nobody can use it." });
   }
 
-  const who =
-    source === "sample"
-      ? `No wallet pasted, so we built this for a public wallet (${shortAddress(post.details.account)}). ${
-          !short ? "This page never signs." : held === 0n ? "It's empty today, so this would fail if anyone signed it." : `It ${holdsLine}, so this would fail if anyone signed it.`
-        }`
-      : "Built for the wallet you pasted. Only its owner can sign it, in their own wallet. This page can't.";
+  const who = "Built for the wallet you pasted. Only its owner can sign it, in their own wallet. This page can't.";
 
   const notes = tx.note ? [tx.note] : [];
   if (min && buttonMinRaw && BigInt(min) > BigInt(buttonMinRaw)) {

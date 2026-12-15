@@ -1,23 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { fileWithoutCandle, parseFixture } from "../src/lib/answer.ts";
+import { fileWithoutCandle } from "./without-candle.ts";
 import { FRIDAY_FILE, fridayRef, noTradeInWindow, type OnchainFile } from "../src/lib/friday.ts";
 import { nextStep, noFridayLine } from "../src/lib/copy.ts";
-
-const env = process.env as Record<string, string | undefined>;
-
-test("test states parse in dev and never in a production build", () => {
-  const before = env.NODE_ENV;
-  try {
-    env.NODE_ENV = "development";
-    assert.equal(parseFixture("unavailable"), "unavailable");
-    assert.equal(parseFixture("nonsense"), null);
-    env.NODE_ENV = "production";
-    for (const state of ["unavailable", "cant-sell", "api-error", "stale"]) assert.equal(parseFixture(state), null, state);
-  } finally {
-    env.NODE_ENV = before;
-  }
-});
 
 function edited(edit: (file: any) => void): OnchainFile {
   const file = structuredClone(FRIDAY_FILE) as any;

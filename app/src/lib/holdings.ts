@@ -1,23 +1,15 @@
-// Holdings (scope B flow 2): a fixed sample basket, or a real wallet read from Solana, each holding priced two
+// Holdings (scope B flow 2): a real wallet read from Solana, each holding priced two
 // ways side by side (CoinGecko's market price, Jupiter's quote for the whole balance) with Friday's on-chain
 // value for the same tokens under them. The two figures are never subtracted. Server only.
 import { TICKERS, TOKENS, type Ticker, XSTOCK_DECIMALS } from "./constants.ts";
 import { cachedMarkets, type Markets } from "./coingecko.ts";
 import { FRIDAY_FILE, fridayRef, noTradeInWindow, type OnchainFile } from "./friday.ts";
 import { cachedSellQuote, type QuoteOutcome } from "./jupiter.ts";
-import { cachedBalances, cachedMints, type MintNow, rawForShares, sharesForRaw } from "./solana.ts";
+import { cachedBalances, cachedMints, sharesForRaw } from "./solana.ts";
 import { figureCents } from "./share-sign.ts";
 import type { Source } from "./source.ts";
 import { atOf } from "./share.ts";
 import { mintTicket } from "./ticket.ts";
-
-/** The sample basket, in shares as a wallet shows them. Not anyone's wallet. */
-export const SAMPLE: { ticker: Ticker; shares: number }[] = [
-  { ticker: "NVDAx", shares: 5 },
-  { ticker: "TSLAx", shares: 2 },
-  { ticker: "AAPLx", shares: 2 },
-  { ticker: "SPYx", shares: 1 },
-];
 
 export type FridayValue =
   | { ok: true; usd: number; candleStartPt: string; poolAddress: string }
@@ -52,10 +44,6 @@ export function fridayValue(ticker: Ticker, raw: bigint, file: OnchainFile = FRI
   return { ok: true, usd: (Number(raw) / 10 ** XSTOCK_DECIMALS) * ref.closeUsdPerRawToken, candleStartPt: ref.candleStartPt, poolAddress: ref.pool.address };
 }
 
-export function sampleRaw(shares: number, mint: MintNow): bigint {
-  return rawForShares(shares, mint.multiplier, mint.decimals);
-}
-
 function coinMissingLine(markets: Markets): string | null {
   return markets.ok ? null : "CoinGecko didn't answer, so the market price is missing.";
 }
@@ -68,21 +56,16 @@ export async function getHoldings(source: Source, only?: Ticker): Promise<Holdin
     return { ok: false, source, reason: "We couldn't read the stock tokens' share multipliers from Solana right now. Try again in a minute." };
   }
 
-  let bag: { ticker: Ticker; raw: bigint }[];
-  if (source.kind === "sample") {
-    bag = SAMPLE.map((s) => ({ ticker: s.ticker, raw: sampleRaw(s.shares, mints.mints[s.ticker]) }));
-  } else {
-    const read = await cachedBalances(source.address);
-    if (!read.ok) {
-      console.warn(`[holdings] balances ${source.address}: ${read.detail}`);
-      return {
-        ok: false,
-        source,
-        reason: read.rateLimited ? "Solana's public server is busy. Try again in a minute." : "We couldn't read this wallet from Solana right now. Try again in a minute.",
-      };
-    }
-    bag = TICKERS.filter((t) => read.balances[t]).map((t) => ({ ticker: t, raw: read.balances[t] as bigint }));
+  const read = await cachedBalances(source.address);
+  if (!read.ok) {
+    console.warn(`[holdings] balances ${source.address}: ${read.detail}`);
+    return {
+      ok: false,
+      source,
+      reason: read.rateLimited ? "Solana's public server is busy. Try again in a minute." : "We couldn't read this wallet from Solana right now. Try again in a minute.",
+    };
   }
+  let bag = TICKERS.filter((t) => read.balances[t]).map((t) => ({ ticker: t, raw: read.balances[t] as bigint }));
   if (only) bag = bag.filter((b) => b.ticker === only);
 
   const [markets, quotes] = await Promise.all([marketsP, Promise.all(bag.map((b) => cachedSellQuote(TOKENS[b.ticker].mint, b.raw, b.ticker)))]);
@@ -97,11 +80,11 @@ export async function getHoldings(source: Source, only?: Ticker): Promise<Holdin
 }
 
 /** Monday's receipt links for this holding's tokens, signed from the quote this page just got. Null without a figure or a secret. */
-export function holdingTickets(h: Holding, source: Source): { keep: string; notSent: string } | null {
+export function holdingTickets(h: Holding): { keep: string; notSent: string } | null {
   if (h.quote.kind !== "ok") return null;
   const at = atOf(h.quote.quotedAt);
   if (at === null) return null;
-  const base = { ticker: h.ticker, raw: h.raw, fridayCents: null, quoteCents: figureCents(h.quote.outUsdc), at, txSig: null, ...(source.kind === "sample" ? { sampleBasket: true } : {}) } as const;
+  const base = { ticker: h.ticker, raw: h.raw, fridayCents: null, quoteCents: figureCents(h.quote.outUsdc), at, txSig: null } as const;
   const keep = mintTicket({ ...base, choice: "keep" });
   const notSent = mintTicket({ ...base, choice: "not-sent" });
   return keep && notSent ? { keep, notSent } : null;

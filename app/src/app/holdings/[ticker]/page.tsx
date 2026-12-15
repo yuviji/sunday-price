@@ -3,7 +3,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { cachedMarkets } from "@/lib/coingecko.ts";
-import { isTicker, SAMPLE_WALLET, TICKERS } from "@/lib/constants.ts";
+import { isTicker, TICKERS } from "@/lib/constants.ts";
 import { fridayDateLabel } from "@/lib/friday.ts";
 import { getHoldings, holdingTickets } from "@/lib/holdings.ts";
 import { shareAmount } from "@/lib/share.ts";
@@ -26,7 +26,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const q = await searchParams;
   const parsed = parseSource(one(q.wallet));
   if (!isTicker(ticker)) return { title: TITLE };
-  if (!parsed.ok) return { ...genericMetadata(ticker), title: titleFor(ticker), description: `The exact sale Jupiter would build for your ${ticker}. Nothing is sent.` };
+  if (!parsed.ok || !parsed.source) return { ...genericMetadata(ticker), title: titleFor(ticker), description: `The exact sale Jupiter would build for your ${ticker}. Nothing is sent.` };
   const result = await getHoldings(parsed.source, ticker);
   const holding = result.ok ? (result.holdings[0] ?? null) : null;
   const amount = holding?.friday.ok ? shareAmount(holding.friday.usd) : null;
@@ -39,16 +39,18 @@ export default async function DecidePage({ params, searchParams }: Props) {
   const parsed = parseSource(one(q.wallet));
   if (!isTicker(raw)) {
     const match = TICKERS.find((t) => t.toLowerCase() === raw.toLowerCase());
-    if (match) redirect(holdingsHref(parsed.ok ? parsed.source : { kind: "sample" }, match));
+    if (match) redirect(holdingsHref(parsed.ok ? parsed.source : null, match));
     notFound();
   }
   if (!parsed.ok) redirect(`/holdings?wallet=${encodeURIComponent(parsed.typed)}`);
+  // No wallet pasted: nothing to sell yet, so go back to the one action (paste an address).
+  if (!parsed.source) redirect("/holdings");
   const source = parsed.source;
   const [result, markets] = await Promise.all([getHoldings(source, raw), cachedMarkets()]);
   const image = markets.ok ? (markets.coins[raw]?.image ?? null) : null;
   const holding = result.ok ? (result.holdings[0] ?? null) : null;
-  const signer = source.kind === "wallet" ? source.address : SAMPLE_WALLET;
-  const none = source.kind === "wallet" ? `This wallet holds no ${raw}.` : `No ${raw} in this list.`;
+  const signer = source.address;
+  const none = `This wallet holds no ${raw}.`;
 
   return (
     <DecideView
@@ -59,7 +61,7 @@ export default async function DecidePage({ params, searchParams }: Props) {
       signer={signer}
       image={image}
       holding={holding}
-      tickets={holding ? holdingTickets(holding, source) : null}
+      tickets={holding ? holdingTickets(holding) : null}
       problem={result.ok ? (holding ? null : { kind: "none", text: none }) : { kind: "error", text: result.reason }}
     />
   );

@@ -3,9 +3,9 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { ACTION_HEADERS, ACTIONS_JSON, actionGet, parseSellParams, postSell, type SellDeps, slippageFor, SOLANA_MAINNET } from "../src/lib/actions.ts";
 import { base58Decode, base58Encode, isAddress } from "../src/lib/base58.ts";
-import { SAMPLE_WALLET, TOKENS } from "../src/lib/constants.ts";
+import { TOKENS } from "../src/lib/constants.ts";
 import { AVERAGE_LINE, buttonLabel } from "../src/lib/copy.ts";
-import { fridayValue, marketValue, SAMPLE, sampleRaw } from "../src/lib/holdings.ts";
+import { fridayValue, marketValue } from "../src/lib/holdings.ts";
 import { noTransactionPanel, notSentPanel, plainSimulationError } from "../src/lib/not-sent.ts";
 import { classifyReply } from "../src/lib/jupiter.ts";
 import { parseBalances, parseMints, sharesForRaw } from "../src/lib/solana.ts";
@@ -13,6 +13,8 @@ import { holdingsHref, parseSource } from "../src/lib/source.ts";
 import { decodeTransaction, describeTransaction, JUPITER_V6, minOutFor, readJupiterSwap } from "../src/lib/tx.ts";
 
 const FIX = JSON.parse(readFileSync(new URL("./fixtures/jupiter-swap-nvdax.json", import.meta.url), "utf8"));
+/** The wallet the recorded Jupiter transaction (test fixture) was built for. */
+const SAMPLE_WALLET: string = FIX.sample_wallet.userPublicKey;
 const NVDAX = TOKENS.NVDAx.mint;
 
 test("base58 round-trips a real address and rejects junk", () => {
@@ -42,14 +44,6 @@ test("the multiplier in force is newMultiplier once its time has passed, the old
     assert.equal(after.mints.NVDAx.multiplier, 1.0028);
   }
   assert.equal(parseMints({ value: value.slice(1) }).ok, false);
-});
-
-test("the sample basket comes back as the shares it names", () => {
-  for (const s of SAMPLE) {
-    const raw = sampleRaw(s.shares, { decimals: 8, multiplier: 1.0028200945446666 });
-    const back = sharesForRaw(raw, 1.0028200945446666, 8);
-    assert.ok(back <= s.shares && s.shares - back < 1e-7, `${s.ticker} ${back}`);
-  }
 });
 
 test("balances: only our six mints, summed across accounts, zero left out", () => {
@@ -132,7 +126,7 @@ const post = (over: Record<string, unknown> = {}) => ({
   transaction: TX,
   message: "m",
   details: {
-    ticker: "NVDAx" as const, account: SAMPLE_WALLET, sample: true, heldRaw: "0", inAmountRaw: FIX.quote.inAmount,
+    ticker: "NVDAx" as const, account: SAMPLE_WALLET, heldRaw: "0", inAmountRaw: FIX.quote.inAmount,
     minOutUsdcRaw: FIX.quote.otherAmountThreshold, slippageBps: 50, quotedAt: "2026-12-07T06:01:00Z", lastValidBlockHeight: FIX.sample_wallet.lastValidBlockHeight,
     simulationError: FIX.sample_wallet.simulationError.error as string | null, simulationSlot: FIX.sample_wallet.simulationSlot, ...over,
   },
@@ -140,48 +134,34 @@ const post = (over: Record<string, unknown> = {}) => ({
 const FINISHED = /\bsold\b|success|\bdone\b|confirmed|complete|congrat/i;
 const words = (p: ReturnType<typeof noTransactionPanel>) => [p.word, p.lead, p.who, ...p.rows.flatMap((r) => [r.label, r.value, r.note ?? ""]), ...p.notes].join("\n");
 
-test("Not sent panel for the empty sample wallet: Jupiter's real failure, said plainly, never a pass", async () => {
+test("Not sent panel when Jupiter's simulation fails: said plainly, never a pass", async () => {
   const tx = await describeTransaction(TX, missing);
-  const p = notSentPanel(post(), tx, "NVDAx", 1.0028200945446666 / 1e8, "sample");
+  const p = notSentPanel(post(), tx, "NVDAx", 1.0028200945446666 / 1e8);
   const text = words(p);
   assert.equal(p.word, "Not sent");
   assert.equal(p.lead, "Here's the exact sale.");
-  assert.equal(p.who, "No wallet pasted, so we built this for a public wallet (D91D…neJy). It's empty today, so this would fail if anyone signed it.");
-  assert.match(check_note(p), /^That wallet holds no NVDAx yet\./);
+  assert.equal(p.who, "Built for the wallet you pasted. Only its owner can sign it, in their own wallet. This page can't.");
   const check = p.rows.find((r) => r.label === "Jupiter's check");
-  assert.equal(check?.value, "This would fail today");
+  assert.equal(check?.value, "Simulated on mainnet: this would fail");
   assert.match(check?.note ?? "", /no SOL/);
   assert.doesNotMatch(text, /no error/);
   assert.equal(p.rows.find((r) => r.label === "For at least")?.value, "$135.252782 in USDC");
   assert.equal(p.rows.find((r) => r.label === "Signer")?.value, "D91D…neJy");
   assert.doesNotMatch(text, new RegExp(SAMPLE_WALLET));
   assert.doesNotMatch(text, FINISHED);
-  assert.doesNotMatch(text, /\bfees?\b/i);
-});
-
-const check_note = (p: ReturnType<typeof noTransactionPanel>) => p.rows.find((r) => r.label === "Jupiter's check")?.note ?? "";
-
-test("Not sent panel: a built minimum above the button's says why, in one line; equal says nothing", async () => {
-  const tx = await describeTransaction(TX, missing);
-  const capped = notSentPanel(post(), tx, "NVDAx", 1e-8, "sample", "135000000");
-  assert.equal(capped.notes[0], "$0.252782 above the button's $135.00: the price rose since the page loaded, so Jupiter's usual 0.50% allowance already lands above it. The chain enforces this transaction's own minimum.");
-  const higher = notSentPanel(post({ slippageBps: 49 }), tx, "NVDAx", 1e-8, "sample", "135200000");
-  assert.equal(higher.notes[0], "$0.052782 above the button's $135.20: Jupiter sets slippage in whole steps of 0.01%, and this is the nearest step at or above the button. The chain enforces this transaction's own minimum.");
-  assert.deepEqual(notSentPanel(post(), tx, "NVDAx", 1e-8, "sample", FIX.quote.otherAmountThreshold).notes, tx.note ? [tx.note] : []);
-  assert.doesNotMatch(words(higher), FINISHED);
 });
 
 test("Not sent panel when the simulation passes, and when the minimum can't be verified", async () => {
   const tx = await describeTransaction(TX, missing);
-  const ok = notSentPanel(post({ heldRaw: "500000000", simulationError: null, sample: false }), tx, "NVDAx", 1e-8, "wallet");
+  const ok = notSentPanel(post({ heldRaw: "500000000", simulationError: null }), tx, "NVDAx", 1e-8);
   assert.equal(ok.rows.find((r) => r.label === "Jupiter's check")?.value, "Simulated on mainnet with no error");
   assert.doesNotMatch(words(ok), FINISHED);
-  const mismatch = notSentPanel(post({ minOutUsdcRaw: "1" }), tx, "NVDAx", 1e-8, "sample");
+  const mismatch = notSentPanel(post({ minOutUsdcRaw: "1" }), tx, "NVDAx", 1e-8);
   assert.equal(mismatch.rows.find((r) => r.label === "For at least")?.value, "We couldn't verify the minimum in this transaction");
   const odd = await describeTransaction(unknownRoute(), missing);
   assert.equal(odd.swap, null);
   assert.match(odd.note ?? "", /couldn't read the amounts/);
-  const oddPanel = notSentPanel(post(), odd, "NVDAx", 1e-8, "sample");
+  const oddPanel = notSentPanel(post(), odd, "NVDAx", 1e-8);
   assert.equal(oddPanel.rows.find((r) => r.label === "For at least")?.value, "We couldn't verify the minimum in this transaction");
   assert.doesNotMatch(words(oddPanel), FINISHED);
   const err = noTransactionPanel("This wallet holds no NVDAx, so there's nothing to sell.");
@@ -257,13 +237,9 @@ test("Action POST: honest refusals, never a made-up transaction", async () => {
   assert.equal(all.status === 200 && all.body.details.inAmountRaw, "7");
 });
 
-test("Action POST: the team's sample wallet is built even when it holds too little, and says so in the details", async () => {
+test("Action POST: no wallet is special; one holding too little is refused", async () => {
   const r = await postSell(NVDA_100, { account: SAMPLE_WALLET }, deps(0n));
-  assert.equal(r.status, 200);
-  if (r.status === 200) {
-    assert.equal(r.body.details.sample, true);
-    assert.equal(r.body.details.heldRaw, "0");
-  }
+  assert.equal(r.status, 422);
   const whole = await postSell({ ticker: "NVDAx", raw: null, min: null }, { account: SAMPLE_WALLET }, deps(0n));
   assert.equal(whole.status, 422);
 });
@@ -336,10 +312,10 @@ test("Action POST: a quote that drops between the tries still never builds below
 });
 
 test("wallet source: paste parsing and links", () => {
-  assert.deepEqual(parseSource(""), { ok: true, source: { kind: "sample" } });
+  assert.deepEqual(parseSource(""), { ok: true, source: null });
   assert.deepEqual(parseSource(` ${SAMPLE_WALLET} `), { ok: true, source: { kind: "wallet", address: SAMPLE_WALLET } });
   assert.equal(parseSource("hello").ok, false);
-  assert.equal(holdingsHref({ kind: "sample" }, "NVDAx"), "/holdings/NVDAx");
+  assert.equal(holdingsHref(null, "NVDAx"), "/holdings/NVDAx");
   assert.equal(holdingsHref({ kind: "wallet", address: SAMPLE_WALLET }), `/holdings?wallet=${SAMPLE_WALLET}`);
 });
 

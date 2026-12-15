@@ -1,7 +1,7 @@
-// Holdings (scope B flow 2): the sample basket by default, or any wallet pasted as ?wallet=, read-only.
+// Holdings (scope B flow 2): any wallet pasted as ?wallet=, read-only. No address yet: one field to paste one.
 // Every figure is live: CoinGecko's price, Jupiter's quote for the whole balance, and Friday's on-chain price.
 import type { Metadata } from "next";
-import { SAMPLE_WALLET, UNAVAILABLE } from "@/lib/constants.ts";
+import { UNAVAILABLE } from "@/lib/constants.ts";
 import { shortAddress, tokenCount, usd } from "@/lib/format.ts";
 import { type Holding, getHoldings } from "@/lib/holdings.ts";
 import { holdingsHref, parseSource, type Source } from "@/lib/source.ts";
@@ -63,20 +63,21 @@ function OneCert({ holdings, source, at }: { holdings: Holding[]; source: Source
 export default async function HoldingsPage({ searchParams }: Props) {
   const q = await searchParams;
   const parsed = parseSource(one(q.wallet));
-  const source: Source = parsed.ok ? parsed.source : { kind: "sample" };
-  const result = await getHoldings(source);
-  const wallet = source.kind === "wallet";
+  const source: Source | null = parsed.ok ? parsed.source : null;
+  const result = source ? await getHoldings(source) : null;
 
   return (
     <main className="page holdings">
       <h1 className="t-head head">
-        {result.ok && result.holdings.length > 0 ? `${countWord(result.holdings.length)} ${result.holdings.length === 1 ? "stock" : "stocks"} inside.` : "What\u2019s in the envelope?"}
+        {result?.ok && result.holdings.length > 0 ? `${countWord(result.holdings.length)} ${result.holdings.length === 1 ? "stock" : "stocks"} inside.` : "What\u2019s in your wallet?"}
       </h1>
-      <p className="h-to t-slip">
-        To: {wallet ? shortAddress(source.address) : `${shortAddress(SAMPLE_WALLET)} (test wallet)`}
-      </p>
+      {source ? (
+        <p className="h-to t-slip">To: {shortAddress(source.address)}</p>
+      ) : (
+        <p className="h-to t-slip">Paste a Solana address to see what each stock token in it sells for.</p>
+      )}
 
-      {!result.ok ? (
+      {!source || !result ? null : !result.ok ? (
         <div className="state-in">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className="print state-art" src="/art/error-inkwell@2x.webp" width={140} height={140} alt="" aria-hidden="true" />
@@ -90,14 +91,11 @@ export default async function HoldingsPage({ searchParams }: Props) {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className="print state-art h-empty-art" src="/art/empty-holdings-ink@2x.webp" width={200} height={200} alt="" aria-hidden="true" />
           <p className="t-stub">No stocks in this wallet.</p>
-          <a className="link" href="/holdings">
-            Try a test wallet
-          </a>
         </div>
       ) : (
         <OneCert holdings={result.holdings} source={source} at={one(q.i)} />
       )}
-      {result.ok && result.coinMissing && <p className="t-small">{result.coinMissing}</p>}
+      {result?.ok && result.coinMissing && <p className="t-small">{result.coinMissing}</p>}
 
       <form className="h-label-slip" action="/holdings" method="get">
         <div className={`h-field${parsed.ok ? "" : " field-error"}`}>
@@ -107,7 +105,7 @@ export default async function HoldingsPage({ searchParams }: Props) {
             className="t-slip"
             aria-label="Solana address"
             placeholder="Paste a Solana address"
-            defaultValue={parsed.ok ? (wallet ? source.address : "") : parsed.typed}
+            defaultValue={parsed.ok ? (source?.address ?? "") : parsed.typed}
             autoComplete="off"
             autoCapitalize="off"
             spellCheck={false}

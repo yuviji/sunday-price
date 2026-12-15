@@ -285,7 +285,7 @@ test("route: the other states never ride a signature: no figure means no signed 
     assert.equal(res.headers.get("cache-control"), CACHE_STATIC, f);
   }
   const answer = readFileSync(fileURLToPath(new URL("../src/lib/answer.ts", import.meta.url)), "utf8");
-  assert.match(answer, /share: friday\.ok && quote\.kind === "ok" && !fixture/);
+  assert.match(answer, /share: friday\.ok && quote\.kind === "ok" && shareAmount/);
 });
 
 test("route: inputs are checked like the page's", async () => {

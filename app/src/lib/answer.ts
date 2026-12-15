@@ -47,51 +47,19 @@ export type Answer = {
     | { which: "deepest"; info: PoolInfo; look: RouteLook }
     | { which: "missing"; detail: string };
   session: SessionClock;
-  fixture: Fixture | null;
   /**
    * Our signature over the figure this answer shows (name, amount, cents, quote time), for the Share on X link. Only
-   * made here, for a figure we quoted ourselves; null when there is no figure, a test state, or no secret.
+   * made here, for a figure we quoted ourselves; null when there is no figure or no secret.
    */
   share: ShareSig | null;
   /**
    * The signed link to Monday's receipt for keeping the tokens this answer sized, made from this answer's own quote
-   * (tokens, Friday amount, cents, quote time). Null with no figure, a test state, no Friday bag, or no secret.
+   * (tokens, Friday amount, cents, quote time). Null with no figure, no Friday bag, or no secret.
    */
   keepTicket: string | null;
 };
 
-export const FIXTURES = ["unavailable", "cant-sell", "api-error", "stale"] as const;
-export type Fixture = (typeof FIXTURES)[number];
-
-/** Test states for screenshots and checks. Never available in a production build. */
-export function fixturesEnabled(): boolean {
-  return process.env.NODE_ENV !== "production";
-}
-
-export function parseFixture(value: string | null | undefined): Fixture | null {
-  if (!value || !fixturesEnabled()) return null;
-  return (FIXTURES as readonly string[]).includes(value) ? (value as Fixture) : null;
-}
-
-/** The committed file with one name's Friday candle removed, so the real rule rejects it. */
-export function fileWithoutCandle(ticker: Ticker, file: OnchainFile = FRIDAY_FILE): OnchainFile {
-  const row = file.tickers[ticker];
-  return { ...file, tickers: { ...file.tickers, [ticker]: { ...row, candle: null, pass: false } } };
-}
-
-/** Jupiter's real reply body for an amount it cannot route (seen for amount=0 on Dec 5). */
-const NO_ROUTE_REPLY: Fetcher = async () => ({
-  status: 400,
-  json: { error: "No routes found", errorCode: "NO_ROUTES_FOUND" },
-  text: '{"error":"No routes found","errorCode":"NO_ROUTES_FOUND"}',
-  error: null,
-  at: new Date().toISOString(),
-});
-const OUTAGE_REPLY: Fetcher = async () => ({ status: 503, json: null, text: "Service Unavailable", error: null, at: new Date().toISOString() });
-
-function quoteFor(mint: string, rawIn: bigint, ticker: Ticker, fixture: Fixture | null): Promise<QuoteOutcome> {
-  if (fixture === "cant-sell") return sellQuote(mint, rawIn, ticker, NO_ROUTE_REPLY);
-  if (fixture === "api-error") return sellQuote(mint, rawIn, ticker, OUTAGE_REPLY);
+function quoteFor(mint: string, rawIn: bigint, ticker: Ticker): Promise<QuoteOutcome> {
   return cachedSellQuote(mint, rawIn, ticker);
 }
 
@@ -137,12 +105,10 @@ export type Sized = Pick<Answer, "friday" | "rawIn" | "sizedBy" | "sharesNow" | 
 export async function sizeAndQuote(
   ticker: Ticker,
   amount: number,
-  fixture: Fixture | null = null,
   marketsP: ReturnType<typeof cachedMarkets> = cachedMarkets(),
 ): Promise<Sized> {
   const { mint } = TOKENS[ticker];
-  const file = fixture === "unavailable" ? fileWithoutCandle(ticker) : FRIDAY_FILE;
-  const ref = fridayRef(ticker, file);
+  const ref = fridayRef(ticker, FRIDAY_FILE);
 
   let friday: FridayView;
   let rawIn: bigint | null = null;
@@ -154,7 +120,7 @@ export async function sizeAndQuote(
     rawIn = rawInFor(amount, ref.closeUsdPerRawToken);
     sizedBy = "friday";
     friday = { ok: true, priceUiShare: ref.priceUiShare, candleStartPt: ref.candleStartPt, multiplier: ref.multiplier, pool: ref.pool, shares: sharesFor(amount, ref.priceUiShare) };
-    quoteP = quoteFor(mint, rawIn, ticker, fixture);
+    quoteP = quoteFor(mint, rawIn, ticker);
   } else {
     console.warn(`[friday] ${ticker}: ${ref.reason}`);
     friday = { ok: false, reason: ref.reason, noTrade: noTradeInWindow(ref.reason) };
@@ -169,7 +135,7 @@ export async function sizeAndQuote(
       sharesNow = amount / price;
       rawIn = rawForShares(sharesNow, mult, mintInfo.info.decimals);
       sizedBy = "coingecko_now";
-      return quoteFor(mint, rawIn, ticker, fixture);
+      return quoteFor(mint, rawIn, ticker);
     })();
   }
 
@@ -177,17 +143,17 @@ export async function sizeAndQuote(
   return { friday, rawIn: rawIn === null ? null : String(rawIn), sizedBy, sharesNow, quote };
 }
 
-function keepTicketFor(ticker: Ticker, amount: number, sizedByFriday: boolean, rawIn: string | null, quote: QuoteView, fixture: Fixture | null): string | null {
+function keepTicketFor(ticker: Ticker, amount: number, sizedByFriday: boolean, rawIn: string | null, quote: QuoteView): string | null {
   const at = quote.kind === "ok" ? atOf(quote.quotedAt) : null;
-  if (!sizedByFriday || !rawIn || quote.kind !== "ok" || at === null || fixture) return null;
+  if (!sizedByFriday || !rawIn || quote.kind !== "ok" || at === null) return null;
   return mintTicket({ ticker, raw: rawIn, fridayCents: Math.round(amount * 100), quoteCents: figureCents(quote.outUsdc), at, choice: "keep", txSig: null });
 }
 
-export async function getAnswer(ticker: Ticker, amount: number, fixture: Fixture | null = null): Promise<Answer> {
+export async function getAnswer(ticker: Ticker, amount: number): Promise<Answer> {
   const { mint } = TOKENS[ticker];
   const marketsP = cachedMarkets();
   const sessionP = sessionClock();
-  const { friday, rawIn, sizedBy, sharesNow, quote } = await sizeAndQuote(ticker, amount, fixture, marketsP);
+  const { friday, rawIn, sizedBy, sharesNow, quote } = await sizeAndQuote(ticker, amount, marketsP);
   const [markets, session, pool] = await Promise.all([marketsP, sessionP, poolFor(quote, mint, FRIDAY_FILE.tickers[ticker]?.pool?.address)]);
   const coin = markets.ok ? markets.coins[ticker] ?? null : null;
   const coinMissing = coin ? null : markets.ok ? `CoinGecko returned no data for ${ticker}.` : "CoinGecko didn't answer.";
@@ -207,8 +173,7 @@ export async function getAnswer(ticker: Ticker, amount: number, fixture: Fixture
     gap: friday.ok && quote.kind === "ok" ? gapFor(quote.outUsdc, amount, friday.priceUiShare, coin?.priceUsd, quote.priceImpactPct) : null,
     pool,
     session,
-    fixture,
-    share: friday.ok && quote.kind === "ok" && !fixture && shareAmount(amount) === amount ? signShare(ticker, amount, quote.outUsdc, atOf(quote.quotedAt)) : null,
-    keepTicket: keepTicketFor(ticker, amount, friday.ok && sizedBy === "friday", rawIn, quote, fixture),
+    share: friday.ok && quote.kind === "ok" && shareAmount(amount) === amount ? signShare(ticker, amount, quote.outUsdc, atOf(quote.quotedAt)) : null,
+    keepTicket: keepTicketFor(ticker, amount, friday.ok && sizedBy === "friday", rawIn, quote),
   };
 }

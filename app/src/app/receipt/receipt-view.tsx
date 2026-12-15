@@ -42,7 +42,7 @@ const ParaView = ({ p }: { p: Para }) => (
   </p>
 );
 
-export function ReceiptView({ receipt, testNote = null }: { receipt: Receipt; testNote?: string | null }) {
+export function ReceiptView({ receipt }: { receipt: Receipt }) {
   const m = pageModel(receipt);
   const credit = <Credit also={["GeckoTerminal", "Jupiter"]} />;
   if (m.kind === "lone") {
@@ -63,7 +63,6 @@ export function ReceiptView({ receipt, testNote = null }: { receipt: Receipt; te
   const torn = m.keeping.figure !== null || !m.keepLink;
   return (
     <main className="page rc">
-      {testNote && <p className="test-note">Test state: {testNote}</p>}
       <h1 className="t-head head">Your weekend, settled.</h1>
       {torn ? (
         <Flip

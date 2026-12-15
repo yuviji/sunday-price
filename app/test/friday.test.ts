@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { fileWithoutCandle } from "../src/lib/answer.ts";
+import { fileWithoutCandle } from "./without-candle.ts";
 import { FRIDAY_LABEL, TICKERS, type Ticker, UNAVAILABLE } from "../src/lib/constants.ts";
 import { ptTime } from "../src/lib/format.ts";
 import { evaluateOnchainTicker, FRIDAY_FILE, fridayRef, type OnchainFile, rawInFor } from "../src/lib/friday.ts";

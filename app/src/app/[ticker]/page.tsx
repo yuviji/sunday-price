@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { getAnswer, parseFixture } from "@/lib/answer.ts";
+import { getAnswer } from "@/lib/answer.ts";
 import { DEFAULT_AMOUNT, TICKERS, isTicker } from "@/lib/constants.ts";
 import { fridayDateLabel } from "@/lib/friday.ts";
 import { checkAmount, queryString } from "@/lib/request.ts";
@@ -32,7 +32,6 @@ export default async function TickerPage({ params, searchParams }: Props) {
   }
   const checked = checkAmount(one(q.amount));
   const amount = checked.ok ? checked.amount : DEFAULT_AMOUNT;
-  const fixture = parseFixture(one(q.state));
-  const answer = await getAnswer(raw, amount, fixture);
+  const answer = await getAnswer(raw, amount);
   return <AnswerView initial={answer} site={siteUrl()} fridayDate={fridayDateLabel()} />;
 }

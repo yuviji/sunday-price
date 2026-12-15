@@ -111,8 +111,7 @@ export function DecideView({ site, fridayDate, ticker, source, signer, image, ho
     if (!holding || !live || build.state === "building") return;
     setBuild({ state: "building" });
     try {
-      const raw = source.kind === "sample" ? `&raw=${holding.raw}` : "";
-      const res = await fetch(`/api/actions/sell?ticker=${ticker}${raw}&min=${live.minRaw}`, {
+      const res = await fetch(`/api/actions/sell?ticker=${ticker}&min=${live.minRaw}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ account: signer }),
@@ -137,7 +136,7 @@ export function DecideView({ site, fridayDate, ticker, source, signer, image, ho
         return;
       }
       setLive((l) => (l ? { ...l, moved: false } : l));
-      show(notSentPanel(post, tx as unknown as Described, ticker, holding.shares / Number(holding.raw), source.kind, live.minRaw), false);
+      show(notSentPanel(post, tx as unknown as Described, ticker, holding.shares / Number(holding.raw), live.minRaw), false);
     } catch {
       show(noTransactionPanel("We couldn't reach this page's server. Check your connection."), true);
     }
@@ -276,12 +275,6 @@ export function DecideView({ site, fridayDate, ticker, source, signer, image, ho
               <b>Keeping is the default.</b> Nothing happens unless you press the button, and on this page pressing it only builds the transaction
               and shows it. Signing needs the wallet that holds the tokens.
             </p>
-            {source.kind === "sample" && (
-              <p>
-                <b>No wallet pasted:</b> the transaction is built for a public wallet,{" "}
-                <span className="mono">{shortAddress(signer)}</span>, so you can see it. It is never sent.
-              </p>
-            )}
           </div>
         </details>
       )}
