@@ -514,16 +514,19 @@ button:focus-visible, a:focus-visible, .stale button:focus-visible { outline: 3p
 .page > *:nth-child(n + 4) { animation-delay: 150ms; }
 @keyframes page-in { from { opacity: 0; transform: translateY(10px); } }
 
-/* ---- the dock: three places, icons first ---- */
-body { padding-bottom: 88px; }
+/* ---- the dock: icons first ----
+   The page ends a dock's height, its gap to the screen edge (or the home indicator) and a 24px margin above the
+   bottom, so the last footer link always sits clear of the dock and stays tappable. */
+:root { --dock-h: 56px; --dock-gap: max(14px, env(safe-area-inset-bottom)); }
+body { padding-bottom: calc(var(--dock-h) + var(--dock-gap) + 24px); }
+html { scroll-padding-bottom: calc(var(--dock-h) + var(--dock-gap) + 24px); }
 .dock {
   --w: 64px;
-  position: fixed; z-index: 20; left: 50%; bottom: max(14px, env(safe-area-inset-bottom));
+  position: fixed; z-index: 20; left: 50%; bottom: var(--dock-gap);
   translate: -50% 0;
   display: flex; padding: 5px; gap: 0;
-  background: rgb(28 20 16 / 0.92); color: var(--pink-pages);
-  border-radius: 999px; box-shadow: 0 10px 30px rgb(85 48 31 / 0.28), 0 1px 0 rgb(255 255 255 / 0.08) inset;
-  backdrop-filter: blur(8px);
+  background: var(--ink); color: var(--pink-pages);
+  border-radius: 999px; box-shadow: 0 6px 18px rgb(85 48 31 / 0.24);
   animation: dock-in 700ms 200ms var(--ease) both;
 }
 @keyframes dock-in { from { opacity: 0; translate: -50% 24px; } }
@@ -536,7 +539,8 @@ body { padding-bottom: 88px; }
 .dock a:active svg { scale: 0.9; }
 .dock svg { transition: scale 160ms var(--ease); }
 @media (min-width: 900px) {
-  .dock { --w: 118px; bottom: 22px; }
+  :root { --dock-gap: max(22px, env(safe-area-inset-bottom)); }
+  .dock { --w: 118px; }
   .dock a { grid-auto-flow: column; gap: 8px; font-size: var(--t-small); font-weight: 650; }
   .dock-word { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
 }
