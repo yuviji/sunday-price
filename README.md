@@ -88,7 +88,7 @@ npm run dev    # http://localhost:3000
 
 ## Built for Long Tail
 
-Built from scratch during Long Tail (the listing opened Dec 1, 2026). The first commit of the app is Dec 5, 2026, 9:01 PM PT, and the commit history is the real development history.
+Built from scratch during Long Tail, which opened on Dec 1, 2026. The repo's history starts on Dec 4, 2026 at 4:54 AM PT with `research/sunday-price/capture.py`, the research script that captured xStock quotes; it stays in the repo because the tests check against it. The app's first commit is Dec 5, 2026 at 9:01 PM PT. The commit history is the real development history.
 
 ## Status
 
