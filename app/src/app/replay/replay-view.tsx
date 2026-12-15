@@ -380,6 +380,9 @@ export function ReplayView(props: Props) {
                 <a href="/receipt/latest">Last Monday&apos;s receipt</a>
               </p>
             )}
+            <p className="live-step">
+              <a href="/record">Sunday or Monday: {weekends.length} weekends</a>
+            </p>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img className="art" src="/art/closed-exchange.webp" width={960} height={720} alt="" aria-hidden="true" decoding="async" />
           </div>

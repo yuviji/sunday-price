@@ -26,9 +26,9 @@ test("button label and page title are exact", () => {
 
 test("no product name, banned word or forecast in anything the page can show", () => {
   const banned = /sunday price|exit door|\bblinks?\b|\breceipts?\b|\btrap\b|\bsafe(ly)?\b|official close|fully closed|monday|\bfee\b|\bhaircut\b/i;
-  // The weekend replay is a record of past Mondays (scope B flow 1), so only its files may say Monday.
+  // The weekend replay is a record of past Mondays (scope B flow 1), and /record counts them, so only their files may say Monday.
   const replayBanned = new RegExp(banned.source.replace("|monday", "").replace("|\\breceipts?\\b", ""), "i"); // its one quiet link to the sample receipt
-  const isReplay = (file: string) => /[\\/]replay(\.ts|[\\/])/.test(file);
+  const isReplay = (file: string) => /[\\/](replay|record)(\.ts|[\\/])/.test(file);
   // The Monday receipt (flow 5) and the two quiet links to it may say Monday and receipt; nothing else may.
   const receiptBanned = new RegExp(banned.source.replace("|\\breceipts?\\b", "").replace("|monday", ""), "i");
   const isReceipt = (file: string) => /[\\/]receipt[\\/]|lib[\\/](receipt|receipt-sample|monday|ticket|sale-tx)\.ts|answer-view\.tsx|decide-view\.tsx|dock\.tsx/.test(file);

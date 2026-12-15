@@ -6,7 +6,7 @@ const ITEMS = [
   {
     href: "/replay",
     label: "Weekends",
-    match: (p: string) => p === "/" || p.startsWith("/replay") || p.startsWith("/receipt"),
+    match: (p: string) => p === "/" || p.startsWith("/replay") || p.startsWith("/receipt") || p.startsWith("/record"),
     icon: (
       <>
         <path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1" />
@@ -27,6 +27,19 @@ const ITEMS = [
     ),
   },
   {
+    href: "/stocks",
+    label: "Stocks",
+    match: (p: string) => p.startsWith("/stocks"),
+    icon: (
+      <>
+        <path d="M4 20V10" />
+        <path d="M10 20V4" />
+        <path d="M16 20v-7" />
+        <path d="M21 20H3" />
+      </>
+    ),
+  },
+  {
     href: "/holdings",
     label: "Wallet",
     match: (p: string) => p.startsWith("/holdings"),
@@ -40,7 +53,7 @@ const ITEMS = [
   },
 ];
 
-/** Three places, one tap each. Icons first; the word shows beside the icon only where there is room. */
+/** Four places, one tap each. Icons first; the word shows beside the icon only where there is room. */
 export function Dock() {
   const path = usePathname() ?? "/";
   const active = ITEMS.findIndex((it) => it.match(path));
