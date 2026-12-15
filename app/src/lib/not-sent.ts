@@ -6,7 +6,7 @@ import { shortAddress, tokenCount, usdFloor } from "./format.ts";
 import type { Described } from "./tx.ts";
 
 export const NOT_SENT = "Not sent";
-export const NOTHING_SENT = "Nothing was signed or sent.";
+export const NOTHING_SENT = "Nothing left your wallet.";
 
 export type Row = { label: string; value: string; note?: string; mono?: boolean };
 export type Panel = { word: string; lead: string; who: string; rows: Row[]; notes: string[]; transaction: string | null };
@@ -95,7 +95,7 @@ export function notSentPanel(post: ActionPost, tx: Described, ticker: Ticker, sh
 
   return {
     word: NOT_SENT,
-    lead: `This is Jupiter's real mainnet sale transaction. ${NOTHING_SENT}`,
+    lead: "Here's the exact sale.",
     who,
     rows,
     notes,

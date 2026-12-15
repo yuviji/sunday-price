@@ -15,7 +15,7 @@ export function CopyLink() {
     }
   };
   return (
-    <button type="button" className="more rc-copy" onClick={copy}>
+    <button type="button" className="btn ghost small rc-copy" onClick={copy}>
       {done ? "Link copied" : "Copy link"}
     </button>
   );

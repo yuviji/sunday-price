@@ -1,56 +1,35 @@
 import { figureEm } from "@/lib/figure.ts";
 import { type Para, pageModel, type Receipt, type Row } from "@/lib/receipt.ts";
-import { Icon } from "../glyph.tsx";
+import { Credit } from "../credit.tsx";
 import { CopyLink } from "./copy-link.tsx";
 
-function RowView({ row }: { row: Row }) {
-  if (row.figure === null) {
-    return (
-      <section className="rc-row">
-        {!row.inline && <p className="rc-label">{row.label}</p>}
-        <p className="rc-none">
-          {row.icon && <Icon kind={row.icon} />}
-          <span>{row.inline ? `${row.label} ${row.note}` : row.note}</span>
-        </p>
-        {row.retry && (
-          <a className="rc-retry" href="">
-            Try again
-          </a>
-        )}
-      </section>
-    );
-  }
+/** One slip row: label left in brown, value right. A missing figure is said, never filled. */
+function SlipRow({ row }: { row: Row }) {
   return (
-    <section className="rc-row">
-      <p className="rc-label">{row.label}</p>
-      <div className="answer">
-        <div className="figure-box" style={{ "--em": figureEm(row.figure) } as React.CSSProperties}>
-          <p className="figure">
-            {row.figure}
-          </p>
-        </div>
-      </div>
-      {row.note && <p className="rc-note">{row.note}</p>}
-    </section>
+    <p className="row">
+      <span>{row.inline ? row.label.replace(/:$/, "") : row.label}</span>
+      <span>{row.figure ?? row.note}</span>
+    </p>
   );
 }
 
 const dollars = (f: string | null) => (f === null ? null : Number(f.replace(/[^0-9.]/g, "")));
 
-/** The difference between the two rows, pressed on like a stamp. Only when both rows have a figure. */
-function Stamp({ selling, keeping }: { selling: Row; keeping: Row }) {
+/** The torn stub's figure: how much more one choice paid than the other. Only when both rows have a figure. */
+function Difference({ selling, keeping }: { selling: Row; keeping: Row }) {
   const a = dollars(selling.figure);
   const b = dollars(keeping.figure);
   if (a === null || b === null || !Number.isFinite(a) || !Number.isFinite(b)) return null;
   const d = Math.round((a - b) * 100) / 100;
-  if (d === 0) return null;
-  const word = d > 0 ? "Selling" : "Keeping";
+  if (d === 0) return <p className="t-stub">Same either way.</p>;
   const amount = Math.abs(d).toLocaleString("en-US", { style: "currency", currency: "USD" });
   return (
-    <p className="rc-stamp" aria-label={`${word} came out ${amount} ahead`}>
-      <span className="rc-stamp-word">{word}</span>
-      <span className="rc-stamp-fig">+{amount}</span>
-    </p>
+    <div className="rc-diff">
+      <div className="figure-box" style={{ "--em": figureEm(amount) } as React.CSSProperties}>
+        <p className="figure t-fig">{amount}</p>
+      </div>
+      <p className="t-stub">{d > 0 ? "more by selling Sunday" : "more by keeping"}</p>
+    </div>
   );
 }
 
@@ -64,69 +43,80 @@ const ParaView = ({ p }: { p: Para }) => (
 
 export function ReceiptView({ receipt, testNote = null }: { receipt: Receipt; testNote?: string | null }) {
   const m = pageModel(receipt);
-  const credits = (
-    <div className="credit">
-      {m.credits.map((line) => (
-        <p key={line}>{line}</p>
-      ))}
-    </div>
-  );
+  const credit = <Credit also={["GeckoTerminal", "Jupiter"]} />;
   if (m.kind === "lone") {
     return (
-      <main className="page rc">
-        <div className="verdict verdict-error rc-lone">
-          <p className="verdict-word">
-            <Icon kind="offline" />
-            {m.word}
-          </p>
-          <p className="verdict-reason">{m.reason}</p>
-        </div>
+      <main className="page rc rc-lone">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="print lone-art" src="/art/state-not-found-ink@2x.webp" width={160} height={160} alt="" aria-hidden="true" />
+        <h1 className="t-head">{m.word}</h1>
         {m.onward && (
-          <a className="more" href={m.onward.href}>
+          <a className="link" href={m.onward.href}>
             {m.onward.text}
           </a>
         )}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="art" src="/art/closed-exchange.webp" width={960} height={720} alt="" aria-hidden="true" decoding="async" />
-        {credits}
+        {credit}
       </main>
     );
   }
+  const torn = m.keeping.figure !== null || !m.keepLink;
   return (
     <main className="page rc">
       {testNote && <p className="test-note">Test state: {testNote}</p>}
-      <h1 className="rc-title">
-        <span className="rc-name">{m.name}</span>
-        <span className="rc-what">{m.title}</span>
-      </h1>
-      <RowView row={m.selling} />
-      <RowView row={m.keeping} />
-      <Stamp selling={m.selling} keeping={m.keeping} />
+      <h1 className="t-head head">Your weekend, settled.</h1>
+      <div className="rc-grid">
+        <div className="rc-slip">
+          <div className="slip-top t-slip">
+            <p className="t-slip-b">{m.name}</p>
+            {m.friday && (
+              <p className="row">
+                <span>Fri 1:00 PM PT</span>
+                <span>{m.friday}</span>
+              </p>
+            )}
+            <SlipRow row={m.selling} />
+          </div>
+          {!torn && (
+            <div className="tear-line">
+              <span className="t-small">{m.keeping.note}</span>
+            </div>
+          )}
+          <div className={`slip-stub t-slip${torn ? " is-torn" : ""}`}>
+            {torn ? <SlipRow row={m.keeping} /> : <p className="row"><span>Monday</span><span>$???.??</span></p>}
+            {torn && <Difference selling={m.selling} keeping={m.keeping} />}
+            {m.keeping.retry && (
+              <a className="link" href="">
+                Try again
+              </a>
+            )}
+          </div>
+        </div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="print rc-art" src="/art/sunday-paper@2x.webp" width={420} height={420} alt="" aria-hidden="true" />
+      </div>
       {m.keepLink && (
         <div className="rc-keep">
-          <p>{m.keepLink.line}</p>
-          <div className="links">
-            <CopyLink />
-            <a className="more" href={m.keepLink.back.href}>
-              {m.keepLink.back.text}
-            </a>
-          </div>
+          <CopyLink />
+          <p className="t-small">{m.keepLink.line}</p>
         </div>
       )}
       {m.onward && (
-        <a className="more" href={m.onward.href}>
-          {m.onward.text}
-        </a>
+        <p className="rc-onward">
+          <a className="link" href={m.onward.href}>
+            {m.onward.text}
+          </a>
+        </p>
       )}
-      <details className="fine-print">
+      <details className="fine-print slip t-slip">
         <summary><h2 id="rc-fine">{m.fineTitle}</h2></summary>
         <div className="fine">
+          {m.selling.note && <p>{m.selling.note}</p>}
           {m.fine.map((p, i) => (
             <ParaView key={i} p={p} />
           ))}
         </div>
       </details>
-      {credits}
+      {credit}
     </main>
   );
 }

@@ -10,8 +10,8 @@ import { readTicket } from "@/lib/ticket.ts";
 import { ReceiptView } from "./receipt-view.tsx";
 
 export const dynamic = "force-dynamic";
-const TITLE = "Monday receipt";
-const DESCRIPTION = "A saved quote, next to Monday's 6:30 AM PT on-chain price. Open it to see both.";
+const TITLE = "Your weekend, settled";
+const DESCRIPTION = "A saved Sunday quote next to Monday's 6:30 AM PT price.";
 // No figure in the preview: a receipt link's text and card never carry one.
 const generic = genericMetadata();
 export const metadata: Metadata = {

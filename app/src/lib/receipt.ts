@@ -13,10 +13,10 @@ import { type Ticket, verifyTicket } from "./ticket.ts";
 /** Keeps a clock time and its zone on one line: "6:30 AM PT" never breaks across lines. */
 export const glue = (s: string): string => s.replace(/(\d{1,2}:\d{2}) (AM|PM)( PT)?/g, (_m, t, ap, pt) => `${t}\u00a0${ap}${pt ? "\u00a0PT" : ""}`);
 
-export const SAMPLE_TITLE = "Last weekend: a $1,000 Sunday Dec 6 quote, graded against Monday Dec 7";
+export const SAMPLE_TITLE = "Your weekend, settled.";
 export const MONDAY_ROW_LABEL = glue("Mon 6:30 AM PT, on-chain price");
 export const NOT_SENT_LINE = "Not sent: graded from the Sunday quote, no sale happened";
-export const CHANGED = "This ticket was changed";
+export const CHANGED = "This link was changed.";
 export const NO_PRICE = "No price right now";
 export const NO_TXN_DATA = "No transaction data right now";
 /** Past the Monday minute but GeckoTerminal has not shown the candle yet: ask again before saying there was no trade. */
@@ -51,6 +51,8 @@ const cents = (c: number) => usd(c / 100);
 
 /** The ticket's own time, as the receipt dates the quote. */
 export const quoteStamp = (t: Ticket) => glue(stamp(t.at * 1000));
+/** "Sun 1:24 PM PT": the slip's short time. */
+const shortStamp = (ms: number) => stamp(ms).replace(/ [A-Z][a-z]{2} \d{1,2},/, "");
 
 function sellingRow(t: Ticket, sale: SaleRead | null): Row {
   if (t.choice === "sold") {
@@ -68,7 +70,7 @@ function sellingRow(t: Ticket, sale: SaleRead | null): Row {
         return { label, figure: null, note: NO_TXN_DATA, retry: true, icon: "offline" };
     }
   }
-  const label = "Selling would have paid";
+  const label = glue(`${shortStamp(t.at * 1000)} quote`);
   return { label, figure: cents(t.quoteCents), note: t.choice === "not-sent" ? NOT_SENT_LINE : `Quoted ${quoteStamp(t)} · Jupiter quote, not a sale` };
 }
 
@@ -86,7 +88,7 @@ export function titleFor(t: Ticket, sample: boolean): string {
 export async function openReceipt(ticket: Ticket | null, sig: string | null | undefined, nowS: number, sample: boolean, deps: Deps = LIVE): Promise<Receipt> {
   if (!ticket || !verifyTicket(ticket, sig)) return { state: "changed" };
   const point = gradingPoint(ticket.at);
-  const opens = glue(stamp(point * 1000));
+  const opens = glue(shortStamp(point * 1000));
   const pendingKeeping: Row = { label: "Keeping:", figure: null, note: `Opens ${opens}`, inline: true, icon: "clock" };
   const pending = (keeping: Row = pendingKeeping): Receipt => ({ state: "pending", ticket, title: titleFor(ticket, sample), selling: sellingRow(ticket, null), keeping, opens, sample });
   if (nowS < point) return pending();
@@ -96,7 +98,7 @@ export async function openReceipt(ticket: Ticket | null, sig: string | null | un
 
   let keeping: Row;
   if (monday.kind === "ok") {
-    keeping = { label: "Keeping was worth", figure: usd(valueUsd(BigInt(ticket.raw), monday.point.usdPerRawToken)), note: MONDAY_ROW_LABEL };
+    keeping = { label: glue("Mon 6:30 AM PT"), figure: usd(valueUsd(BigInt(ticket.raw), monday.point.usdPerRawToken)), note: MONDAY_ROW_LABEL };
   } else if (monday.kind === "no_trade") {
     keeping = { label: "Keeping:", figure: null, note: glue(NO_MONDAY_TRADE), inline: true, icon: "offline" };
   } else {
@@ -115,7 +117,7 @@ export async function openReceipt(ticket: Ticket | null, sig: string | null | un
 export const FINE_RULE = glue(
   "Keeping is your tokens times the on-chain price at 6:30 AM PT Monday: the 6:30 one-minute candle on the deepest USDC pool. It is a price, not what a sale would pay, and not the stock's open. If nothing traded in that minute we show no figure.",
 );
-export const HINDSIGHT = "Hindsight at your size. The signature proves only that the link came from us.";
+export const HINDSIGHT = "Hindsight at your size. The signature shows the link came from us.";
 
 /** One fine-print paragraph: text around an optional link. */
 export type Para = { before?: string; link?: { text: string; href: string }; after?: string };
@@ -123,7 +125,7 @@ export type Para = { before?: string; link?: { text: string; href: string }; aft
 /** Everything a receipt page says, as plain data, so tests read the exact words the page shows. */
 export type PageModel =
   | { kind: "lone"; word: string; reason: string; onward: Onward | null; credits: string[] }
-  | { kind: "ticket"; name: string; title: string; selling: Row; keeping: Row; keepLink: KeepLink | null; onward: Onward | null; fineTitle: string; fine: Para[]; credits: string[] };
+  | { kind: "ticket"; name: string; title: string; friday: string | null; selling: Row; keeping: Row; keepLink: KeepLink | null; onward: Onward | null; fineTitle: string; fine: Para[]; credits: string[] };
 
 /** The one quiet way out of a page that would otherwise end. */
 export type Onward = { text: string; href: string };
@@ -131,16 +133,16 @@ export type Onward = { text: string; href: string };
 /** On a ticket still waiting for Monday: the line that says the link is the receipt, and the way back to the stock's page. */
 export type KeepLink = { line: string; back: { text: string; href: string } };
 
-export const keepLine = () => `Save this link. It becomes your receipt then.`;
+export const keepLine = () => `Save this link. It becomes your receipt.`;
 
 export function pageModel(r: Receipt): PageModel {
   if (r.state === "none" || r.state === "changed") {
     const changed = r.state === "changed";
     return {
       kind: "lone",
-      word: changed ? CHANGED : "No ticket here",
+      word: changed ? CHANGED : "No receipt here.",
       reason: changed ? "No receipt for this link. Open the ticket from the page that gave it to you." : "A receipt opens from a ticket link on a stock's page.",
-      onward: changed ? { text: "Check a price", href: "/replay" } : { text: "Last Monday's receipt", href: "/receipt/latest" },
+      onward: changed ? { text: "Check a price", href: "/NVDAx" } : { text: "Last Monday's receipt", href: "/receipt/latest" },
       credits: [CREDIT, GT_CREDIT, NOT_FOR_US],
     };
   }
@@ -157,10 +159,11 @@ export function pageModel(r: Receipt): PageModel {
     kind: "ticket",
     name: ticket.ticker,
     title: r.title,
+    friday: ticket.fridayCents !== null ? usd(ticket.fridayCents / 100) : null,
     selling: r.selling,
     keeping: r.keeping,
     keepLink: r.state === "pending" ? { line: keepLine(), back: { text: `Back to ${ticket.ticker}`, href: `/${ticket.ticker}` } } : null,
-    onward: r.state === "graded" ? (r.sample ? { text: "Make yours", href: `/${ticket.ticker}` } : { text: `See ${ticket.ticker} now`, href: `/${ticket.ticker}` }) : null,
+    onward: r.state === "graded" ? { text: "Check another stock", href: "/stocks" } : null,
     fineTitle: `How this ${r.state === "graded" ? "receipt" : "ticket"} works`,
     fine,
     credits: [CREDIT, GT_CREDIT, ...(sold ? [] : [JUPITER_CREDIT]), NOT_FOR_US],

@@ -5,18 +5,18 @@
 import { useEffect, useRef, useState } from "react";
 import type { ActionPost, Moved } from "@/lib/actions.ts";
 import { AVERAGE_LINE, buttonLabel } from "@/lib/copy.ts";
-import { CREDIT, FRIDAY_LABEL, GT_CREDIT, JUPITER_CREDIT, type Ticker, UNAVAILABLE, USDC_DECIMALS } from "@/lib/constants.ts";
+import { FRIDAY_LABEL, type Ticker, UNAVAILABLE, USDC_DECIMALS } from "@/lib/constants.ts";
 import { figureEm } from "@/lib/figure.ts";
 import { dayTime, ptTime, quotedLine, routeVenues, shortAddress, tokenCount, usd, usdFloor } from "@/lib/format.ts";
 import type { Holding } from "@/lib/holdings.ts";
-import { noTransactionPanel, notSentPanel, type Panel } from "@/lib/not-sent.ts";
-import { NOT_FOR_US } from "@/lib/replay.ts";
+import { NOTHING_SENT, noTransactionPanel, notSentPanel, type Panel } from "@/lib/not-sent.ts";
 import { holdingsHref, type Source } from "@/lib/source.ts";
 import { isStale } from "@/lib/stale.ts";
 import type { Described } from "@/lib/tx.ts";
 import { shareAmount } from "@/lib/share.ts";
 import { Icon } from "../../glyph.tsx";
 import { ShareLink } from "../../share-link.tsx";
+import { Credit } from "../../credit.tsx";
 
 type Problem = { kind: "none" | "error"; text: string };
 type Props = { site: string; fridayDate: string | null; ticker: Ticker; source: Source; signer: string; image: string | null; holding: Holding | null; tickets: { keep: string; notSent: string } | null; problem: Problem | null };
@@ -39,19 +39,25 @@ async function readJson(res: Response): Promise<Record<string, unknown>> {
 function PanelView({ panel }: { panel: Panel }) {
   return (
     <>
+      <h2 className="t-head">{panel.transaction ? panel.lead : panel.word}</h2>
+      {!panel.transaction && <p className="t-stub">{panel.lead}</p>}
       {panel.transaction && (
-        <p className="rc-stamp ns-stamp" aria-hidden="true">
-          <span className="rc-stamp-fig">Not sent</span>
-        </p>
+        <div className="tx t-slip">
+          {panel.rows.slice(0, 4).map((r) => (
+            <p key={r.label} className="row">
+              <span>{r.label}</span>
+              <span>{r.value}</span>
+            </p>
+          ))}
+          <p className="stamp ns-stamp">Not sent</p>
+        </div>
       )}
-      <p className="ns-word">
-        <Icon kind={panel.transaction ? "stop" : "offline"} />
-        {panel.word}
-      </p>
-      <p className="ns-lead">{panel.lead}</p>
-      {panel.who && <p className="ns-who">{panel.who}</p>}
+      {panel.transaction && <p className="t-stub ns-quiet">{NOTHING_SENT}</p>}
+      {panel.who && <p className="ns-who t-small">{panel.who}</p>}
       {panel.rows.length > 0 && (
-        <dl className="ns-list">
+        <details className="ns-raw ns-every">
+          <summary>Every field</summary>
+        <dl className="ns-list t-slip">
           {panel.rows.map((r) => (
             <div key={r.label}>
               <dt>{r.label}</dt>
@@ -62,12 +68,13 @@ function PanelView({ panel }: { panel: Panel }) {
             </div>
           ))}
         </dl>
-      )}
       {panel.notes.map((n) => (
-        <p key={n} className="ns-who">
+        <p key={n} className="ns-who t-small">
           {n}
         </p>
       ))}
+        </details>
+      )}
       {panel.transaction && (
         <details className="ns-raw">
           <summary>The transaction itself</summary>
@@ -144,124 +151,92 @@ export function DecideView({ site, fridayDate, ticker, source, signer, image, ho
 
   return (
     <main className="page decide">
-      <div className="hero">
-        <div className="core">
-          <h1 className="top">
-            {image ? <img className="coin" src={image} alt="" width={32} height={32} /> : <span className="coin coin-empty" aria-hidden="true" />}
-            <span>{count}</span>
-            {friday && (
-              <>
-                <span className="top-sep" aria-hidden="true">
-                  ·
-                </span>
-                <span className="top-friday">{friday}</span>
-              </>
-            )}
-          </h1>
-          {!holding || !quote ? (
-            <div className={`verdict${problem?.kind === "none" ? " verdict-none" : " verdict-error"}`}>
-              <p className="verdict-word">
-                {problem?.kind !== "none" && <Icon kind="offline" />}
-                {problem?.kind === "none" ? `No ${ticker} here` : "No numbers right now"}
-              </p>
-              <p className="verdict-reason">{problem?.text}</p>
-              <a className="secondary button-link" href={back}>
-                Back to holdings
-              </a>
-            </div>
-          ) : (
-            <>
-              <p className="d-market">{holding.marketUsd === null ? "Market price missing · CoinGecko" : `Market price ${usd(holding.marketUsd)} · CoinGecko`}</p>
-              {quote.kind === "ok" && live ? (
-                <>
-                  <section className="answer" aria-live="polite">
-                    <p className="now">Sell it now:</p>
-                    <div className="figure-box" style={{ "--em": figureEm(usd(live.outUsdc)) } as React.CSSProperties}>
-                      <p className="figure" key={usd(live.outUsdc)}>
-                        {usd(live.outUsdc)}
-                      </p>
-                    </div>
-                  </section>
-                  {stale && (
-                    <div className="stale" role="status">
-                      <Icon kind="clock" />
-                      <span>
-                        <span className="nowrap">{dayTime(live.quotedAt)}</span>. <span className="nowrap">Over 2 minutes old.</span>
-                      </span>
-                      <button type="button" onClick={() => window.location.reload()}>
-                        Refresh
-                      </button>
-                    </div>
-                  )}
-                  {live.moved && (
-                    <p className="d-moved" role="status">
-                      The price moved.
-                    </p>
-                  )}
-                  <button
-                    type="button"
-                    className="primary sell"
-                    onClick={onSell}
-                    aria-disabled={build.state === "building" || undefined}
-                    aria-label={build.state === "building" ? undefined : buttonLabel(dollars(live.minRaw))}
-                  >
-                    {build.state === "building" ? (
-                      "Building the transaction…"
-                    ) : (
-                      <>
-                        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                          <path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4" />
-                          <path d="M9 12h11" />
-                          <path d="M16 8l4 4-4 4" />
-                        </svg>
-                        <span>Sell</span>
-                        <span className="floor-chip">floor {usdFloor(dollars(live.minRaw))}</span>
-                      </>
-                    )}
-                  </button>
-                  <div className="links">
-                    <a className="more" href={ticketsFit && tickets ? tickets.keep : back}>
-                      Keep it
-                    </a>
-                    {!stale && holding.friday.ok && shareAmount(holding.friday.usd) !== null && (
-                      <ShareLink site={site} ticker={ticker} amount={shareAmount(holding.friday.usd) as number} quotedAt={live.quotedAt} fridayDate={fridayDate} />
-                    )}
-                  </div>
-                </>
-              ) : quote.kind === "cant_sell" ? (
-                <div className="verdict verdict-risk">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-<img className="state-art" src="/art/cant-sell.webp" width={512} height={512} alt="" aria-hidden="true" />
-                  <p className="verdict-word">
-                    <Icon kind="blocked" />
-                    Can&apos;t sell
-                  </p>
-                  <p className="verdict-reason">{quote.reason}</p>
-                  <p className="verdict-next">You keep it.</p>
-                </div>
-              ) : (
-                <div className="verdict verdict-error">
-                  <p className="verdict-word">
-                    <Icon kind="offline" />
-                    No quote right now
-                  </p>
-                  <p className="verdict-reason">We asked Jupiter for a price and it didn&apos;t answer.</p>
-                  <a className="secondary button-link" href={holdingsHref(source, ticker)}>
-                    Try again
-                  </a>
-                </div>
-              )}
-            </>
-          )}
+      <h1 className="t-head head">Sell or keep?</h1>
+      {!holding || !quote ? (
+        <div className="state-in">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="print state-art" src={problem?.kind === "none" ? "/art/empty-holdings-ink@2x.webp" : "/art/error-inkwell@2x.webp"} width={140} height={140} alt="" aria-hidden="true" />
+          <p className="t-stub">{problem?.kind === "none" ? `No ${ticker} in this wallet.` : "The wire\u2019s down."}</p>
+          <a className="btn small ghost" href={back}>
+            {problem?.kind === "none" ? "Back to the wallet" : "Try again"}
+          </a>
         </div>
-      </div>
+      ) : (
+        <div className="d-tickets">
+          <section className="ticket d-sell" aria-live="polite" aria-label={`Sell ${count} now`}>
+            {quote.kind === "ok" && live ? (
+              <>
+                <p className="t-small">Sell now</p>
+                <div className="figure-box" style={{ "--em": figureEm(usd(live.outUsdc)) } as React.CSSProperties}>
+                  <p className="figure t-fig" key={usd(live.outUsdc)}>
+                    {usd(live.outUsdc)}
+                  </p>
+                </div>
+                {stale && (
+                  <div className="stale-slip t-slip" role="status">
+                    <span>
+                      <span className="nowrap">{dayTime(live.quotedAt)}</span>. <span className="nowrap">Over 2 min old.</span>
+                    </span>
+                    <button type="button" className="btn small ghost" onClick={() => window.location.reload()}>
+                      Refresh
+                    </button>
+                  </div>
+                )}
+                {live.moved && (
+                  <p className="t-stub risk" role="status">
+                    The price moved. Now at least {usdFloor(dollars(live.minRaw))}.
+                  </p>
+                )}
+                <button
+                  type="button"
+                  className="btn sell"
+                  onClick={onSell}
+                  aria-disabled={build.state === "building" || undefined}
+                  aria-label={build.state === "building" ? undefined : `${buttonLabel(dollars(live.minRaw))} (or not at all)`}
+                >
+                  {build.state === "building" ? "Building the sale" : buttonLabel(dollars(live.minRaw))}
+                </button>
+                <p className="t-small d-us">Not for US persons.</p>
+              </>
+            ) : quote.kind === "cant_sell" ? (
+              <div className="state-in">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img className="print state-art" src="/art/state-cant-sell-v2-ink@2x.webp" width={120} height={120} alt="" aria-hidden="true" />
+                <p className="t-stub risk">No buyer for this much right now.</p>
+                <p className="t-small">You keep it.</p>
+              </div>
+            ) : (
+              <div className="state-in">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img className="print state-art" src="/art/error-inkwell@2x.webp" width={120} height={120} alt="" aria-hidden="true" />
+                <p className="t-stub">The wire&rsquo;s down.</p>
+                <a className="btn small" href={holdingsHref(source, ticker)}>
+                  Try again
+                </a>
+              </div>
+            )}
+          </section>
+          <section className="ticket d-keep" aria-label="Keep">
+            <p className="t-small">Or keep it till</p>
+            <p className="t-mid">Mon 6:30 AM PT</p>
+            <a className="btn ghost" href={ticketsFit && tickets ? tickets.keep : back}>
+              Keep
+            </a>
+          </section>
+        </div>
+      )}
+      {holding && quote?.kind === "ok" && live && !stale && holding.friday.ok && shareAmount(holding.friday.usd) !== null && (
+        <p className="next-links">
+          <ShareLink site={site} ticker={ticker} amount={shareAmount(holding.friday.usd) as number} quotedAt={live.quotedAt} fridayDate={fridayDate} />
+        </p>
+      )}
 
       {build.state === "shown" && (
         <section ref={panelRef} className={`not-sent${build.error ? " ns-error" : ""}`} aria-live="polite">
           <PanelView panel={build.panel} />
           {!build.error && build.panel.transaction && ticketsFit && tickets && (
             <p className="ns-who">
-              <a href={tickets.notSent}>Get Monday&apos;s receipt for this</a>
+              <a className="btn ghost" href={tickets.notSent}>Keep till Monday</a>
             </p>
           )}
         </section>
@@ -314,16 +289,7 @@ export function DecideView({ site, fridayDate, ticker, source, signer, image, ho
         </details>
       )}
 
-      <p className="d-back">
-        <a href={back}>{source.kind === "sample" ? "All holdings" : "All holdings in this wallet"}</a>
-      </p>
-
-      <div className="credit">
-        <p>{CREDIT}</p>
-        <p>{GT_CREDIT}</p>
-        <p>{JUPITER_CREDIT}</p>
-        <p>{NOT_FOR_US}</p>
-      </div>
+      <Credit also={["Jupiter"]} />
     </main>
   );
 }
