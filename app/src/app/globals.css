@@ -766,6 +766,11 @@ details.fine-print[open]::details-content { block-size: auto; opacity: 1; }
 .dock svg { width: 20px; height: 20px; flex: none; }
 .dock-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (min-width: 900px) { .dock-word { position: static; width: auto; height: auto; overflow: visible; clip-path: none; } }
+@media (max-width: 600px) {
+  :root { --dock-h: 56px; }
+  .dock a { flex-direction: column; justify-content: center; gap: var(--s-1); height: 56px; min-width: 64px; padding: var(--s-2) var(--s-2) var(--s-2); font: 600 11px/1 var(--f-num); }
+  .dock-word { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+}
 @media (prefers-reduced-motion: reduce) { .btn { transition: none; } }
 
 /* ================= The answer ticket (/[ticker]) ================= */

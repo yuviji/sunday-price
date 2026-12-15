@@ -141,7 +141,7 @@ test("Not sent panel when Jupiter's simulation fails: said plainly, never a pass
   assert.equal(p.word, "Not sent");
   assert.equal(p.lead, "Here's the exact sale.");
   assert.equal(p.who, "Built for the wallet you pasted. Only its owner can sign it, in their own wallet. This page can't.");
-  const check = p.rows.find((r) => r.label === "Jupiter's check");
+  const check = p.rows.find((r) => r.label === "Test run");
   assert.equal(check?.value, "Simulated on mainnet: this would fail");
   assert.match(check?.note ?? "", /no SOL/);
   assert.doesNotMatch(text, /no error/);
@@ -154,7 +154,7 @@ test("Not sent panel when Jupiter's simulation fails: said plainly, never a pass
 test("Not sent panel when the simulation passes, and when the minimum can't be verified", async () => {
   const tx = await describeTransaction(TX, missing);
   const ok = notSentPanel(post({ heldRaw: "500000000", simulationError: null }), tx, "NVDAx", 1e-8);
-  assert.equal(ok.rows.find((r) => r.label === "Jupiter's check")?.value, "Simulated on mainnet with no error");
+  assert.equal(ok.rows.find((r) => r.label === "Test run")?.value, "Simulated on mainnet with no error");
   assert.doesNotMatch(words(ok), FINISHED);
   const mismatch = notSentPanel(post({ minOutUsdcRaw: "1" }), tx, "NVDAx", 1e-8);
   assert.equal(mismatch.rows.find((r) => r.label === "For at least")?.value, "We couldn't verify the minimum in this transaction");

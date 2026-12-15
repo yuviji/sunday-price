@@ -5,7 +5,7 @@ const ITEMS = [
   {
     href: "/replay",
     label: "Weekends",
-    match: (p: string) => p.startsWith("/replay") || p.startsWith("/receipt") || p.startsWith("/record"),
+    match: (p: string) => p.startsWith("/replay") || p.startsWith("/record"),
     icon: (
       <>
         <path d="M4 6h12v13H6a2 2 0 0 1-2-2z" />
@@ -52,7 +52,7 @@ const ITEMS = [
   },
 ];
 
-/** Four paper tabs, one tap each. The active tab is underlined in ink; the word shows beside the icon where there is room. */
+/** Four paper tabs, one tap each. The active tab is underlined in ink; the word shows under the icon on phones and beside it on wide screens. A receipt marks no tab. */
 export function Dock() {
   const path = usePathname() ?? "/";
   const active = ITEMS.findIndex((it) => it.match(path));
