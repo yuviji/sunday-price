@@ -365,6 +365,10 @@ export function AnswerView({ initial, site, fridayDate }: { initial: Answer; sit
           ))}
         </ul>
       </nav>
+      <p className="s-more">
+        <a href={`/stocks/${ticker}`}>What $1,000 to $100,000 of {ticker} pays</a>
+        <a href="/stocks">Every stock token on Solana</a>
+      </p>
 
       <div className="credit">
         {CREDIT_LINES.map((line) => <p key={line}>{line}</p>)}

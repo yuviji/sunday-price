@@ -376,8 +376,9 @@ button:focus-visible, a:focus-visible, .stale button:focus-visible { outline: 3p
   .result { margin-top: 8px; }
   .points .now { margin-top: 8px; }
   .strip-wrap { margin-top: 12px; }
-  .strip { --plot: 62px; }
+  .strip { --plot: 56px; }
   .amount { margin-top: 4px; }
+  .amount-field { height: 42px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -501,18 +502,10 @@ button:focus-visible, a:focus-visible, .stale button:focus-visible { outline: 3p
 .rc-lone { margin-top: 12px; }
 .rc .fine-print { margin-top: 36px; }
 
-/* ---- motion: the figure sets itself in, the strip draws itself, pages arrive ---- */
-.figure .ch { display: inline-block; animation: ch-in 620ms var(--ease) both; animation-delay: calc(var(--c) * 34ms); }
-@keyframes ch-in { from { opacity: 0; transform: translateY(0.3em); filter: blur(6px); } }
-.bar { animation: bar-in 760ms var(--ease) both; animation-delay: calc(120ms + var(--b, 0) * 22ms); }
-.bar.up { transform-origin: 50% 100%; }
-.bar.down { transform-origin: 50% 0; }
-@keyframes bar-in { from { scale: 1 0; opacity: 0; } }
-.page > * { animation: page-in 520ms var(--ease) both; }
-.page > *:nth-child(2) { animation-delay: 50ms; }
-.page > *:nth-child(3) { animation-delay: 100ms; }
-.page > *:nth-child(n + 4) { animation-delay: 150ms; }
-@keyframes page-in { from { opacity: 0; transform: translateY(10px); } }
+/* ---- motion: one short fade when a figure changes; nothing staged, nothing delayed ---- */
+.figure .ch { display: inline-block; }
+.figure { animation: fig-in 240ms var(--ease) both; }
+@keyframes fig-in { from { opacity: 0; } }
 
 /* ---- the dock: icons first ----
    The page ends a dock's height, its gap to the screen edge (or the home indicator) and a 24px margin above the
@@ -527,9 +520,7 @@ html { scroll-padding-bottom: calc(var(--dock-h) + var(--dock-gap) + 24px); }
   display: flex; padding: 5px; gap: 0;
   background: var(--ink); color: var(--pink-pages);
   border-radius: 999px; box-shadow: 0 6px 18px rgb(85 48 31 / 0.24);
-  animation: dock-in 700ms 200ms var(--ease) both;
 }
-@keyframes dock-in { from { opacity: 0; translate: -50% 24px; } }
 .dock a { position: relative; z-index: 1; width: var(--w); height: 46px; display: grid; place-items: center; border-radius: 999px; text-decoration: none; color: inherit; opacity: 0.7; transition: opacity 200ms var(--ease), color 260ms var(--ease); }
 .dock a:hover { opacity: 1; }
 .dock a.is-on { color: var(--ink); opacity: 1; }
@@ -540,19 +531,17 @@ html { scroll-padding-bottom: calc(var(--dock-h) + var(--dock-gap) + 24px); }
 .dock svg { transition: scale 160ms var(--ease); }
 @media (min-width: 900px) {
   :root { --dock-gap: max(22px, env(safe-area-inset-bottom)); }
-  .dock { --w: 118px; }
+  .dock { --w: 132px; }
   .dock a { grid-auto-flow: column; gap: 8px; font-size: var(--t-small); font-weight: 650; }
   .dock-word { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .figure .ch, .bar, .page > *, .dock { animation: none; }
+  .figure { animation: none; }
   .dock-pill { transition: none; }
 }
 
 /* The closed exchange: an engraving, printed in the page's own ink. */
-.art { display: block; width: 100%; max-width: 420px; height: auto; margin-top: 20px; opacity: 0.92; animation: art-in 1400ms 250ms var(--ease) both; pointer-events: none; }
-@keyframes art-in { from { clip-path: inset(0 100% 0 0); opacity: 0; } to { clip-path: inset(0 0 0 0); opacity: 0.92; } }
-@media (prefers-reduced-motion: reduce) { .art { animation: none; } }
+.art { display: block; width: 100%; max-width: 420px; height: auto; margin-top: 20px; opacity: 0.92; pointer-events: none; }
 .dock a { display: flex; align-items: center; justify-content: center; gap: 8px; }
 
 /* The receipt's stamp: the gap between the two rows, pressed on once. */
@@ -563,12 +552,10 @@ html { scroll-padding-bottom: calc(var(--dock-h) + var(--dock-gap) + 24px); }
   color: var(--risk-ink); rotate: -7deg;
   font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; line-height: 1;
   mix-blend-mode: multiply;
-  animation: stamp 520ms 900ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  opacity: 0.9;
 }
 .rc-stamp-word { font-size: 13px; }
 .rc-stamp-fig { font-size: 30px; letter-spacing: -0.01em; text-transform: none; }
-@keyframes stamp { 0% { opacity: 0; scale: 1.8; } 60% { opacity: 1; scale: 0.96; } 100% { opacity: 0.9; scale: 1; } }
-@media (prefers-reduced-motion: reduce) { .rc-stamp { animation: none; } }
 
 /* Fine print folds away: one line until asked for. */
 details.fine-print { interpolate-size: allow-keywords; }
@@ -578,19 +565,15 @@ details.fine-print > summary h2 { margin: 0; }
 details.fine-print > summary::after {
   content: ""; width: 9px; height: 9px; margin-top: -4px;
   border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; rotate: 45deg;
-  transition: rotate 260ms var(--ease), margin 260ms var(--ease);
+  transition: rotate 260ms var(--ease), translate 260ms var(--ease);
 }
-details.fine-print[open] > summary::after { rotate: 225deg; margin-top: 4px; }
+details.fine-print[open] > summary::after { rotate: 225deg; translate: 0 8px; }
 details.fine-print[open] > summary { margin-bottom: 10px; }
 details.fine-print::details-content { block-size: 0; overflow: hidden; opacity: 0; transition: block-size 380ms var(--ease), opacity 300ms var(--ease), content-visibility 380ms allow-discrete; }
 details.fine-print[open]::details-content { block-size: auto; opacity: 1; }
 @media (prefers-reduced-motion: reduce) { details.fine-print::details-content { transition: none; } }
 .h-coin { width: 22px; height: 22px; border-radius: 50%; vertical-align: -5px; margin-right: 8px; display: inline-block; }
-.h-row { transition: background-color 200ms var(--ease), translate 200ms var(--ease); }
-.h-row:hover { translate: 4px 0; }
-.h-list > li { animation: page-in 520ms var(--ease) both; }
-.h-list > li:nth-child(2) { animation-delay: 70ms; } .h-list > li:nth-child(3) { animation-delay: 140ms; } .h-list > li:nth-child(n + 4) { animation-delay: 210ms; }
-@media (prefers-reduced-motion: reduce) { .h-list > li { animation: none; } }
+
 
 /* Amount pills, in thumb reach. */
 .presets { margin-left: 0; gap: 8px; margin-top: 10px; }
@@ -600,11 +583,10 @@ details.fine-print[open]::details-content { block-size: auto; opacity: 1; }
 .presets button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--pink-pages); }
 
 /* The replay's honesty line, as a chip. */
-.replay-tag { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px 5px 10px; border-radius: 999px; background: var(--pink-tint); color: var(--ink); }
-.replay-tag::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--press-brown); }
+.replay-tag { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 999px; background: var(--pink-tint); color: var(--ink); }
 
 /* State art: printed objects beside a verdict. */
-.state-art { display: block; width: clamp(140px, 40vw, 200px); height: auto; margin: 4px 0 12px; animation: page-in 600ms var(--ease) both; }
+.state-art { display: block; width: clamp(140px, 40vw, 200px); height: auto; margin: 4px 0 12px; }
 .h-empty-wrap { display: grid; justify-items: center; text-align: center; gap: 8px; padding: 24px 0; }
 
 /* Sell: one word, an icon, the floor as a chip. */
@@ -613,7 +595,7 @@ details.fine-print[open]::details-content { block-size: auto; opacity: 1; }
 .not-sent { position: relative; }
 .ns-stamp { position: absolute; right: 20px; top: -22px; margin: 0; border-color: var(--pink-pages); color: var(--pink-pages); background: var(--risk-ink); mix-blend-mode: normal; }
 .ns-stamp .rc-stamp-fig { font-size: 22px; text-transform: uppercase; letter-spacing: 0.06em; }
-.delta { align-self: flex-start; display: inline-flex; align-items: center; gap: 7px; margin-top: 12px; padding: 5px 12px; border-radius: 999px; background: var(--ink); color: var(--pink-pages); font-size: var(--t-small); font-weight: 700; animation: page-in 520ms 500ms var(--ease) both; }
+.delta { align-self: flex-start; display: inline-flex; align-items: center; gap: 7px; margin-top: 12px; padding: 5px 12px; border-radius: 999px; background: var(--ink); color: var(--pink-pages); font-size: var(--t-small); font-weight: 700; }
 .delta.is-down { background: var(--risk-ink); }
 
 .top .coin { width: 40px; height: 40px; box-shadow: 0 0 0 3px var(--pink-pages), 0 0 0 4.5px var(--ink); }
@@ -698,3 +680,4 @@ details.fine-print[open]::details-content { block-size: auto; opacity: 1; }
 }
 .s-pools thead th:first-child { padding-left: 0; }
 @media (max-width: 599px) { .stocks .b-table tr > :nth-child(6) { display: none; } }
+@media (max-width: 719px) and (max-height: 700px) { .presets { margin-top: 6px; } }
