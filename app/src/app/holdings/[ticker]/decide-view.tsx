@@ -17,7 +17,6 @@ import type { Described } from "@/lib/tx.ts";
 import { shareAmount } from "@/lib/share.ts";
 import { Icon } from "../../glyph.tsx";
 import { ShareLink } from "../../share-link.tsx";
-import { Rise } from "../../rise.tsx";
 
 type Problem = { kind: "none" | "error"; text: string };
 type Props = { site: string; fridayDate: string | null; ticker: Ticker; source: Source; signer: string; image: string | null; holding: Holding | null; tickets: { keep: string; notSent: string } | null; problem: Problem | null };
@@ -179,7 +178,7 @@ export function DecideView({ site, fridayDate, ticker, source, signer, image, ho
                     <p className="now">Sell it now:</p>
                     <div className="figure-box" style={{ "--em": figureEm(usd(live.outUsdc)) } as React.CSSProperties}>
                       <p className="figure" key={usd(live.outUsdc)}>
-                        <Rise text={usd(live.outUsdc)} />
+                        {usd(live.outUsdc)}
                       </p>
                     </div>
                   </section>

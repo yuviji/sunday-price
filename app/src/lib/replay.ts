@@ -98,11 +98,11 @@ export function findWeekend(ticker: Ticker, friday: string, file: ReplayFile = R
 
 const MONTH_DAY = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric" });
 
-/** "Nov 20 – 23", or "Oct 30 – Nov 2" across a month end. */
+/** "Nov 20 to 23", or "Oct 30 to Nov 2" across a month end. */
 export function weekendName(w: Pick<ReplayWeekend, "friday" | "monday">): string {
   const fri = MONTH_DAY.format(new Date(`${w.friday}T00:00:00Z`));
   const mon = MONTH_DAY.format(new Date(`${w.monday}T00:00:00Z`));
-  return fri.split(" ")[0] === mon.split(" ")[0] ? `${fri} – ${mon.split(" ")[1]}` : `${fri} – ${mon}`;
+  return fri.split(" ")[0] === mon.split(" ")[0] ? `${fri} to ${mon.split(" ")[1]}` : `${fri} to ${mon}`;
 }
 
 /** "+6.4%", "−0.9%", "0.0%", from the unrounded ratio. */

@@ -2,7 +2,6 @@ import { figureEm } from "@/lib/figure.ts";
 import { type Para, pageModel, type Receipt, type Row } from "@/lib/receipt.ts";
 import { Icon } from "../glyph.tsx";
 import { CopyLink } from "./copy-link.tsx";
-import { Rise } from "../rise.tsx";
 
 function RowView({ row }: { row: Row }) {
   if (row.figure === null) {
@@ -27,7 +26,7 @@ function RowView({ row }: { row: Row }) {
       <div className="answer">
         <div className="figure-box" style={{ "--em": figureEm(row.figure) } as React.CSSProperties}>
           <p className="figure">
-            <Rise text={row.figure} />
+            {row.figure}
           </p>
         </div>
       </div>

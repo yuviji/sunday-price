@@ -3,7 +3,12 @@
 
 export const CREDIT = "Data by CoinGecko API · Jupiter · xStocks";
 export const GT_CREDIT = "On-chain data by GeckoTerminal";
-export const JUPITER_CREDIT = "Powered by Jupiter Metis";
+/** Jupiter's licence credit, said plainly. Every page that shows a Jupiter figure prints "Jupiter" in its credit line. */
+export const JUPITER_CREDIT = "Quotes: Jupiter";
+/** The one credit line the pages print (designer SPEC §3.10). CREDIT and GT_CREDIT above stay as capture.py's data credits. */
+export const PRICES_CREDIT = "Prices: CoinGecko";
+export const TRADES_CREDIT = "Trades: GeckoTerminal";
+export const COINGECKO_URL = "https://www.coingecko.com/en/api";
 export const NOT_FOR_US = "Not for US persons.";
 export const CREDIT_LINES = [CREDIT, GT_CREDIT, JUPITER_CREDIT] as const;
 
@@ -11,8 +16,8 @@ export const FRIDAY_LABEL = "Friday · 1:00 PM PT · on-chain price";
 export const UNAVAILABLE = "Last close unavailable";
 export const PRICE_MOVED = "Price moved since Friday";
 export const CHIP_CLOSED = "Regular hours closed";
-export const PAGE_TITLE = "What it sells for right now";
-export const CTA = "See what you'd get";
+export const PAGE_TITLE = "What your stock sells for this weekend";
+export const CTA = "Apply";
 
 export const USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
 export const USDC_DECIMALS = 6;

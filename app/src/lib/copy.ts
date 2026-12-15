@@ -8,14 +8,19 @@ export function noFridayLine(ticker: string, noTrade: boolean): string {
 
 /** The figure's label. Without a Friday price there is no Friday bag for "it" to mean, so the amount stands in, as on the card. */
 export function sellLabel(fridayOk: boolean, amount: number): string {
-  return fridayOk ? "Sell it now:" : `Sell ${usdAmount(amount)} now:`;
+  return fridayOk ? "sells for" : `${usdAmount(amount)} sells for`;
 }
 
 /** Can't sell's next step. A token Jupiter won't trade at all has none. */
-export function nextStep(code: string | null): string | null {
-  if (code === "ZERO_OUT") return "Try a larger amount.";
+export function nextStep(code: string | null, amount?: number): string | null {
   if (code === "TOKEN_NOT_TRADABLE" || code === "NOT_TRADABLE") return null;
-  return "Try a smaller amount.";
+  const presets = [100, 1_000, 10_000, 100_000];
+  if (code === "ZERO_OUT") {
+    const up = presets.find((p) => amount === undefined || p > amount);
+    return up ? `Try ${usdAmount(up)}.` : "Try a larger amount.";
+  }
+  const down = [...presets].reverse().find((p) => amount === undefined || p < amount);
+  return down ? `Try ${usdAmount(down)}.` : "Try a smaller amount.";
 }
 
 /** What looking up the route's pools on GeckoTerminal gave, when none of them came back with a reserve. */
@@ -66,5 +71,5 @@ export const AVERAGE_LINE = "CoinGecko's price is an average across markets. Sel
 
 /** The one primary button on the decide screen. The dollars are the swap's on-chain minimum, never the quote. */
 export function buttonLabel(minOutUsdc: number): string {
-  return `Sell for at least ${usdFloor(minOutUsdc)} (or not at all)`;
+  return `Sell for at least ${usdFloor(minOutUsdc)}`;
 }

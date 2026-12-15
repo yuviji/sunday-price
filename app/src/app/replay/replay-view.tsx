@@ -1,18 +1,15 @@
 "use client";
 
-import Link from "next/link";
 import { type CSSProperties, type KeyboardEvent, type PointerEvent, useEffect, useMemo, useRef, useState } from "react";
-import { CREDIT, GT_CREDIT, TICKERS, type Ticker } from "@/lib/constants.ts";
+import { TICKERS, type Ticker } from "@/lib/constants.ts";
 import { figureEm } from "@/lib/figure.ts";
 import { usdAmount } from "@/lib/format.ts";
-import { Rise } from "../rise.tsx";
-import { openFold } from "../fold.ts";
+import { Credit } from "../credit.tsx";
 import {
   checkLines,
   checkReplayAmount,
   findWeekend,
   markLine,
-  NOT_FOR_US,
   pctText,
   REPLAY_DEFAULT_AMOUNT,
   REPLAY_FILE,
@@ -38,8 +35,6 @@ import {
   weekendName,
   weekendStory,
 } from "@/lib/replay.ts";
-
-const PRESETS = [100, 1000, 10000] as const;
 
 type Props = { ticker: Ticker; friday: string; amountText: string; notice: string | null; receiptSample: boolean };
 
@@ -139,8 +134,8 @@ function Strip({ bars, index, onPick, label }: { bars: StripBar[]; index: number
 function Figure({ text }: { text: string }) {
   return (
     <div className="figure-box replay-figure" style={{ "--em": figureEm(text) } as CSSProperties}>
-      <p className="figure" key={text}>
-        <Rise text={text} />
+      <p className="figure t-fig" key={text}>
+        {text}
       </p>
     </div>
   );
@@ -161,42 +156,37 @@ function Missing({ word, reason }: { word: string; reason: string }) {
   );
 }
 
-/** Friday, Sunday, then Monday 6:30 AM PT as the big number. A missing price is said, never filled. */
-function Points({ view, ticker, amountError }: { view: View; ticker: Ticker; amountError: string | null }) {
-  const w = view.weekend;
-  const [fri, sun, mon] = view.points;
+/** The fan: the Monday ticket with its figure, Sunday's stub pinned to its corner, and the change stamped on. A missing price is said, never filled. */
+function Points({ view, amountError }: { view: View; amountError: string | null }) {
+  const [, sun, mon] = view.points;
   if (amountError) {
     return (
-      <p className="amount-problem" id="amount-error" role="alert">
-        {amountError}
+      <p className="slip t-slip amount-problem" id="amount-error" role="alert">
+        Whole dollars, $1 to $1,000,000.
       </p>
     );
   }
   if (view.status === "no_friday") {
     return (
-      <Missing
-        word={REPLAY_FILE.unavailable}
-        reason={`${ticker} had no on-chain trade between 12:55 and 1:00 PM PT that Friday, so there is no Friday price to start from. We don't fill one in.`}
-      />
+      <div className="fan">
+        <div className="ticket mon">
+          <p className="t-stub">No Friday trade</p>
+        </div>
+      </div>
     );
   }
   return (
-    <ol className="points">
-      <li className="then">
-        {shortLabel("friday", w.fridayPoint)}: {fri.dollarsText}
-      </li>
-      <li className="then">
-        {shortLabel("sunday", w.sundayPoint)}: {sun.dollarsText}
-      </li>
-      <li className="mon">
-        <p className="now">{w.mondayPoint ? shortLabel("monday", w.mondayPoint) : "Monday"}:</p>
-        {mon.dollarsText ? (
-          <Figure text={mon.dollarsText} />
-        ) : (
-          <Missing word={mon.note ?? ""} reason={`Nobody traded ${ticker} on-chain in that minute. We don't fill one in.`} />
-        )}
-      </li>
-    </ol>
+    <div className="fan">
+      <div className="ticket small sun">
+        <p className="t-small">Sun</p>
+        <p className="t-mid">{sun.dollarsText ?? "No trade"}</p>
+      </div>
+      <div className="ticket mon">
+        <p className="t-small">Monday open</p>
+        {mon.dollarsText ? <Figure text={mon.dollarsText} /> : <p className="t-stub">No trade at 6:30 AM PT</p>}
+        {mon.dollarsText && mon.pctVsFridayText && <p className="stamp">{mon.pctVsFridayText}</p>}
+      </div>
+    </div>
   );
 }
 
@@ -225,6 +215,7 @@ export function ReplayView(props: Props) {
   const [friday, setFriday] = useState(props.friday);
   const [text, setText] = useState(first.ok ? first.amount.toLocaleString("en-US") : props.amountText);
   const [notice, setNotice] = useState(props.notice);
+  const [editing, setEditing] = useState(false);
 
   const check = checkReplayAmount(text);
   const amount = check.ok ? check.amount : null;
@@ -272,49 +263,73 @@ export function ReplayView(props: Props) {
     <main className="page replay">
       <div className="replay-hero">
         <div className="head">
-          <p className="replay-tag">{REPLAY_LABEL}</p>
           {notice && (
-            <p className="replay-notice" role="status">
+            <p className="replay-notice t-small" role="status">
               {notice} Showing {name}, {weekendName(weekend)}.
             </p>
           )}
 
-          <h1 className="sr-only">
-            What {amount === null ? "your amount" : usdAmount(amount)} of {name} ({ticker}) at Friday&apos;s price was worth, {weekendLong(weekend)}
-          </h1>
-
-          <div className="stock">
-            <span className="stock-face" aria-hidden="true">
-              <span className="stock-name">{name}</span>
-              <span className="stock-ticker">{ticker}</span>
+          <h1 className="t-head replay-h">
+            {editing ? (
+              <span className={`amount-field${amountError ? " field-error" : ""}`}>
+                <span aria-hidden="true">$</span>
+                <input
+                  id="replay-amount"
+                  aria-label="Amount on Friday"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  enterKeyHint="done"
+                  autoFocus
+                  placeholder={REPLAY_DEFAULT_AMOUNT.toLocaleString("en-US")}
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                  onBlur={() => { setText(settledAmountText(text)); if (checkReplayAmount(text).ok) setEditing(false); }}
+                  onKeyDown={(e) => { if (e.key === "Enter" && checkReplayAmount(text).ok) setEditing(false); }}
+                  aria-invalid={amountError ? true : undefined}
+                  aria-describedby={amountError ? "amount-error" : undefined}
+                />
+              </span>
+            ) : (
+              <button type="button" className="h-amount" aria-label={`Amount on Friday: ${amount === null ? text : usdAmount(amount)}. Change`} onClick={() => setEditing(true)}>
+                {amount === null ? `$${text}` : usdAmount(amount)}
+              </button>
+            )}{" "}
+            of{" "}
+            <span className="chip-pick h-chip">
+              <span aria-hidden="true">{ticker}</span>
               <Chevron dir="down" />
+              <select
+                aria-label={`Stock: ${ticker}. Change`}
+                value={ticker}
+                onChange={(e) => {
+                  setNotice(null);
+                  setTicker(e.target.value as Ticker);
+                }}
+              >
+                {TICKERS.map((t) => (
+                  <option key={t} value={t}>
+                    {STOCK_NAMES[t]} ({t})
+                  </option>
+                ))}
+              </select>
             </span>
-            <select
-              aria-label="Stock"
-              value={ticker}
-              onChange={(e) => {
-                setNotice(null);
-                setTicker(e.target.value as Ticker);
-              }}
-            >
-              {TICKERS.map((t) => (
-                <option key={t} value={t}>
-                  {STOCK_NAMES[t]} ({t})
-                </option>
-              ))}
-            </select>
-          </div>
+            , Friday.
+          </h1>
         </div>
 
         <section className="result" aria-label="At your amount">
-          <Points view={view} ticker={ticker} amountError={amountError} />
+          <Points view={view} amountError={amountError} />
         </section>
+
+        <p className="live-step">
+          <a className="link" href="/record">Sunday or Monday?</a>
+        </p>
 
         {/* On a phone these flow around the result (CSS order); on a wide screen they stack beside it, the date and ‹ › right above the strip. */}
         <div className="control">
           <div className="when-block">
             <div className="weekend-row">
-              <p className="weekend">{weekendLong(weekend)}</p>
+              <p className="weekend t-stub">{weekendName(weekend)}</p>
               <div className="steps">
                 <button type="button" onClick={() => step(-1)} aria-disabled={index === 0 || undefined} aria-label="Earlier weekend">
                   <Chevron dir="left" />
@@ -324,67 +339,12 @@ export function ReplayView(props: Props) {
                 </button>
               </div>
             </div>
-            {(story || weekend.market || staleNote || mark) && (
-              <div className="notes">
-                {story && <p className="story">{story}</p>}
-                {weekend.market && <p>{weekend.market.note}</p>}
-                {staleNote && <p>{staleNote}</p>}
-                {mark && (
-                  <p>
-                    {mark} <a href="#where" onClick={() => openFold("where")}>See the checks</a>
-                  </p>
-                )}
-              </div>
-            )}
+            {weekend.market && <p className="t-small">{weekend.market.kind === "closed" ? "Markets shut Friday" : weekend.market.note}</p>}
           </div>
 
           <div className="picker">
             <Strip bars={bars} index={index} onPick={pick} label={`Weekend, ${name}`} />
 
-            <div className="amount">
-              <div className={`amount-field${amountError ? " field-error" : ""}`}>
-                <span aria-hidden="true">$</span>
-                <input
-                  id="replay-amount"
-                  inputMode="numeric"
-                  autoComplete="off"
-                  enterKeyHint="done"
-                  placeholder={REPLAY_DEFAULT_AMOUNT.toLocaleString("en-US")}
-                  value={text}
-                  onChange={(e) => setText(e.target.value)}
-                  onBlur={() => setText(settledAmountText(text))}
-                  aria-invalid={amountError ? true : undefined}
-                  aria-describedby={amountError ? "amount-error" : undefined}
-                />
-                <label htmlFor="replay-amount">
-                  <span className="sr-only">Amount </span>on Friday
-                </label>
-              </div>
-              <div className="presets" role="group" aria-label="Quick amounts">
-                {PRESETS.map((p) => (
-                  <button key={p} type="button" aria-pressed={amount === p} onClick={() => setText(p.toLocaleString("en-US"))}>
-                    {usdAmount(p)}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <p className="live-step">
-              Holding {ticker}?{" "}
-              <Link href={amount === null ? `/${ticker}` : `/${ticker}?amount=${amount}`} prefetch={false}>
-                See what selling pays
-              </Link>
-            </p>
-            {props.receiptSample && (
-              <p className="live-step">
-                <a href="/receipt/latest">Last Monday&apos;s receipt</a>
-              </p>
-            )}
-            <p className="live-step">
-              <a href="/record">Sunday or Monday: {weekends.length} weekends</a>
-            </p>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="art" src="/art/closed-exchange.webp" width={960} height={720} alt="" aria-hidden="true" decoding="async" />
           </div>
         </div>
       </div>
@@ -396,6 +356,11 @@ export function ReplayView(props: Props) {
       <details className="fine-print replay-fine" id="where">
         <summary><h2 id="where-title">Where these numbers come from</h2></summary>
         <div className="fine">
+          <p>{REPLAY_LABEL}</p>
+          {story && <p>{story}</p>}
+          {weekend.market && <p>{weekend.market.note}</p>}
+          {staleNote && <p>{staleNote}</p>}
+          {mark && <p>{mark}</p>}
           <p>
             Your Friday amount, scaled by the token&apos;s on-chain price at each time. These are prices, not a sale. We have no record of how much
             these pools could take back then, so the replay never says what selling would have paid.
@@ -463,11 +428,7 @@ export function ReplayView(props: Props) {
         </details>
       </details>
 
-      <div className="credit">
-        <p>{CREDIT}</p>
-        <p>{GT_CREDIT}</p>
-        <p>{NOT_FOR_US}</p>
-      </div>
+      <Credit also={["GeckoTerminal"]} />
     </main>
   );
 }

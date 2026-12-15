@@ -3,17 +3,15 @@
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import type { Answer, Fixture } from "@/lib/answer.ts";
 import { deepestPoolLine, nextStep, noFridayLine, sellLabel } from "@/lib/copy.ts";
-import { CHIP_CLOSED, CREDIT_LINES, CTA, FRIDAY_LABEL, NOT_FOR_US, TICKERS, UNAVAILABLE } from "@/lib/constants.ts";
+import { CHIP_CLOSED, CTA, FRIDAY_LABEL, JUPITER_CREDIT, TICKERS, TRADES_CREDIT } from "@/lib/constants.ts";
 import { figureEm } from "@/lib/figure.ts";
 import { checkedLine, dayTime, ptTime, quotedLine, routeVenues, shares, usd, usdAmount, usdCompact } from "@/lib/format.ts";
 import { gapLines } from "@/lib/gap.ts";
 import { checkAmount } from "@/lib/request.ts";
 import { isStale } from "@/lib/stale.ts";
 import { shareAmount } from "@/lib/share.ts";
-import { Icon } from "../glyph.tsx";
 import { ShareLink } from "../share-link.tsx";
-import { Rise } from "../rise.tsx";
-import { openFold } from "../fold.ts";
+import { Credit } from "../credit.tsx";
 
 const FIXTURE_NOTE: Record<Fixture, string> = {
   unavailable: "Friday reference removed for this test. Quote is live.",
@@ -38,84 +36,64 @@ function keepTogether(text: string): ReactNode {
   return text.split(UNBROKEN).map((part, i) => (i % 2 ? <span key={i} className="nowrap">{part}</span> : part));
 }
 
-/** Under the figure once the quote (or check) is over 2 minutes old: when it was asked, and a Refresh. */
+/** A slip stuck to the ticket's top edge once the quote (or check) is over 2 minutes old: when it was asked, and Refresh. */
 function Stale({ time, onRefresh, pending }: { time: string; onRefresh: () => void; pending: boolean }) {
   return (
-    <div className="stale" role="status">
-      <Icon kind="clock" />
-      <span>{keepTogether(time)}. <span className="nowrap">Over 2 minutes old.</span></span>
-      <button type="button" onClick={onRefresh} aria-disabled={pending || undefined}>Refresh</button>
+    <div className="stale-slip t-slip" role="status">
+      <span>{keepTogether(time)}. <span className="nowrap">Over 2 min old.</span></span>
+      <button type="button" className="btn small ghost" onClick={onRefresh} aria-disabled={pending || undefined}>Refresh</button>
     </div>
   );
 }
 
-function NoQuote({ reason, onRetry, pending }: { reason: string; onRetry: () => void; pending: boolean }) {
+function NoQuote({ onRetry, pending }: { onRetry: () => void; pending: boolean }) {
   return (
-    <div className="verdict verdict-error">
-      <p className="verdict-word"><Icon kind="offline" />No quote right now</p>
-      <p className="verdict-reason">{reason}</p>
-      <button type="button" className="secondary" onClick={onRetry} aria-disabled={pending || undefined}>Try again</button>
+    <div className="state-in">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className="print state-art" src="/art/error-inkwell@2x.webp" width={120} height={120} alt="" aria-hidden="true" />
+      <p className="t-stub">The wire&rsquo;s down.</p>
+      <button type="button" className="btn small" onClick={onRetry} aria-disabled={pending || undefined}>Try again</button>
     </div>
   );
 }
 
-/** The one comparison that matters, as a chip under the figure: up or down against Friday. */
-function Delta({ diff }: { diff: number }) {
-  const cents = Math.round(diff * 100) / 100;
-  const down = cents < 0;
-  const text = `${usd(Math.abs(cents))} ${cents === 0 ? "same as" : down ? "under" : "over"} Friday`;
-  return (
-    <p className={`delta${down ? " is-down" : ""}`}>
-      <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
-        <path d={down ? "M1 3h10L6 10z" : "M1 9h10L6 2z"} fill="currentColor" />
-      </svg>
-      {text}
-    </p>
-  );
-}
-
-/** The hero slot: the dollars, Can’t sell with its reason, or why there is no quote, with a way to try again. */
-function Result({ answer, stale, reload, pending }: { answer: Answer; stale: boolean; reload: () => void; pending: boolean }) {
+/** The ticket's main side: the figure, no buyer, or the wire being down. */
+function Result({ answer, reload, pending }: { answer: Answer; reload: () => void; pending: boolean }) {
   const { quote, friday, amount } = answer;
   switch (quote.kind) {
     case "ok": {
       const figure = usd(quote.outUsdc);
       return (
         <>
-          <p className="now">{sellLabel(friday.ok, amount)}</p>
+          <p className="t-small lbl">{sellLabel(friday.ok, amount)}</p>
           <div className="figure-box" style={{ "--em": figureEm(figure) } as React.CSSProperties}>
-            <p className="figure" key={figure}>
-              <Rise text={figure} />
-            </p>
+            <p className="figure t-fig" key={figure}>{figure}</p>
           </div>
-          {friday.ok && typeof amount === "number" && <Delta diff={quote.outUsdc - amount} />}
-          <p className="cg-mark">
-            <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">Data by CoinGecko API</a>
-          </p>
-          {stale && <Stale time={dayTime(quote.quotedAt)} onRefresh={reload} pending={pending} />}
         </>
       );
     }
     case "cant_sell": {
-      const next = nextStep(quote.code);
+      const next = nextStep(quote.code, amount);
       return (
-        <>
-          <div className="verdict verdict-risk">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-<img className="state-art" src="/art/cant-sell.webp" width={512} height={512} alt="" aria-hidden="true" />
-            <p className="verdict-word"><Icon kind="blocked" />Can’t sell</p>
-            <p className="verdict-reason">{quote.reason}</p>
-            {next && <p className="verdict-next">{next}</p>}
-          </div>
-          {stale && <Stale time={dayTime(quote.quotedAt)} onRefresh={reload} pending={pending} />}
-        </>
+        <div className="state-in">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="print state-art" src="/art/state-cant-sell-v2-ink@2x.webp" width={120} height={120} alt="" aria-hidden="true" />
+          <p className="t-stub risk">No buyer for {usdAmount(amount)} right now.</p>
+          {next && <p className="t-small">{next}</p>}
+        </div>
       );
     }
     case "unavailable":
-      return <NoQuote reason="We asked Jupiter for a price and it didn't answer. Your amount is fine." onRetry={reload} pending={pending} />;
     case "not_sized":
-      return <NoQuote reason={quote.detail} onRetry={reload} pending={pending} />;
+      return <NoQuote onRetry={reload} pending={pending} />;
   }
+}
+
+/** Up or down against Friday, in words. Never a colour. */
+function deltaLine(diff: number): string {
+  const cents = Math.round(diff * 100) / 100;
+  if (cents === 0) return "Same as Friday";
+  return `You're ${cents < 0 ? "down" : "up"} ${usd(Math.abs(cents))}`;
 }
 
 /** When Jupiter was asked, for the fine print. Null when it gave no quote and no no-route reply. */
@@ -238,6 +216,7 @@ export function AnswerView({ initial, site, fridayDate }: { initial: Answer; sit
   const inFlight = useRef(false);
   const [inputError, setInputError] = useState<string | null>(null);
   const [reachError, setReachError] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [now, setNow] = useState<number | null>(null);
 
   useEffect(() => {
@@ -266,6 +245,7 @@ export function AnswerView({ initial, site, fridayDate }: { initial: Answer; sit
       setAnswer(body as Answer);
       if (typed !== undefined) setText((current) => (current === typed ? amountText((body as Answer).amount) : current));
       setReachError(false);
+      setEditing(false);
       setNow(Date.now());
       const url = new URL(window.location.href);
       url.searchParams.set("amount", String(next));
@@ -296,84 +276,78 @@ export function AnswerView({ initial, site, fridayDate }: { initial: Answer; sit
   const keep = amount !== 100 ? `?amount=${amount}` : "";
 
   return (
-    <main className="page">
+    <main className="page answer-page">
       {fixture && <p className="test-note">Test state: {FIXTURE_NOTE[fixture]}</p>}
 
-      <div className="hero">
-        <h1 className="top">
-          {answer.coin?.image ? <img className="coin" src={answer.coin.image} alt={answer.coin.name ?? ""} width={32} height={32} /> : <span className="coin coin-empty" aria-hidden="true" />}
-          <span>{ticker}</span>
-        </h1>
+      <h1 className="t-head head">Wall Street is closed.</h1>
 
-        <div className="core">
-          <section className={`answer${pending ? " is-pending" : ""}`} aria-live="polite" aria-busy={pending}>
-            <p className="then">{friday.ok ? `Friday: ${usdAmount(amount)}` : UNAVAILABLE}</p>
-            {reachError ? (
-              <NoQuote reason="We couldn't reach this page's server. Check your connection." onRetry={reload} pending={pending} />
-            ) : (
-              <Result answer={answer} stale={stale} reload={reload} pending={pending} />
-            )}
-          </section>
+      <figure className="scene" aria-hidden="true">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="scene-art" src="/art/hero-exchange@2x.webp" width={1280} height={720} alt="" fetchPriority="high" />
+        <p className="sign t-slip">Back Mon<br />6:30 AM</p>
+      </figure>
 
-          <form className="ask" onSubmit={onSubmit} noValidate>
-            <label htmlFor="amount">{friday.ok ? "If you'd put in this much on Friday" : "Dollars to sell"}</label>
-            <div className="ask-row">
-              <div className={`field${inputError ? " field-error" : ""}`}>
-                <span aria-hidden="true">$</span>
-                <input
-                  id="amount"
-                  name="amount"
-                  inputMode="decimal"
-                  enterKeyHint="go"
-                  autoComplete="off"
-                  value={text}
-                  onChange={(e) => setText(e.target.value)}
-                  aria-invalid={inputError ? true : undefined}
-                  aria-describedby={inputError ? "amount-error" : undefined}
-                />
-              </div>
-              <button type="submit" aria-disabled={pending || undefined}>{CTA}</button>
-            </div>
-            {inputError && <p id="amount-error" className="ask-error" role="alert">{inputError}</p>}
-          </form>
-
-          <div className="links">
-            <a className="more" href="#fine" onClick={() => openFold("fine")}>How we got this number</a>
-            {friday.ok && quote.kind === "ok" && !stale && !pending && !reachError && shareAmount(amount) === amount && (
-              <ShareLink site={site} ticker={ticker} amount={amount} quotedAt={quote.quotedAt} fridayDate={fridayDate} sig={answer.share} />
-            )}
-            {answer.keepTicket && !stale && !pending && !reachError && (
-              <a className="more" href={answer.keepTicket}>Keep it, and get Monday&apos;s receipt</a>
-            )}
-          </div>
+      <section className={`ticket deal${pending ? " is-pending" : ""}`} aria-label={`What ${ticker} sells for now`} aria-live="polite" aria-busy={pending}>
+        {stale && quoted && <Stale time={dayTime(quote.quotedAt)} onRefresh={reload} pending={pending} />}
+        <div className="main answer">
+          <label className="chip-pick" aria-label={`Stock: ${ticker}. Change`}>
+            <span aria-hidden="true">{ticker}</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+            <select value={ticker} onChange={(e) => { window.location.href = `/${e.target.value}${keep}`; }}>
+              {TICKERS.map((t) => <option key={t} value={t}>{t}</option>)}
+            </select>
+          </label>
+          {reachError ? <NoQuote onRetry={reload} pending={pending} /> : <Result answer={answer} reload={reload} pending={pending} />}
         </div>
-      </div>
+        <hr className="perf cut" />
+        <form className="stub" onSubmit={onSubmit} noValidate>
+          <p className="t-small">{friday.ok ? "Friday" : "Friday, no trade"}</p>
+          {editing ? (
+            <div className={`stub-field${inputError ? " field-error" : ""}`}>
+              <span aria-hidden="true">$</span>
+              <input
+                id="amount"
+                name="amount"
+                aria-label="Friday amount"
+                inputMode="numeric"
+                enterKeyHint="go"
+                autoComplete="off"
+                autoFocus
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                aria-invalid={inputError ? true : undefined}
+                aria-describedby={inputError ? "amount-error" : undefined}
+              />
+              <button type="submit" className="btn small" aria-disabled={pending || undefined}>{CTA}</button>
+            </div>
+          ) : (
+            <button type="button" className="t-mid stub-amount" aria-label={`Friday amount: ${usdAmount(amount)}. Change`} onClick={() => setEditing(true)}>
+              {usdAmount(amount)}
+            </button>
+          )}
+          {inputError && <p id="amount-error" className="t-small risk" role="alert">{inputError}</p>}
+        </form>
+      </section>
 
-      <details className="fine-print" id="fine">
+      <p className="next-links">
+        <a className="link" href="/replay">Replay last weekend</a>
+        {friday.ok && quote.kind === "ok" && !stale && !pending && !reachError && shareAmount(amount) === amount && (
+          <ShareLink site={site} ticker={ticker} amount={amount} quotedAt={quote.quotedAt} fridayDate={fridayDate} sig={answer.share} />
+        )}
+        {answer.keepTicket && !stale && !pending && !reachError && (
+          <a className="link" href={answer.keepTicket}>Keep till Monday</a>
+        )}
+      </p>
+
+      <details className="fine-print slip t-slip" id="fine">
         <summary><h2 id="fine-title">How we got this number</h2></summary>
+        <p>{TRADES_CREDIT}. {JUPITER_CREDIT}.</p>
+        {friday.ok && quote.kind === "ok" && <p>{deltaLine(quote.outUsdc - amount)}.</p>}
         <Fine answer={answer} offline={reachError} />
         <How answer={answer} />
       </details>
 
-      <nav className="names" aria-labelledby="names-title">
-        <p id="names-title">Try another stock</p>
-        <ul>
-          {TICKERS.map((t) => (
-            <li key={t}>
-              {t === ticker ? <span aria-current="page">{t}</span> : <a href={`/${t}${keep}`}>{t}</a>}
-            </li>
-          ))}
-        </ul>
-      </nav>
-      <p className="s-more">
-        <a href={`/stocks/${ticker}`}>What $1,000 to $100,000 of {ticker} pays</a>
-        <a href="/stocks">Every stock token on Solana</a>
-      </p>
-
-      <div className="credit">
-        {CREDIT_LINES.map((line) => <p key={line}>{line}</p>)}
-        <p>{NOT_FOR_US}</p>
-      </div>
+      <Credit also={["Jupiter"]} />
     </main>
   );
 }

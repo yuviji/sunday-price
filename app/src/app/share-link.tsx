@@ -14,8 +14,8 @@ export function ShareLink({ site, ticker, amount, quotedAt, fridayDate, sig = nu
   useEffect(() => setOrigin(window.location.origin), []);
   const href = intentUrl(postText(ticker, amount, quotedAt, fridayDate), origin + pagePath(ticker, amount, atOf(quotedAt), sig));
   return (
-    <a className="share" href={href} target="_blank" rel="noopener noreferrer">
-      Share on X
+    <a className="link" href={href} target="_blank" rel="noopener noreferrer">
+      Share
     </a>
   );
 }
