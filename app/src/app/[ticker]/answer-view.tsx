@@ -297,7 +297,7 @@ export function AnswerView({ initial, site, fridayDate }: { initial: Answer; sit
 
   return (
     <main className="page">
-      {fixture && <p className="test-tag">Test state: {FIXTURE_NOTE[fixture]}</p>}
+      {fixture && <p className="test-note">Test state: {FIXTURE_NOTE[fixture]}</p>}
 
       <div className="hero">
         <h1 className="top">

@@ -50,7 +50,7 @@ ul { list-style: none; }
   flex-direction: column;
 }
 
-.test-tag {
+.test-note {
   align-self: flex-start;
   margin-bottom: 16px;
   padding: 6px 10px;
@@ -169,7 +169,7 @@ button:focus-visible, a:focus-visible, .stale button:focus-visible { outline: 3p
 
 /* ---- fine print, under the fold: one source per line, then the steps behind the figure ---- */
 .fine-print { padding-top: 20px; border-top: 1px solid var(--rule); max-width: 36em; color: var(--press-brown); font-size: var(--t-small); }
-.fine-print h2 { margin-bottom: 10px; color: var(--ink); font-size: var(--t-small); font-weight: 750; }
+.fine-print h2 { text-wrap: balance; margin-bottom: 10px; color: var(--ink); font-size: var(--t-small); font-weight: 750; }
 .fine { line-height: 1.45; }
 .fine p + p { margin-top: 12px; }
 .fine .gap { display: flex; flex-direction: column; gap: 4px; color: var(--ink); }
@@ -513,7 +513,7 @@ button:focus-visible, a:focus-visible, .stale button:focus-visible { outline: 3p
 /* ---- motion: one short fade when a figure changes; nothing staged, nothing delayed ---- */
 .figure .ch { display: inline-block; }
 .figure { animation: fig-in 240ms var(--ease) both; }
-@keyframes fig-in { from { opacity: 0; } }
+@keyframes fig-in { from { opacity: 0; translate: 0 6px; } }
 
 /* ---- the dock: icons first ----
    The page ends a dock's height, its gap to the screen edge (or the home indicator) and a 24px margin above the
@@ -534,8 +534,8 @@ html { scroll-padding-bottom: calc(var(--dock-h) + var(--dock-gap) + 24px); }
 .dock a.is-on { color: var(--ink); opacity: 1; }
 .dock a:focus-visible { outline: 2px solid var(--pink-pages); outline-offset: 2px; }
 .dock-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.dock-pill { position: absolute; top: 5px; left: 5px; width: var(--w); height: 46px; border-radius: 999px; background: var(--pink-pages); opacity: var(--on); transform: translateX(calc(var(--a) * var(--w))); transition: transform 420ms var(--ease); }
-.dock a:active svg { scale: 0.9; }
+.dock-pill { position: absolute; top: 5px; left: 5px; width: var(--w); height: 46px; border-radius: 999px; background: var(--pink-pages); opacity: var(--on); transform: translateX(calc(var(--a) * var(--w))); transition: transform 260ms var(--ease); }
+.dock a:active svg { scale: 0.94; }
 .dock svg { transition: scale 160ms var(--ease); }
 @media (min-width: 900px) {
   :root { --dock-gap: max(22px, env(safe-area-inset-bottom)); }
@@ -577,9 +577,13 @@ details.fine-print > summary::after {
 }
 details.fine-print[open] > summary::after { rotate: 225deg; translate: 0 8px; }
 details.fine-print[open] > summary { margin-bottom: 10px; }
-details.fine-print::details-content { block-size: 0; overflow: hidden; opacity: 0; transition: block-size 380ms var(--ease), opacity 300ms var(--ease), content-visibility 380ms allow-discrete; }
+details.fine-print::details-content { block-size: 0; overflow: hidden; opacity: 0; transition: block-size 280ms var(--ease), opacity 220ms var(--ease), content-visibility 280ms allow-discrete; }
 details.fine-print[open]::details-content { block-size: auto; opacity: 1; }
-@media (prefers-reduced-motion: reduce) { details.fine-print::details-content { transition: none; } }
+@media (prefers-reduced-motion: reduce) {
+  details.fine-print::details-content { transition: none; }
+  details.fine-print > summary::after, .dock a, .dock svg, .presets button { transition: none; }
+  .dock a:active svg, .presets button:active { scale: none; }
+}
 .h-coin { width: 22px; height: 22px; border-radius: 50%; vertical-align: -5px; margin-right: 8px; display: inline-block; }
 
 
@@ -587,7 +591,7 @@ details.fine-print[open]::details-content { block-size: auto; opacity: 1; }
 .presets { margin-left: 0; gap: 8px; margin-top: 10px; }
 .presets button { min-height: 40px; padding: 0 16px; border: 1.5px solid var(--press-brown); border-radius: 999px; text-decoration: none; transition: background-color 180ms var(--ease), color 180ms var(--ease), scale 120ms var(--ease); }
 .presets button:hover { background: var(--pink-tint); }
-.presets button:active { scale: 0.95; }
+.presets button:active { scale: 0.97; }
 .presets button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--pink-pages); }
 
 /* The replay's honesty line, as a chip. */
@@ -617,6 +621,7 @@ details.fine-print[open]::details-content { block-size: auto; opacity: 1; }
 .rec-name span { color: var(--press-brown); font-weight: 600; }
 .rec-line { margin-top: 6px; font-size: var(--t-then); line-height: 1.25; font-weight: 600; text-wrap: balance; }
 .rec-line b { font-weight: 800; }
+.rec-count { display: block; margin-bottom: 2px; font-size: var(--t-word); line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .rec-strip { display: block; width: 100%; height: 64px; margin-top: 16px; }
 .rec-axis { stroke: var(--rule); stroke-width: 0.3; vector-effect: non-scaling-stroke; }
 .rec-up { fill: var(--ink); }
@@ -627,7 +632,6 @@ details.fine-print[open]::details-content { block-size: auto; opacity: 1; }
 .rec-facts dt { color: var(--press-brown); font-weight: 600; white-space: nowrap; }
 .rec-facts dd { font-weight: 700; text-align: right; white-space: nowrap; }
 .rec-facts a { font-weight: 600; }
-.rec-skip { text-wrap: pretty; margin-top: 10px; color: var(--press-brown); font-size: var(--t-small); }
 .rec-fine { margin-top: 28px; }
 .rec-fine p { max-width: 62ch; color: var(--press-brown); font-size: var(--t-small); line-height: 1.55; }
 .rec-fine p + p { margin-top: 8px; }
