@@ -391,8 +391,9 @@ export function AnswerView({ initial, site, fridayDate, headline, notice = null 
                       enterKeyHint="go"
                       autoComplete="off"
                       autoFocus
+                      maxLength={12}
                       value={text}
-                      onChange={(e) => setText(e.target.value)}
+                      onChange={(e) => setText(e.target.value.replace(/[^\d,.]/g, ""))}
                       onFocus={(e) => { const n = e.target.value.length; e.target.setSelectionRange(n, n); }}
                       aria-invalid={inputError ? true : undefined}
                       aria-describedby={inputError ? "amount-error" : undefined}

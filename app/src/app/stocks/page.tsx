@@ -10,7 +10,13 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 export const dynamic = "force-dynamic";
 
-const money = (v: number | null) => (v === null ? "–" : usdCompact(v));
+/** Money in the pools, said plainly: nothing is "No market", a few hundred dollars is "Under $1K". */
+function money(v: number | null) {
+  if (v === null) return "–";
+  if (v < 1) return <span className="b-none">No market</span>;
+  if (v < 1_000) return "Under $1K";
+  return usdCompact(v);
+}
 
 function Row({ r }: { r: BoardRow }) {
   return (
@@ -48,7 +54,7 @@ function Table({ rows }: { rows: BoardRow[] }) {
         <tr>
           <th scope="col">Stock</th>
           <th scope="col">Price</th>
-          <th scope="col">In its pools</th>
+          <th scope="col">Ready to buy</th>
         </tr>
       </thead>
       <tbody>

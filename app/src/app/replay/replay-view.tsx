@@ -291,8 +291,9 @@ export function ReplayView(props: Props) {
                   enterKeyHint="done"
                   autoFocus
                   placeholder={REPLAY_DEFAULT_AMOUNT.toLocaleString("en-US")}
+                  maxLength={9}
                   value={text}
-                  onChange={(e) => setText(e.target.value)}
+                  onChange={(e) => setText(e.target.value.replace(/[^\d,]/g, ""))}
                   onBlur={() => { setText(settledAmountText(text)); if (checkReplayAmount(text).ok) setEditing(false); }}
                   onKeyDown={(e) => { if (e.key === "Enter" && checkReplayAmount(text).ok) setEditing(false); }}
                   aria-invalid={amountError ? true : undefined}

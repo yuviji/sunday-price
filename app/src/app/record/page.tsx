@@ -5,7 +5,7 @@ import { Flip } from "../flip.tsx";
 import { allRecords, signedPct, signedUsd, type RecordWeekend, type TickerRecord } from "@/lib/record.ts";
 import { MONDAY_LABEL, REPLAY_DEFAULT_AMOUNT, replayHref, SOURCE_LINE, STOCK_NAMES, SUNDAY_LABEL, weekendLong } from "@/lib/replay.ts";
 
-export const metadata: Metadata = { title: "Sunday or Monday: 26 weekends", description: "How often selling on Sunday beat waiting for Monday's open, stock by stock." };
+export const metadata: Metadata = { title: "Sunday or Monday: every recorded weekend", description: "How often selling on Sunday beat waiting for Monday's open, stock by stock." };
 
 const SKIP_TEXT = { no_monday: "no trade at 6:30 AM PT", stale_sunday: "Sunday's last trade over an hour early", stale_monday: "Monday's last trade over an hour early" } as const;
 
@@ -49,7 +49,12 @@ function Card({ r }: { r: TickerRecord }) {
           <p className="rec-count t-fig">
             {r.sundayWon} of {r.counted}
           </p>
-          <p className="t-stub">weekends, Sunday beat Monday.</p>
+          <p className="t-stub">weekends with both prices, Sunday beat Monday.</p>
+          {r.weekends.length > r.counted && (
+            <p className="t-small rec-missing">
+              {r.weekends.length - r.counted} of {r.weekends.length} recorded weekends lack a clean price and are left out.
+            </p>
+          )}
         </>
       }
       back={

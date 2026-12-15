@@ -68,6 +68,8 @@ export default async function HoldingsPage({ searchParams }: Props) {
   const parsed = parseSource(one(q.wallet));
   const source: Source | null = parsed.ok ? parsed.source : null;
   const result = source ? await getHoldings(source) : null;
+  // Open pressed with nothing pasted: say so instead of doing nothing.
+  const emptySubmit = parsed.ok && !source && q.wallet !== undefined;
 
   return (
     <main className="page holdings">
@@ -75,7 +77,7 @@ export default async function HoldingsPage({ searchParams }: Props) {
         {result?.ok && result.holdings.length > 0 ? `${countWord(result.holdings.length)} ${result.holdings.length === 1 ? "stock" : "stocks"} inside.` : "What\u2019s in your wallet?"}
       </h1>
       {source ? (
-        <p className="h-to t-slip">To: {shortAddress(source.address)}</p>
+        <p className="h-to t-slip">Wallet {shortAddress(source.address)}</p>
       ) : (
         <p className="h-to t-slip">Paste a Solana address to see what each stock token in it sells for.</p>
       )}
@@ -101,7 +103,7 @@ export default async function HoldingsPage({ searchParams }: Props) {
       {result?.ok && result.coinMissing && <p className="t-small">{result.coinMissing}</p>}
 
       <form className="h-label-slip" action="/holdings" method="get">
-        <div className={`h-field${parsed.ok ? "" : " field-error"}`}>
+        <div className={`h-field${parsed.ok && !emptySubmit ? "" : " field-error"}`}>
           <input
             id="wallet"
             name="wallet"
@@ -112,14 +114,14 @@ export default async function HoldingsPage({ searchParams }: Props) {
             autoComplete="off"
             autoCapitalize="off"
             spellCheck={false}
-            aria-invalid={parsed.ok ? undefined : true}
-            aria-describedby={parsed.ok ? undefined : "wallet-error"}
+            aria-invalid={parsed.ok && !emptySubmit ? undefined : true}
+            aria-describedby={parsed.ok && !emptySubmit ? undefined : "wallet-error"}
           />
           <button type="submit" className="btn small">Open</button>
         </div>
-        {!parsed.ok && (
+        {(!parsed.ok || emptySubmit) && (
           <p id="wallet-error" className="slip t-slip h-bad" role="alert">
-            {parsed.message}
+            {parsed.ok ? "Paste an address first." : parsed.message}
           </p>
         )}
       </form>
