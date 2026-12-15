@@ -16,7 +16,7 @@ const slip = localFont({
   display: "swap",
 });
 
-const DESCRIPTION = "What a tokenized stock on Solana sells for right now, next to its Friday on-chain price.";
+const DESCRIPTION = "Wall Street is closed. See what a tokenized stock on Solana sells for right now, next to Friday’s price.";
 
 // The site-wide share image has no figure. Only a name's page with a dated, recent share (shareMetadata) carries one.
 const site = genericMetadata();

@@ -260,9 +260,9 @@ export type GenericSpec = {
 
 export const CACHE_STATIC = "public, s-maxage=86400";
 /** The headline under a name's mark. */
-export const TICKER_HEADLINE = "See what you’d get selling it.";
+export const TICKER_HEADLINE = "What it sells for this weekend.";
 /** The site-wide card's three lines. */
-export const SITE_LINES = ["What you’d get", "selling your", "tokenized stock."] as const;
+export const SITE_LINES = ["Wall Street", "is closed.", "Your stock isn’t."] as const;
 
 export function genericSpec(ticker: Ticker | null): GenericSpec {
   const lines: GenericSpec["lines"] = ticker

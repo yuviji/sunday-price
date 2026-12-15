@@ -8,7 +8,7 @@ import { usdAmount } from "./format.ts";
 export const REPLAY_LABEL = "Replay · on-chain prices, not a sale";
 export const SUNDAY_LABEL = "Sunday · 1:00 PM PT · on-chain price";
 export const MONDAY_LABEL = "Monday · 6:30 AM PT · on-chain price";
-export const SOURCE_LINE = "Prices: GeckoTerminal by CoinGecko, one-minute candles.";
+export const SOURCE_LINE = "GeckoTerminal one-minute trades.";
 export const NO_MONDAY_TRADE = "No trade at 6:30 AM PT";
 export { NOT_FOR_US } from "./constants.ts";
 

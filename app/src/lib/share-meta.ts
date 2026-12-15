@@ -6,19 +6,19 @@ import { PAGE_TITLE, type Ticker } from "./constants.ts";
 import { cardPath, freshAt, genericCardPath, pagePath } from "./share.ts";
 import { verifyShare } from "./share-sign.ts";
 
-const DESCRIPTION = "What a tokenized stock on Solana sells for right now, next to its Friday on-chain price.";
+const DESCRIPTION = "Wall Street is closed. See what a tokenized stock on Solana sells for right now, next to Friday’s price.";
 
-const withCard = (image: string, alt: string, url: string | undefined, canonical?: string): Metadata => ({
-  title: PAGE_TITLE,
-  description: DESCRIPTION,
+const withCard = (image: string, alt: string, url: string | undefined, canonical?: string, title = PAGE_TITLE, description = DESCRIPTION): Metadata => ({
+  title,
+  description,
   ...(canonical ? { alternates: { canonical } } : {}),
-  openGraph: { title: PAGE_TITLE, description: DESCRIPTION, type: "website", ...(url ? { url } : {}), images: [{ url: image, width: CARD_W, height: CARD_H, alt }] },
-  twitter: { card: "summary_large_image", title: PAGE_TITLE, description: DESCRIPTION, images: [{ url: image, alt }] },
+  openGraph: { title, description, type: "website", ...(url ? { url } : {}), images: [{ url: image, width: CARD_W, height: CARD_H, alt }] },
+  twitter: { card: "summary_large_image", title, description, images: [{ url: image, alt }] },
 });
 
 /** The card with no figure, for a name's page or the whole site. */
 export function genericMetadata(ticker: Ticker | null = null): Metadata {
-  return withCard(genericCardPath(ticker), ticker ? `${ticker}: see what you’d get selling it` : "What you’d get selling your tokenized stock", undefined);
+  return withCard(genericCardPath(ticker), ticker ? `What ${ticker} sells for this weekend` : "A tokenized stock’s weekend price", undefined);
 }
 
 /** The card's alt text: the signed figure, dated at both ends, "would sell" like the post text. */
@@ -44,5 +44,13 @@ export function shareMetadata(
   const f = at === null ? null : verifyShare(ticker, amount, rawF, at, rawS);
   if (at === null || f === null || !rawS) return { ...genericMetadata(ticker), alternates: { canonical: pagePath(ticker, amount) } };
   const sig = { f, s: rawS };
-  return withCard(cardPath(ticker, amount, at, sig), shareAlt(ticker, amount, f, at), pagePath(ticker, amount, at, sig), pagePath(ticker, amount));
+  const figure = usd(f / 100);
+  return withCard(
+    cardPath(ticker, amount, at, sig),
+    shareAlt(ticker, amount, f, at),
+    pagePath(ticker, amount, at, sig),
+    pagePath(ticker, amount),
+    `${ticker} sells for ${figure} right now`,
+    `${usdAmount(amount)} of ${ticker} on Friday sells for ${figure} right now, quoted by Jupiter.`,
+  );
 }

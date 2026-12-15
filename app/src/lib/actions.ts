@@ -62,7 +62,7 @@ export function actionGet(p: SellParams, iconUrl: string, minOutRaw: string | nu
     type: "action",
     icon: iconUrl,
     title: `Sell ${p.ticker} for USDC`,
-    description: `Jupiter's live quote for your tokens. It sells for at least the amount on the button, or not at all. Not for US persons. ${JUPITER_CREDIT}.`,
+    description: `Sells for at least the amount on the button, or not at all. ${JUPITER_CREDIT}. Not for US persons.`,
     label: `Sell ${p.ticker}`,
     links: { actions: [{ type: "transaction", label: linkLabel, href: sellHref(withMin) }] },
   };
