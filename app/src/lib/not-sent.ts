@@ -40,6 +40,7 @@ export function notSentPanel(post: ActionPost, tx: Described, ticker: Ticker, sh
     rows.push({
       label: "Sells",
       value: `${tokenCount(Number(swap.inAmountRaw) * sharesPerRaw)} ${ticker}`,
+      brief: `All your ${ticker}`,
       note: `${BigInt(swap.inAmountRaw).toLocaleString("en-US")} base units${
         from ? (from.exists ? ` from token account ${shortAddress(from.address)}${from.program === TOKEN_2022 ? " (Token-2022)" : ""}` : ` from this wallet's ${ticker} account, which doesn't exist yet`) : ""
       }`,

@@ -98,10 +98,10 @@ export default async function RecordPage({ searchParams }: Props) {
           <h2>How we count</h2>
         </summary>
         <div className="fine rec-fine">
-          <p>Sunday 1:00 PM PT against Monday 6:30 AM PT, every weekend since June. Bar up: keeping paid more.</p>
+          <p>Sunday 1:00 PM PT against Monday 6:30 AM PT, every weekend since June. Above the line: keeping paid more.</p>
           <p>
             {SUNDAY_LABEL}, against {MONDAY_LABEL}. Prices, not sales: the pools keep no record of their depth. A weekend counts when both prices traded
-            within an hour of their time; the others are rings on the strip. Dollars are $1,000 held at Sunday&apos;s price, including any change in the token&apos;s share multiplier.
+            within an hour of their time; the others are gaps in the line. Dollars are $1,000 held at Sunday&apos;s price, including any change in the token&apos;s share multiplier.
           </p>
           <p>{SOURCE_LINE}</p>
         </div>

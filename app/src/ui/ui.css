@@ -120,3 +120,7 @@ html::view-transition-group(root) { background: var(--paper); }
 }
 .rec-chart { margin-bottom: var(--s-4); }
 .rec-chart-line { min-height: 1.4em; margin-bottom: var(--s-2); font: 600 15px/1.3 var(--f-num); color: var(--ink); }
+@media (hover: hover) { .ui-row:hover { background: var(--ink-wash); } }
+@media (min-width: 1200px) {
+  .page.stocks, .page.stock-page, .page.holdings, .page.decide, .page.rc, .page.lone, .page.record { max-width: 880px; }
+}

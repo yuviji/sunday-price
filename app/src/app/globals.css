@@ -858,7 +858,7 @@ details.fine-print[open]::details-content { block-size: auto; opacity: 1; }
 }
 
 .deal .figure-box { --cap: 64px; }
-.replay .fine-print, .answer-page .fine-print { position: absolute; top: calc(100% + var(--s-24)); left: var(--pad); right: var(--pad); margin: 0; }
+@media (max-width: 899px) { .replay .fine-print, .answer-page .fine-print { position: absolute; top: calc(100% + var(--s-24)); left: var(--pad); right: var(--pad); margin: 0; } }
 @media (min-width: 900px) { .deal .figure-box { --cap: 132px; } }
 
 /* ================= The receipt (/receipt): a slip, both halves shown (the tear is P1) ================= */
