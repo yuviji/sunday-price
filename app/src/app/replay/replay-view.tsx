@@ -4,6 +4,7 @@ import { type CSSProperties, type KeyboardEvent, type PointerEvent, useEffect, u
 import { TICKERS, type Ticker } from "@/lib/constants.ts";
 import { figureEm } from "@/lib/figure.ts";
 import { usdAmount } from "@/lib/format.ts";
+import { pointerFocus } from "@/lib/pointer-focus.ts";
 import { Credit } from "../credit.tsx";
 import { Flip } from "../flip.tsx";
 import {
@@ -310,6 +311,7 @@ export function ReplayView(props: Props) {
                 <span aria-hidden="true">{ticker}</span>
                 <Chevron dir="down" />
                 <select
+                  {...pointerFocus}
                   aria-label={`Stock: ${ticker}. Change`}
                   value={ticker}
                   onChange={(e) => {

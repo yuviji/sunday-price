@@ -10,6 +10,7 @@ import { gapLines } from "@/lib/gap.ts";
 import { checkAmount } from "@/lib/request.ts";
 import { isStale } from "@/lib/stale.ts";
 import { shareAmount } from "@/lib/share.ts";
+import { pointerFocus } from "@/lib/pointer-focus.ts";
 import { ShareLink } from "../share-link.tsx";
 import { Credit } from "../credit.tsx";
 import { Flip } from "../flip.tsx";
@@ -356,7 +357,7 @@ export function AnswerView({ initial, site, fridayDate, headline }: { initial: A
                 <label className="chip-pick" aria-label={`Stock: ${ticker}. Change`}>
                   <span aria-hidden="true">{ticker}</span>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
-                  <select value={ticker} onChange={(e) => { window.location.href = `/${e.target.value}${keep}`; }}>
+                  <select {...pointerFocus} value={ticker} onChange={(e) => { window.location.href = `/${e.target.value}${keep}`; }}>
                     {TICKERS.map((t) => <option key={t} value={t}>{t}</option>)}
                   </select>
                 </label>
