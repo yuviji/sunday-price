@@ -3,7 +3,7 @@
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import type { Answer } from "@/lib/answer.ts";
 import { deepestPoolLine, nextStep, noFridayLine } from "@/lib/copy.ts";
-import { CHIP_CLOSED, CTA, JUPITER_CREDIT, TICKERS, TRADES_CREDIT } from "@/lib/constants.ts";
+import { CHIP_CLOSED, CTA, TICKERS } from "@/lib/constants.ts";
 import { figureEm } from "@/lib/figure.ts";
 import { checkedLine, dayTime, ptTime, quotedLine, routeVenues, shares, shortDayTime, usd, usdAmount, usdCompact } from "@/lib/format.ts";
 import { gapLines } from "@/lib/gap.ts";
@@ -98,7 +98,7 @@ function Press() {
       </video>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img className="print press-end" src="/art/loading-press-end.webp" width={96} height={96} alt="" aria-hidden="true" />
-      <p className="t-small">Asking Jupiter</p>
+      <p className="t-small">Asking for a price</p>
     </div>
   );
 }
@@ -241,10 +241,10 @@ function BackRows({ answer, day }: { answer: Answer; day: string }) {
     rows.push([`${day}, 1:00 PM PT`, "No trade"]);
     rows.push(["Asked about", `${shares(answer.sharesNow)} ${ticker}`]);
   }
-  if (quote.kind === "ok" || quote.kind === "cant_sell") rows.push(["Jupiter quote", shortDayTime(quote.quotedAt)]);
+  if (quote.kind === "ok" || quote.kind === "cant_sell") rows.push(["Quoted", shortDayTime(quote.quotedAt)]);
   const venues = quote.kind === "ok" ? routeVenues(quote.route) : "";
-  if (venues) rows.push(["Route", venues]);
-  if (pool.which !== "missing" && pool.info.reserveUsd !== null) rows.push([pool.which === "route" ? "Pool on route" : "Deepest pool", usdCompact(pool.info.reserveUsd)]);
+  if (venues) rows.push(["Sold through", venues]);
+  if (pool.which !== "missing" && pool.info.reserveUsd !== null) rows.push([pool.which === "route" ? "Market on route" : "Biggest market", usdCompact(pool.info.reserveUsd)]);
   return (
     <>
       <p className="t-slip-b">{ticker}, {usdAmount(amount)} on {day}</p>
@@ -408,7 +408,6 @@ export function AnswerView({ initial, site, fridayDate, headline }: { initial: A
                     {canKeep && <a className="link" href={answer.keepTicket!}>Keep till Monday</a>}
                   </p>
                 )}
-                <p className="back-credit">{JUPITER_CREDIT}. {TRADES_CREDIT}.</p>
               </div>
               <hr className="perf cut" />
               <div className="stub">
@@ -437,7 +436,7 @@ export function AnswerView({ initial, site, fridayDate, headline }: { initial: A
         <How answer={answer} day={day} />
       </details>
 
-      <Credit also={["Jupiter"]} />
+      <Credit />
     </main>
   );
 }

@@ -5,7 +5,6 @@ import { TICKERS, type Ticker } from "@/lib/constants.ts";
 import { figureEm } from "@/lib/figure.ts";
 import { usdAmount } from "@/lib/format.ts";
 import { pointerFocus } from "@/lib/pointer-focus.ts";
-import { Credit } from "../credit.tsx";
 import { Flip } from "../flip.tsx";
 import {
   checkLines,
@@ -440,8 +439,6 @@ export function ReplayView(props: Props) {
           </table>
         </details>
       </details>
-
-      <Credit also={["GeckoTerminal"]} />
     </main>
   );
 }

@@ -2,7 +2,6 @@
 import type { Metadata } from "next";
 import { dayTime, usd, usdCompact } from "@/lib/format.ts";
 import { cachedBoard, plainName, type BoardRow } from "@/lib/xstocks.ts";
-import { Credit } from "../credit.tsx";
 
 export async function generateMetadata(): Promise<Metadata> {
   const board = await cachedBoard();
@@ -74,7 +73,7 @@ export default async function StocksPage({ searchParams }: Props) {
         <div className="state-in">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className="print state-art" src="/art/error-inkwell@2x.webp" width={140} height={140} alt="" aria-hidden="true" />
-          <p className="t-stub">CoinGecko didn&rsquo;t answer.</p>
+          <p className="t-stub">Prices didn&rsquo;t load.</p>
           <a className="btn small" href="/stocks">
             Try again
           </a>
@@ -104,7 +103,6 @@ export default async function StocksPage({ searchParams }: Props) {
           </details>
         </>
       )}
-      <Credit also={["GeckoTerminal"]} />
     </main>
   );
 }

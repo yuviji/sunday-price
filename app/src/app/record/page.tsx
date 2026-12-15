@@ -1,7 +1,6 @@
 // Weekend track record: for each stock, every recorded weekend's Sunday 1:00 PM PT price against Monday 6:30 AM PT's.
 // Static: read from the replay archive at build time. Prices only, never what a sale would have paid.
 import type { Metadata } from "next";
-import { Credit } from "../credit.tsx";
 import { Flip } from "../flip.tsx";
 import { allRecords, signedPct, signedUsd, type RecordWeekend, type TickerRecord } from "@/lib/record.ts";
 import { MONDAY_LABEL, REPLAY_DEFAULT_AMOUNT, replayHref, SOURCE_LINE, STOCK_NAMES, SUNDAY_LABEL, weekendLong } from "@/lib/replay.ts";
@@ -117,7 +116,6 @@ export default async function RecordPage({ searchParams }: Props) {
           <p>{SOURCE_LINE}</p>
         </div>
       </details>
-      <Credit also={["GeckoTerminal"]} />
     </main>
   );
 }

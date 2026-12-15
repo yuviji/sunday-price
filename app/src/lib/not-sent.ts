@@ -63,9 +63,9 @@ export function notSentPanel(post: ActionPost, tx: Described, ticker: Ticker, sh
   const sim = post.details.simulationError;
   const slot = post.details.simulationSlot === null ? "" : ` Slot ${post.details.simulationSlot.toLocaleString("en-US")}.`;
   if (sim === null) {
-    rows.push({ label: "Jupiter's check", value: "Simulated on mainnet with no error", note: slot.trim() || undefined });
+    rows.push({ label: "Test run", value: "Simulated on mainnet with no error", note: slot.trim() || undefined });
   } else {
-    rows.push({ label: "Jupiter's check", value: "Simulated on mainnet: this would fail", note: `${plainSimulationError(sim)}${slot}` });
+    rows.push({ label: "Test run", value: "Simulated on mainnet: this would fail", note: `${plainSimulationError(sim)}${slot}` });
   }
   if (post.details.lastValidBlockHeight !== null) {
     rows.push({ label: "Expires", value: `After block ${post.details.lastValidBlockHeight.toLocaleString("en-US")}`, note: "About a minute after it was built. After that nobody can use it." });

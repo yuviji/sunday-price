@@ -16,7 +16,6 @@ import type { Described } from "@/lib/tx.ts";
 import { shareAmount } from "@/lib/share.ts";
 import { Icon } from "../../glyph.tsx";
 import { ShareLink } from "../../share-link.tsx";
-import { Credit } from "../../credit.tsx";
 
 type Problem = { kind: "none" | "error"; text: string };
 type Props = { site: string; fridayDate: string | null; ticker: Ticker; source: Source; signer: string; image: string | null; holding: Holding | null; tickets: { keep: string; notSent: string } | null; problem: Problem | null };
@@ -277,8 +276,6 @@ export function DecideView({ site, fridayDate, ticker, source, signer, image, ho
           </div>
         </details>
       )}
-
-      <Credit also={["Jupiter"]} />
     </main>
   );
 }

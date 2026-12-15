@@ -190,7 +190,7 @@ test("Action GET: spec shape, the minimum on the button when the amount is fixed
   assert.deepEqual(g.links.actions, [{ type: "transaction", label: "Sell for at least $677.11", href: "/api/actions/sell?ticker=NVDAx&raw=498593918&min=677115142" }]);
   assert.ok(g.links.actions[0].label.split(" ").length <= 5);
   assert.match(g.description, /Not for US persons\./);
-  assert.match(g.description, /Quotes: Jupiter\./);
+  assert.doesNotMatch(g.description, /Jupiter|CoinGecko|GeckoTerminal/);
   assert.doesNotMatch(g.description, /Powered by/);
   assert.equal(parseSellParams(new URLSearchParams("ticker=DOGE")).ok, false);
   assert.equal(parseSellParams(new URLSearchParams("ticker=NVDAx&raw=0")).ok, false);
@@ -333,7 +333,7 @@ test("the Not sent path shows no finished sale, says nothing was signed or sent,
   assert.equal(AVERAGE_LINE, "CoinGecko's price is an average across markets. Selling pays Jupiter's quote.");
   for (const f of ["../src/app/holdings/page.tsx", "../src/app/holdings/[ticker]/decide-view.tsx"]) {
     const src = readFileSync(new URL(f, import.meta.url), "utf8");
-    assert.match(src, /<Credit also=\{\["Jupiter"\]\} \/>/, `${f} credit`);
+    assert.doesNotMatch(src, /<Credit/, `${f} credit (the answer page only)`);
     assert.doesNotMatch(src, /\{?[^a-z]-\s*(h\.|holding\.)?quote\.outUsdc|marketUsd\s*-/, `${f} subtracts the two figures`);
   }
 });

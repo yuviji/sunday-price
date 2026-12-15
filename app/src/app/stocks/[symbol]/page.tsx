@@ -6,7 +6,6 @@ import { dayTime, shortAddress, usd, usdAmount, usdCompact } from "@/lib/format.
 import { signedPct } from "@/lib/record.ts";
 import { cachedDepth, cachedPools, dexName, findXStock, plainName, type Depth, type Pools, type SaleStep, type XToken } from "@/lib/xstocks.ts";
 import { Icon } from "../../glyph.tsx";
-import { Credit } from "../../credit.tsx";
 import { Flip } from "../../flip.tsx";
 
 export const dynamic = "force-dynamic";
@@ -34,7 +33,7 @@ function Curve({ t, depth, size }: { t: XToken; depth: Depth; size: number }) {
             No real market
           </p>
           <p className="verdict-reason">
-            Jupiter prices {t.symbol} at {usd(depth.priceUsd)}. Selling $100 of it pays {usd(depth.paysFor100)}. <span className="nowrap">Quoted {dayTime(depth.quotedAt)}.</span>
+            The quoted price of {t.symbol} is {usd(depth.priceUsd)}. Selling $100 of it pays {usd(depth.paysFor100)}. <span className="nowrap">Quoted {dayTime(depth.quotedAt)}.</span>
           </p>
         </div>
       );
@@ -71,7 +70,7 @@ function Curve({ t, depth, size }: { t: XToken; depth: Depth; size: number }) {
         back={
           <div className="t-slip s-back">
             <p className="row"><span>Sell</span><span>{usdAmount(top.size)} of {t.symbol}</span></p>
-            <p className="row"><span>Jupiter pays</span><span>{usd(top.quote.outUsdc)}</span></p>
+            <p className="row"><span>You get</span><span>{usd(top.quote.outUsdc)}</span></p>
             {top.size !== 100 && top.vsSmallPct !== null && <p className="row"><span>Per token vs $100</span><span>{signedPct(top.vsSmallPct)}</span></p>}
             <p className="row"><span>Quoted</span><span>{dayTime(depth.quotedAt)}</span></p>
             <p className="s-note">Each size sells the tokens its dollars buy at the $100 rate, so a drop is your sale moving the price.</p>
@@ -90,8 +89,8 @@ function Curve({ t, depth, size }: { t: XToken; depth: Depth; size: number }) {
 }
 
 function PoolList({ pools }: { pools: Pools }) {
-  if (!pools.ok) return <p className="s-note">GeckoTerminal didn&apos;t answer.</p>;
-  if (!pools.pools.length) return <p className="s-note">GeckoTerminal lists no Solana pools for this token.</p>;
+  if (!pools.ok) return <p className="s-note">The pool list didn&apos;t load.</p>;
+  if (!pools.pools.length) return <p className="s-note">No Solana pools are listed for this token.</p>;
   const shown = pools.pools.slice(0, 6);
   return (
     <>
@@ -124,7 +123,7 @@ function PoolList({ pools }: { pools: Pools }) {
         </table>
       </div>
       <p className="s-note">
-        {pools.pools.length > shown.length ? `${shown.length} biggest of ${pools.pools.length} pools. ` : ""}GeckoTerminal, {dayTime(pools.at)}.
+        {pools.pools.length > shown.length ? `${shown.length} biggest of ${pools.pools.length} pools. ` : ""}As of {dayTime(pools.at)}.
       </p>
     </>
   );
@@ -159,7 +158,6 @@ export default async function StockPage({ params, searchParams }: Props) {
           <a className="link" href={`/replay?t=${t.symbol}`}>Replay its weekends</a>
         </p>
       )}
-      <Credit also={["GeckoTerminal", "Jupiter"]} />
     </main>
   );
 }

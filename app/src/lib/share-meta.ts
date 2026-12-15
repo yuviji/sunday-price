@@ -51,6 +51,6 @@ export function shareMetadata(
     pagePath(ticker, amount, at, sig),
     pagePath(ticker, amount),
     `${ticker} sells for ${figure} right now`,
-    `${usdAmount(amount)} of ${ticker} at the ${fridayDateLabel() ?? "reference"} price sells for ${figure} right now, quoted by Jupiter.`,
+    `${usdAmount(amount)} of ${ticker} at the ${fridayDateLabel() ?? "reference"} price sells for ${figure} right now.`,
   );
 }

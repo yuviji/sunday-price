@@ -8,7 +8,6 @@ import { holdingsHref, parseSource, type Source } from "@/lib/source.ts";
 import { STOCK_NAMES } from "@/lib/replay.ts";
 import { AVERAGE_LINE } from "@/lib/copy.ts";
 import { fridayDateLabel } from "@/lib/friday.ts";
-import { Credit } from "../credit.tsx";
 
 const TITLE = "What's in your wallet";
 const DESCRIPTION = "Paste a Solana address to see what each tokenized stock in it sells for right now.";
@@ -145,8 +144,6 @@ export default async function HoldingsPage({ searchParams }: Props) {
           </p>
         </div>
       </details>
-
-      <Credit also={["Jupiter"]} />
     </main>
   );
 }

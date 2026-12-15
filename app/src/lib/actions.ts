@@ -1,7 +1,7 @@
 // The Solana Action behind "Sell for at least $Y (or not at all)" (Solana Actions spec v2.4): GET describes the
 // sale, POST {account} returns Jupiter's real unsigned mainnet transaction for that wallet. We never sign or send it.
 import { isAddress } from "./base58.ts";
-import { isTicker, JUPITER_CREDIT, SLIPPAGE_BPS, TOKENS, type Ticker, USDC_DECIMALS } from "./constants.ts";
+import { isTicker, SLIPPAGE_BPS, TOKENS, type Ticker, USDC_DECIMALS } from "./constants.ts";
 import { tokenCount, usdFloor } from "./format.ts";
 import { buildSwap, type QuoteWithBody, sellQuoteWithBody, type Swap } from "./jupiter.ts";
 import { cachedMints, readXstockBalances, sharesForRaw, type WalletRead } from "./solana.ts";
@@ -62,7 +62,7 @@ export function actionGet(p: SellParams, iconUrl: string, minOutRaw: string | nu
     type: "action",
     icon: iconUrl,
     title: `Sell ${p.ticker} for USDC`,
-    description: `Sells for at least the amount on the button, or not at all. ${JUPITER_CREDIT}. Not for US persons.`,
+    description: `Sells for at least the amount on the button, or not at all. Not for US persons.`,
     label: `Sell ${p.ticker}`,
     links: { actions: [{ type: "transaction", label: linkLabel, href: sellHref(withMin) }] },
   };

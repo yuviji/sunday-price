@@ -142,10 +142,7 @@ test("a graded keep ticket: the signed quote next to raw tokens times Monday's p
     assert.match(t, /\$1,000 of NVDAx at the Dec 4 price, quoted Sun Dec 6, 1:24 PM PT/);
     assert.doesNotMatch(t, NEVER);
     assert.doesNotMatch(t, /\bsold\b|success|received/i, "no sale words on a keep ticket");
-    assert.match(t, /Data by CoinGecko API, Jupiter and xStocks\./);
-    assert.match(t, /On-chain data by GeckoTerminal/);
-    assert.match(t, /Quotes: Jupiter/);
-    assert.doesNotMatch(t, /Powered by/);
+    assert.doesNotMatch(t, /Data by CoinGecko API|On-chain data by GeckoTerminal|Quotes: Jupiter/, "the product's one credit line is on the answer page only");
     const model = pageModel(r);
     assert.ok(model.kind === "ticket" && model.fine.some((p) => p.link?.href === "https://www.geckoterminal.com/solana/pools/49iMatQtoyabsYAQc8GafVq6aeBFVDxSRH44oiatyyw6"));
   }));
@@ -369,8 +366,5 @@ test("the first screen of a receipt has three text blocks: the title, the sellin
     assert.equal(model.kind, "ticket");
     if (model.kind !== "ticket") return;
     assert.equal([model.title, model.selling, model.keeping].length, 3);
-    assert.equal(model.credits.includes("Quotes: Jupiter"), true);
-    const sold = mint(ticket("sold"));
-    const soldModel = pageModel(await openReceipt(sold.ticket, sold.sig, POINT + 3600, deps(MON_OK)));
-    assert.equal(soldModel.kind === "ticket" && soldModel.credits.some((c) => c === "Quotes: Jupiter"), false, "no Jupiter data shows on a sale read from the chain");
+    assert.deepEqual(model.credits, [], "no credit line on the receipt: the one credit line is on the answer page");
   }));

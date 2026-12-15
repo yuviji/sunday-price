@@ -2,7 +2,7 @@
 // graded from GeckoTerminal's 6:30 AM PT Monday candle and, for a sale that was signed, the transaction on-chain.
 // It is hindsight at the ticket's size, never a verdict on which choice was better, and never a proof: the HMAC
 // shows only that the link is ours. Server only (it verifies signatures).
-import { CREDIT_TEXT, GT_CREDIT, JUPITER_CREDIT, NOT_FOR_US, type Ticker } from "./constants.ts";
+import type { Ticker } from "./constants.ts";
 import { stamp, usd, usdAmount } from "./format.ts";
 import { fridayDateLabel } from "./friday.ts";
 import { gradingPoint, mondayOutcome, mondayPool, type MondayOutcome, valueUsd } from "./monday.ts";
@@ -136,7 +136,7 @@ export function pageModel(r: Receipt): PageModel {
       word: changed ? CHANGED : "No receipt here.",
       reason: changed ? "No receipt for this link. Open the ticket from the page that gave it to you." : "A receipt opens from a ticket link on a stock's page.",
       onward: { text: "Check a price", href: "/NVDAx" },
-      credits: [CREDIT_TEXT, GT_CREDIT, NOT_FOR_US],
+      credits: [],
     };
   }
   const { ticket } = r;
@@ -159,7 +159,7 @@ export function pageModel(r: Receipt): PageModel {
     onward: r.state === "graded" ? { text: "Check another stock", href: "/stocks" } : null,
     fineTitle: `How this ${r.state === "graded" ? "receipt" : "ticket"} works`,
     fine,
-    credits: [CREDIT_TEXT, GT_CREDIT, ...(sold ? [] : [JUPITER_CREDIT]), NOT_FOR_US],
+    credits: [],
   };
 }
 

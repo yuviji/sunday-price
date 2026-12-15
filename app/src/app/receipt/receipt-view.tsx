@@ -1,6 +1,5 @@
 import { figureEm } from "@/lib/figure.ts";
 import { type Para, pageModel, type Receipt, type Row } from "@/lib/receipt.ts";
-import { Credit } from "../credit.tsx";
 import { CopyLink } from "./copy-link.tsx";
 import { Flip } from "../flip.tsx";
 
@@ -44,7 +43,6 @@ const ParaView = ({ p }: { p: Para }) => (
 
 export function ReceiptView({ receipt }: { receipt: Receipt }) {
   const m = pageModel(receipt);
-  const credit = <Credit also={["GeckoTerminal", "Jupiter"]} />;
   if (m.kind === "lone") {
     return (
       <main className="page rc rc-lone">
@@ -56,7 +54,6 @@ export function ReceiptView({ receipt }: { receipt: Receipt }) {
             {m.onward.text}
           </a>
         )}
-        {credit}
       </main>
     );
   }
@@ -141,7 +138,6 @@ export function ReceiptView({ receipt }: { receipt: Receipt }) {
           ))}
         </div>
       </details>
-      {credit}
     </main>
   );
 }

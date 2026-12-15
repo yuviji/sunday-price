@@ -39,16 +39,15 @@ test("mints, CoinGecko ids, USDC, Jupiter hosts and the Pyth feed match capture.
   assert.ok(capture.includes(PYTH_SESSION_FEED));
 });
 
-test("Jupiter licence credit shows on the Jupiter-data pages and not on the replay, the record, the board or the card", () => {
+test("the product has one credit line, Powered by CoinGecko, on the answer page only", () => {
   const read = (f: string) => readFileSync(new URL(f, import.meta.url), "utf8");
-  // Every page prints one credit line through <Credit also={[...]} />; "Jupiter" is listed wherever a Jupiter figure shows.
-  const jupiter = ["../src/app/[ticker]/answer-view.tsx", "../src/app/holdings/page.tsx", "../src/app/holdings/[ticker]/decide-view.tsx", "../src/app/stocks/[symbol]/page.tsx", "../src/app/receipt/receipt-view.tsx"];
-  for (const f of jupiter) assert.match(read(f), /<Credit also=\{\[[^\]]*"Jupiter"[^\]]*\]\} \/>/, f);
-  for (const f of ["../src/app/replay/replay-view.tsx", "../src/app/record/page.tsx", "../src/app/stocks/page.tsx"]) {
-    assert.match(read(f), /<Credit /, f);
-    assert.doesNotMatch(read(f), /JUPITER_CREDIT|CREDIT_LINES|"Jupiter"\]/, f);
-  }
-  assert.match(read("../src/app/credit.tsx"), /https:\/\/www\.coingecko\.com\/en\/api|COINGECKO_URL/);
+  const credit = read("../src/app/credit.tsx");
+  assert.match(credit, /Powered by CoinGecko/);
+  assert.match(credit, /COINGECKO_URL/);
+  assert.doesNotMatch(credit, /Prices:|Jupiter|GeckoTerminal/);
+  assert.match(read("../src/app/[ticker]/answer-view.tsx"), /<Credit \/>/);
+  const others = ["../src/app/holdings/page.tsx", "../src/app/holdings/[ticker]/decide-view.tsx", "../src/app/stocks/[symbol]/page.tsx", "../src/app/receipt/receipt-view.tsx", "../src/app/replay/replay-view.tsx", "../src/app/record/page.tsx", "../src/app/stocks/page.tsx"];
+  for (const f of others) assert.doesNotMatch(read(f), /<Credit|JUPITER_CREDIT|TRADES_CREDIT|PRICES_CREDIT/, f);
   assert.doesNotMatch(read("../src/lib/card-image.ts"), /JUPITER_CREDIT|CREDIT_LINES/);
   // Not for US persons: the decide screen only (spec 4c), plus the Action's own description.
   assert.match(read("../src/app/holdings/[ticker]/decide-view.tsx"), /Not for US persons\./);
