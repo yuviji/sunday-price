@@ -1146,3 +1146,8 @@ details.fine-print > summary { min-height: 44px; }
 .rec-facts dd a { display: inline-block; padding-block: 12px; margin-block: -12px; }
 .credit-line a { padding: 16px var(--s-2); }
 .rc-lone .link { display: inline-flex; align-items: center; min-height: 44px; margin-top: calc(var(--s-3) * -1); }
+/* One fold-summary style on every page, in Franklin, whatever the fold's body is set in (audit #22). */
+details.fine-print > summary, details.fine-print > summary h2 { font: 600 15px/1.3 var(--f-num); letter-spacing: 0; }
+/* The five sale sizes stay on one line on phones, scrolling sideways if they must (audit #24). */
+@media (max-width: 599px) { .s-sizes { flex-wrap: nowrap; justify-content: space-between; gap: var(--s-1); } .s-size { font-size: 14px; } }
+@media (max-width: 359px) { .s-size { font-size: 13px; } }
