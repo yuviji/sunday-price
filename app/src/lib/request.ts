@@ -3,7 +3,7 @@ import { parseAmount, usdAmount } from "./format.ts";
 
 export type AmountCheck = { ok: true; amount: number } | { ok: false; message: string };
 
-/** An empty box means the default $100. Anything else must be dollars between the limits. */
+/** An empty box means the default $1,000. Anything else must be dollars between the limits. */
 export function checkAmount(text: string | null | undefined): AmountCheck {
   if (text == null || String(text).trim() === "") return { ok: true, amount: DEFAULT_AMOUNT };
   const amount = parseAmount(text);

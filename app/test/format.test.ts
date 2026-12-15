@@ -34,9 +34,9 @@ test("money formatting", () => {
   assert.equal(shortAddress("49iMatQtoyabsYAQc8GafVq6aeBFVDxSRH44oiatyyw6"), "49iM…yyw6");
 });
 
-test("amount box: default $100, dollars and cents, limits", () => {
-  assert.deepEqual(checkAmount(""), { ok: true, amount: 100 });
-  assert.deepEqual(checkAmount(null), { ok: true, amount: 100 });
+test("amount box: default $1,000, dollars and cents, limits", () => {
+  assert.deepEqual(checkAmount(""), { ok: true, amount: 1000 });
+  assert.deepEqual(checkAmount(null), { ok: true, amount: 1000 });
   assert.deepEqual(checkAmount("$1,000"), { ok: true, amount: 1000 });
   assert.deepEqual(checkAmount("250.50"), { ok: true, amount: 250.5 });
   assert.equal(checkAmount("0").ok, false);

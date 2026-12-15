@@ -79,6 +79,9 @@ export function classifyReply(reply: HttpResult, host: string, symbol: string): 
     if ((code && NO_ROUTE_CODES.has(code)) || /no routes? found|could not find any route|route not found/i.test(message)) {
       return { kind: "cant_sell", code: code ?? "NO_ROUTES_FOUND", reason: `Jupiter found no way to sell this much ${symbol} right now.`, quotedAt: reply.at };
     }
+    if (code === "ROUTE_PLAN_DOES_NOT_CONSUME_ALL_THE_AMOUNT" || /lower your amount/i.test(message)) {
+      return { kind: "cant_sell", code: "TOO_BIG", reason: `There isn't enough ${symbol} demand on Solana to fill this much right now.`, quotedAt: reply.at };
+    }
     if ((code && NOT_TRADABLE_CODES.has(code)) || /not tradable|cannot be traded/i.test(message)) {
       return { kind: "cant_sell", code: code ?? "TOKEN_NOT_TRADABLE", reason: `Jupiter says ${symbol} can't be traded right now.`, quotedAt: reply.at };
     }

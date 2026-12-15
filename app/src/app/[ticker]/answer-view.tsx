@@ -54,7 +54,7 @@ function NoQuote({ onRetry, pending }: { onRetry: () => void; pending: boolean }
 }
 
 /** The ticket's main side: the figure, no buyer, or the wire being down. */
-function Result({ answer, reload, pending }: { answer: Answer; reload: () => void; pending: boolean }) {
+function Result({ answer, reload, pending, onTry }: { answer: Answer; reload: () => void; pending: boolean; onTry: (amount: number) => void }) {
   const { quote, amount } = answer;
   switch (quote.kind) {
     case "ok": {
@@ -72,6 +72,18 @@ function Result({ answer, reload, pending }: { answer: Answer; reload: () => voi
       );
     }
     case "cant_sell": {
+      if (quote.code === "TOO_BIG") {
+        const smaller = amount > 10_000 ? 10_000 : 1_000;
+        return (
+          <div className="state-in">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="print state-art" src="/art/state-cant-sell-v2-ink@2x.webp" width={120} height={120} alt="" aria-hidden="true" />
+            <p className="t-stub risk">Too big for today&rsquo;s market.</p>
+            <p className="t-small">No one on Solana can buy {usdAmount(amount)} of {answer.ticker} right now.</p>
+            <button type="button" className="btn small" onClick={() => onTry(smaller)} aria-disabled={pending || undefined}>Try {usdAmount(smaller)}</button>
+          </div>
+        );
+      }
       const next = nextStep(quote.code, amount);
       return (
         <div className="state-in">
@@ -260,7 +272,7 @@ function BackRows({ answer, day }: { answer: Answer; day: string }) {
 /** What the box shows for an amount: "1,000,000", "12.50". */
 const amountText = (amount: number) => usdAmount(amount).slice(1);
 
-export function AnswerView({ initial, site, fridayDate, headline }: { initial: Answer; site: string; fridayDate: string | null; headline: string }) {
+export function AnswerView({ initial, site, fridayDate, headline, notice = null }: { initial: Answer; site: string; fridayDate: string | null; headline: string; notice?: string | null }) {
   const day = refDay(fridayDate);
   const [answer, setAnswer] = useState(initial);
   const [text, setText] = useState(amountText(initial.amount));
@@ -341,6 +353,7 @@ export function AnswerView({ initial, site, fridayDate, headline }: { initial: A
 
       <div className="answer-block">
       <MarketHead className="t-head head" initial={headline} />
+      {notice && <p className="t-small amount-note" role="status">{notice}</p>}
 
       <div className={`deal-wrap${pending ? " is-pending" : ""}`}>
         {stale && quoted && <Stale time={dayTime(quote.quotedAt)} onRefresh={reload} pending={pending} />}
@@ -362,7 +375,7 @@ export function AnswerView({ initial, site, fridayDate, headline }: { initial: A
                   </select>
                 </label>
                 </p>
-                {reachError ? <NoQuote onRetry={reload} pending={pending} /> : slow ? <Press /> : <Result answer={answer} reload={reload} pending={pending} />}
+                {reachError ? <NoQuote onRetry={reload} pending={pending} /> : slow ? <Press /> : <Result answer={answer} reload={reload} pending={pending} onTry={(n) => { setText(amountText(n)); load(n); }} />}
               </div>
               <hr className="perf cut" />
               <form className="stub" onSubmit={onSubmit} noValidate>

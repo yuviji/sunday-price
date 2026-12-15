@@ -1126,3 +1126,4 @@ details.fine-print[open]::details-content { block-size: auto; opacity: 1; }
 .s-size:hover { color: var(--ink); }
 .stock-page .s-sec { border-top: 0; padding-top: 0; }
 @media (min-width: 900px) { .cert { width: 400px; padding: var(--s-8); } .cert .t-mid { font-size: 64px; } .certs .next-links { margin-left: 0; } }
+.answer-page .amount-note { margin: 0 0 var(--s-6); color: var(--brown); }

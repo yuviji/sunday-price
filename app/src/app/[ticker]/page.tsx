@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { getAnswer } from "@/lib/answer.ts";
 import { DEFAULT_AMOUNT, TICKERS, isTicker } from "@/lib/constants.ts";
+import { parseAmount, usdAmount } from "@/lib/format.ts";
 import { fridayDateLabel } from "@/lib/friday.ts";
 import { marketHeadline } from "@/lib/market.ts";
 import { checkAmount, queryString } from "@/lib/request.ts";
@@ -23,6 +24,13 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   return shareMetadata(ticker, checked.ok ? checked.amount : DEFAULT_AMOUNT, one(q.at), one(q.f), one(q.s));
 }
 
+/** A bad ?amount= never fails silently: the default ticket shows, with one line saying why. */
+function amountNotice(typed: string, message: string): string {
+  const shown = typed.length > 12 ? `${typed.slice(0, 12)}\u2026` : typed;
+  const showing = `Showing ${usdAmount(DEFAULT_AMOUNT)}.`;
+  return parseAmount(typed) === null ? `${showing} \u201c${shown}\u201d isn\u2019t an amount.` : `${showing} ${message}`;
+}
+
 export default async function TickerPage({ params, searchParams }: Props) {
   const { ticker: raw } = await params;
   const q = await searchParams;
@@ -34,5 +42,5 @@ export default async function TickerPage({ params, searchParams }: Props) {
   const checked = checkAmount(one(q.amount));
   const amount = checked.ok ? checked.amount : DEFAULT_AMOUNT;
   const answer = await getAnswer(raw, amount);
-  return <AnswerView initial={answer} site={siteUrl()} fridayDate={fridayDateLabel()} headline={marketHeadline(Date.now())} />;
+  return <AnswerView initial={answer} site={siteUrl()} fridayDate={fridayDateLabel()} headline={marketHeadline(Date.now())} notice={checked.ok ? null : amountNotice(one(q.amount) ?? "", checked.message)} />;
 }
