@@ -13,6 +13,7 @@ import { holdingsHref, parseSource } from "@/lib/source.ts";
 import { DecideView } from "./decide-view.tsx";
 
 const TITLE = "Sell or keep";
+const titleFor = (t: string) => `Sell or keep your ${t}`;
 export const dynamic = "force-dynamic";
 
 type Props = { params: Promise<{ ticker: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
@@ -25,11 +26,11 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const q = await searchParams;
   const parsed = parseSource(one(q.wallet));
   if (!isTicker(ticker)) return { title: TITLE };
-  if (!parsed.ok) return { ...genericMetadata(ticker), title: TITLE };
+  if (!parsed.ok) return { ...genericMetadata(ticker), title: titleFor(ticker), description: `The exact sale Jupiter would build for your ${ticker}. Nothing is sent.` };
   const result = await getHoldings(parsed.source, ticker);
   const holding = result.ok ? (result.holdings[0] ?? null) : null;
   const amount = holding?.friday.ok ? shareAmount(holding.friday.usd) : null;
-  return { ...(amount === null ? genericMetadata(ticker) : shareMetadata(ticker, amount, one(q.at), one(q.f), one(q.s))), title: TITLE };
+  return { ...(amount === null ? genericMetadata(ticker) : shareMetadata(ticker, amount, one(q.at), one(q.f), one(q.s))), title: titleFor(ticker), description: `The exact sale Jupiter would build for your ${ticker}. Nothing is sent.` };
 }
 
 export default async function DecidePage({ params, searchParams }: Props) {

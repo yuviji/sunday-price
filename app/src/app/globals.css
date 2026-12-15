@@ -964,3 +964,50 @@ details.fine-print[open]::details-content { block-size: auto; opacity: 1; }
   .d-keep { flex: none; }
   .decide .fine-print { left: var(--s-24); width: 640px; }
 }
+
+/* ================= Holdings (/holdings): certificates over the envelope (the open envelope is P1) ================= */
+.page.holdings { max-width: none; padding: var(--s-8) var(--pad) var(--s-24); }
+.holdings .head { margin-bottom: var(--s-2); }
+.h-to { color: var(--brown); margin-bottom: var(--s-6); }
+.certs { display: flex; flex-wrap: wrap; gap: var(--s-6) var(--s-4); position: relative; z-index: 0; }
+.certs li:nth-child(3n+1) .cert { transform: rotate(-3deg); }
+.certs li:nth-child(3n+2) .cert { transform: rotate(-1deg); }
+.certs li:nth-child(3n) .cert { transform: rotate(4deg); }
+.cert { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-2); width: 168px; padding: var(--s-4) var(--s-5) var(--s-5); color: var(--ink); text-decoration: none; }
+.cert::before, .cert::after { display: none; }
+.cert .t-mid { font-size: 24px; }
+.cert:hover .t-mid { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.h-label-slip { position: relative; z-index: 1; max-width: 440px; margin-top: var(--s-10); padding: var(--s-4) var(--s-5); background: var(--stock); box-shadow: var(--lift-1); transform: rotate(-2deg); }
+.h-field { display: flex; align-items: center; gap: var(--s-3); border-bottom: 1.5px solid var(--ink); }
+.h-field.field-error { border-color: var(--risk); }
+.h-field input { flex: 1; min-width: 0; height: 44px; border: 0; background: none; outline: none; }
+.h-field input::placeholder { color: var(--brown); opacity: 1; }
+.h-bad { margin-top: var(--s-3); color: var(--risk); }
+.h-envelope { width: 280px; margin-top: calc(var(--s-6) * -1); }
+.h-empty-art { width: 200px; }
+.holdings .fine-print { position: absolute; top: calc(100% + var(--s-24)); left: var(--pad); right: var(--pad); margin: 0; }
+@media (min-width: 900px) {
+  .page.holdings { padding: var(--s-30) var(--s-24) var(--s-16); }
+  .cert { width: 240px; padding: var(--s-5) var(--s-6) var(--s-6); }
+  .cert .t-mid { font-size: 40px; }
+  .h-envelope { position: absolute; right: var(--s-24); top: var(--s-30); width: 380px; margin: 0; }
+  .holdings .fine-print { left: var(--s-24); width: 640px; }
+}
+
+/* ================= Lone states: 404 and the route error ================= */
+.page.lone { max-width: none; min-height: calc(100dvh - var(--dock-h) - var(--dock-gap) - var(--s-6)); display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-6); padding: var(--s-8) var(--pad) var(--s-12); }
+.lone .lone-art { width: 200px; }
+.lone .link { display: inline-flex; align-items: center; min-height: 44px; }
+@media (min-width: 900px) { .page.lone { padding: var(--s-16) var(--s-24); } .lone .lone-art { width: 280px; } }
+
+/* ================= /stocks, /stocks/[symbol], /record: headline, one credit (wall, deck and tally are P1) ================= */
+.page.stocks, .page.stock-page, .page.record { padding-top: var(--s-8); padding-bottom: var(--s-24); }
+.stocks .head, .record .head, .stock-page .h-head { margin-bottom: var(--s-6); }
+.b-split { margin: var(--s-3) 0; }
+.s-lead { container-type: inline-size; }
+.s-lead-fig { font-size: clamp(56px, 18cqw, 148px); }
+.s-more .link { display: inline-flex; align-items: center; min-height: 44px; }
+@media (min-width: 900px) {
+  .page.stocks, .page.stock-page, .page.record { padding-top: var(--s-30); padding-left: var(--s-24); padding-right: var(--s-24); max-width: none; }
+  .stocks .head, .record .head, .stock-page .h-head { margin-bottom: var(--s-10); }
+}

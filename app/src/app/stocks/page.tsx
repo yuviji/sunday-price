@@ -1,12 +1,15 @@
 // Every xStock on Solana, deepest on-chain market first: CoinGecko's price and 24h move, GeckoTerminal's pool money and volume.
 import type { Metadata } from "next";
-import { CREDIT, GT_CREDIT, NOT_FOR_US } from "@/lib/constants.ts";
 import { dayTime, usd, usdCompact } from "@/lib/format.ts";
 import { signedPct } from "@/lib/record.ts";
 import { cachedBoard, plainName, type BoardRow } from "@/lib/xstocks.ts";
-import { Icon } from "../glyph.tsx";
+import { Credit } from "../credit.tsx";
 
-export const metadata: Metadata = { title: "Every stock token on Solana", description: "Every xStock on Solana, ranked by the money in its pools." };
+export async function generateMetadata(): Promise<Metadata> {
+  const board = await cachedBoard();
+  const n = board.ok ? board.rows.length : null;
+  return { title: "Every stock token on Solana", description: n ? `${n} tokenized stocks on Solana, deepest pools first.` : "Tokenized stocks on Solana, deepest pools first." };
+}
 export const dynamic = "force-dynamic";
 
 const money = (v: number | null) => (v === null ? "–" : usdCompact(v));
@@ -35,14 +38,9 @@ function Split({ rows }: { rows: BoardRow[] }) {
   const deep = known.filter((r) => (r.liquidityUsd as number) >= 100_000).length;
   const thin = known.filter((r) => (r.liquidityUsd as number) < 1_000).length;
   return (
-    <div className="b-split">
-      <p>
-        <b>{deep}</b> of {rows.length} have over $100,000 in their pools.
-      </p>
-      <p>
-        <b>{thin}</b> have under $1,000.
-      </p>
-    </div>
+    <p className="b-split t-slip">
+      {deep} have over $100,000 in their pools. {thin} have under $1,000.
+    </p>
   );
 }
 
@@ -76,21 +74,14 @@ export default async function StocksPage() {
   const board = await cachedBoard();
   return (
     <main className="page stocks">
-      <header className="h-head">
-        <h1 className="h-title">Every stock token on Solana</h1>
-        <p className="h-sub">The less money in a pool, the more your own sale moves its price.</p>
-      </header>
-
-      {board.ok && <Split rows={board.rows} />}
+      <h1 className="t-head head">{board.ok ? `${board.rows.length} stocks that never close.` : "Stocks that never close."}</h1>
 
       {!board.ok ? (
-        <div className="verdict verdict-error">
-          <p className="verdict-word">
-            <Icon kind="offline" />
-            No numbers right now
-          </p>
-          <p className="verdict-reason">CoinGecko didn&apos;t answer.</p>
-          <a className="secondary button-link" href="/stocks">
+        <div className="state-in">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="print state-art" src="/art/error-inkwell@2x.webp" width={140} height={140} alt="" aria-hidden="true" />
+          <p className="t-stub">CoinGecko didn&rsquo;t answer.</p>
+          <a className="btn small" href="/stocks">
             Try again
           </a>
         </div>
@@ -98,11 +89,12 @@ export default async function StocksPage() {
         <>
           <Table rows={board.rows.slice(0, TOP)} from={0} />
           {board.rows.length > TOP && (
-            <details className="fine-print b-more">
+            <details className="fine-print slip b-more">
               <summary>
-                <h2>The other {board.rows.length - TOP}</h2>
+                <h2>All {board.rows.length}</h2>
               </summary>
-              <Table rows={board.rows.slice(TOP)} from={TOP} />
+              <Split rows={board.rows} />
+              <Table rows={board.rows} from={0} />
             </details>
           )}
           <details className="fine-print">
@@ -119,11 +111,7 @@ export default async function StocksPage() {
           </details>
         </>
       )}
-      <div className="credit">
-        <p>{CREDIT}</p>
-        <p>{GT_CREDIT}</p>
-        <p>{NOT_FOR_US}</p>
-      </div>
+      <Credit also={["GeckoTerminal"]} />
     </main>
   );
 }

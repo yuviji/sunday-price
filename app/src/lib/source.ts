@@ -8,7 +8,7 @@ export type Source = { kind: "sample" } | { kind: "wallet"; address: string };
 export function parseSource(wallet: string | null | undefined): { ok: true; source: Source } | { ok: false; message: string; typed: string } {
   const typed = (wallet ?? "").trim();
   if (!typed) return { ok: true, source: { kind: "sample" } };
-  if (!isAddress(typed)) return { ok: false, typed, message: "That isn't a Solana address. It should be 32 to 44 letters and numbers." };
+  if (!isAddress(typed)) return { ok: false, typed, message: "That isn't a Solana address." };
   return { ok: true, source: { kind: "wallet", address: typed } };
 }
 

@@ -1,11 +1,12 @@
 // One xStock: what a sale pays at five sizes (live Jupiter quotes), and the Solana pools behind its price (GeckoTerminal).
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { CREDIT, GT_CREDIT, JUPITER_CREDIT, NOT_FOR_US, isTicker } from "@/lib/constants.ts";
+import { isTicker } from "@/lib/constants.ts";
 import { dayTime, shortAddress, usd, usdAmount, usdCompact } from "@/lib/format.ts";
 import { signedPct } from "@/lib/record.ts";
 import { cachedDepth, cachedPools, dexName, findXStock, plainName, type Depth, type Pools, type SaleStep, type XToken } from "@/lib/xstocks.ts";
 import { Icon } from "../../glyph.tsx";
+import { Credit } from "../../credit.tsx";
 
 export const dynamic = "force-dynamic";
 
@@ -13,12 +14,13 @@ type Props = { params: Promise<{ symbol: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const t = findXStock(decodeURIComponent((await params).symbol));
-  return t ? { title: `${t.symbol}: what a sale pays`, description: `What selling ${t.symbol} pays at $100 to $100,000, and the Solana pools behind its price.` } : {};
+  return t ? { title: `${t.symbol}: what a sale pays`, description: `What selling ${t.symbol} pays, from $100 to $100,000.` } : {};
 }
 
 /** The biggest size Jupiter could quote: the page's one number. */
 function lead(steps: SaleStep[]): SaleStep | null {
-  return [...steps].reverse().find((s) => s.quote.kind === "ok" && s.vsSmallPct !== null) ?? null;
+  const ok = (s: SaleStep) => s.quote.kind === "ok" && s.vsSmallPct !== null;
+  return steps.find((s) => s.size === 1_000 && ok(s)) ?? [...steps].reverse().find(ok) ?? null;
 }
 
 function Curve({ t, depth }: { t: XToken; depth: Depth }) {
@@ -55,11 +57,9 @@ function Curve({ t, depth }: { t: XToken; depth: Depth }) {
     <>
       {top && top.size > 100 && top.quote.kind === "ok" && (
         <div className="s-lead">
-          <p className="s-lead-label">Sell {usdAmount(top.size)} of it, get</p>
-          <p className="s-lead-fig">{usd(top.quote.outUsdc)}</p>
-          <p className="s-lead-note">
-            {Math.abs(top.vsSmallPct as number) < 0.05 ? "The same per token as a $100 sale." : `${signedPct(top.vsSmallPct as number).replace("+", "")} per token against a $100 sale.`}
-          </p>
+          <p className="t-small">Sell {usdAmount(top.size)} of {t.symbol}, get</p>
+          <p className="s-lead-fig t-fig">{usd(top.quote.outUsdc)}</p>
+          {Math.abs(top.vsSmallPct as number) >= 0.05 && <p className="t-small">{signedPct(top.vsSmallPct as number).replace("+", "")} per token against a $100 sale.</p>}
         </div>
       )}
       <table className="s-curve">
@@ -132,7 +132,7 @@ function PoolList({ pools }: { pools: Pools }) {
         </table>
       </div>
       <p className="s-note">
-        {pools.pools.length > shown.length ? `Biggest ${shown.length} of ${pools.pools.length}. ` : ""}GeckoTerminal, {dayTime(pools.at)}.
+        {pools.pools.length > shown.length ? `${shown.length} biggest of ${pools.pools.length} pools. ` : ""}GeckoTerminal, {dayTime(pools.at)}.
       </p>
     </>
   );
@@ -148,15 +148,10 @@ export default async function StockPage({ params }: Props) {
   return (
     <main className="page stock-page">
       <header className="h-head">
-        <p className="s-back">
-          <a href="/stocks">All stock tokens</a>
-        </p>
-        <h1 className="h-title">
-          {plainName(t.name)} <span className="s-sym">{t.symbol}</span>
-        </h1>
+        <h1 className="t-head">{plainName(t.name)}</h1>
       </header>
       <section className="s-sec" aria-labelledby="sizes">
-        <h2 id="sizes" className="s-h">What a sale pays</h2>
+        <h2 id="sizes" className="sr-only">What a sale pays</h2>
         <Curve t={t} depth={depth} />
       </section>
       <details className="fine-print s-sec">
@@ -167,16 +162,10 @@ export default async function StockPage({ params }: Props) {
       </details>
       {covered && (
         <p className="s-more">
-          <a href={`/${t.symbol}`}>Friday&apos;s amount, sold now</a>
-          <a href="/record">Every weekend since June</a>
+          <a className="link" href={`/replay?t=${t.symbol}`}>Replay its weekends</a>
         </p>
       )}
-      <div className="credit">
-        <p>{CREDIT}</p>
-        <p>{GT_CREDIT}</p>
-        <p>{JUPITER_CREDIT}</p>
-        <p>{NOT_FOR_US}</p>
-      </div>
+      <Credit also={["GeckoTerminal", "Jupiter"]} />
     </main>
   );
 }

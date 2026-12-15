@@ -5,7 +5,8 @@ import { canSign } from "@/lib/sign.ts";
 import { parseReplayQuery } from "@/lib/replay.ts";
 import { ReplayView } from "./replay-view.tsx";
 
-export const metadata: Metadata = { title: "Weekend replay" };
+const DESCRIPTION = "Drag through 26 real weekends of on-chain prices, Friday to Monday's open.";
+export const metadata: Metadata = { title: "Replay a weekend", description: DESCRIPTION };
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 

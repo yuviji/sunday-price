@@ -1,11 +1,11 @@
 // Weekend track record: for each stock, every recorded weekend's Sunday 1:00 PM PT price against Monday 6:30 AM PT's.
 // Static: read from the replay archive at build time. Prices only, never what a sale would have paid.
 import type { Metadata } from "next";
-import { CREDIT, GT_CREDIT, NOT_FOR_US } from "@/lib/constants.ts";
+import { Credit } from "../credit.tsx";
 import { allRecords, signedPct, signedUsd, type RecordWeekend, type TickerRecord } from "@/lib/record.ts";
 import { MONDAY_LABEL, REPLAY_DEFAULT_AMOUNT, replayHref, SOURCE_LINE, STOCK_NAMES, SUNDAY_LABEL, weekendLong } from "@/lib/replay.ts";
 
-export const metadata: Metadata = { title: "Sunday or Monday", description: "Every weekend since June: did Sunday's on-chain price beat Monday's open?" };
+export const metadata: Metadata = { title: "Sunday or Monday: 26 weekends", description: "How often selling on Sunday beat waiting for Monday's open, stock by stock." };
 
 const SKIP_TEXT = { no_monday: "no trade at 6:30 AM PT", stale_sunday: "Sunday's last trade over an hour early", stale_monday: "Monday's last trade over an hour early" } as const;
 
@@ -78,20 +78,18 @@ export default function RecordPage() {
   const records = allRecords();
   return (
     <main className="page record">
-      <header className="h-head">
-        <h1 className="h-title">Sunday or Monday?</h1>
-        <p className="h-sub">Sunday 1:00 PM PT against Monday 6:30 AM PT, every weekend since June. Bar up: keeping paid more.</p>
-      </header>
+      <h1 className="t-head head">Sell Sunday, or wait for Monday?</h1>
       <ul className="rec-list">
         {records.map((r) => (
           <Row key={r.ticker} r={r} />
         ))}
       </ul>
-      <details className="fine-print">
+      <details className="fine-print slip">
         <summary>
           <h2>How we count</h2>
         </summary>
         <div className="fine rec-fine">
+          <p>Sunday 1:00 PM PT against Monday 6:30 AM PT, every weekend since June. Bar up: keeping paid more.</p>
           <p>
             {SUNDAY_LABEL}, against {MONDAY_LABEL}. Prices, not sales: the pools keep no record of their depth. A weekend counts when both prices traded
             within an hour of their time; the others are rings on the strip. Dollars are $1,000 held at Sunday&apos;s price, including any change in the token&apos;s share multiplier.
@@ -99,11 +97,7 @@ export default function RecordPage() {
           <p>{SOURCE_LINE}</p>
         </div>
       </details>
-      <div className="credit">
-        <p>{CREDIT}</p>
-        <p>{GT_CREDIT}</p>
-        <p>{NOT_FOR_US}</p>
-      </div>
+      <Credit also={["GeckoTerminal"]} />
     </main>
   );
 }

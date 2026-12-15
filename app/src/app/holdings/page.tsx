@@ -1,15 +1,20 @@
 // Holdings (scope B flow 2): the sample basket by default, or any wallet pasted as ?wallet=, read-only.
 // Every figure is live: CoinGecko's price, Jupiter's quote for the whole balance, and Friday's on-chain price.
 import type { Metadata } from "next";
-import { CREDIT, FRIDAY_LABEL, GT_CREDIT, JUPITER_CREDIT, TICKERS, UNAVAILABLE } from "@/lib/constants.ts";
+import { FRIDAY_LABEL, SAMPLE_WALLET, UNAVAILABLE } from "@/lib/constants.ts";
 import { shortAddress, tokenCount, usd } from "@/lib/format.ts";
 import { type Holding, getHoldings } from "@/lib/holdings.ts";
 import { holdingsHref, parseSource, type Source } from "@/lib/source.ts";
-import { NOT_FOR_US, STOCK_NAMES } from "@/lib/replay.ts";
+import { STOCK_NAMES } from "@/lib/replay.ts";
 import { AVERAGE_LINE } from "@/lib/copy.ts";
-import { Icon } from "../glyph.tsx";
+import { Credit } from "../credit.tsx";
 
-export const metadata: Metadata = { title: "Holdings" };
+const TITLE = "What's in your wallet";
+const DESCRIPTION = "Paste a Solana address to see what each tokenized stock in it sells for right now.";
+export const metadata: Metadata = { title: TITLE, description: DESCRIPTION, openGraph: { title: TITLE, description: DESCRIPTION }, twitter: { title: TITLE, description: DESCRIPTION } };
+
+const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six"];
+const countWord = (n: number) => WORDS[n] ?? String(n);
 export const dynamic = "force-dynamic";
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
@@ -18,41 +23,19 @@ const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
 function Selling({ h }: { h: Holding }) {
   const q = h.quote;
-  if (q.kind === "ok") return <p className="h-fig">{usd(q.outUsdc)}</p>;
-  if (q.kind === "cant_sell") {
-    return (
-      <p className="h-fig h-word verdict-risk">
-        <Icon kind="blocked" />
-        Can&apos;t sell
-      </p>
-    );
-  }
-  return <p className="h-fig h-word h-quiet">No quote right now</p>;
+  if (q.kind === "ok") return <p className="t-mid">{usd(q.outUsdc)}</p>;
+  if (q.kind === "cant_sell") return <p className="t-stub risk">No buyer right now.</p>;
+  return <p className="t-stub">The wire&rsquo;s down.</p>;
 }
 
-/** One figure per row: what selling pays. Market price and Friday sit under it, small, never beside it. The first row is the page's hero. */
-/** One figure per row: what selling pays. Market price and Friday share one small line under it, never beside it. The first row is the page's hero. */
-function Row({ h, source, first }: { h: Holding; source: Source; first: boolean }) {
-  const market = h.marketUsd === null ? "Market price missing" : `Market ${usd(h.marketUsd)}`;
-  const friday = h.friday.ok ? `Friday ${usd(h.friday.usd)}` : UNAVAILABLE;
+/** One certificate per stock: the ticker, "sells for", the figure. The whole card opens sell or keep. */
+function Row({ h, source }: { h: Holding; source: Source }) {
   return (
-    <li className={first ? "h-first" : undefined}>
-      <a className="h-row" href={holdingsHref(source, h.ticker)}>
-        <p className="h-name">
-          {h.image ? <img className="h-coin" src={h.image} alt="" width={22} height={22} /> : <span className="h-coin coin-empty" aria-hidden="true" />}
-          <b>
-            {tokenCount(h.shares)} {h.ticker}
-          </b>{" "}
-          <span>{STOCK_NAMES[h.ticker]}</span>
-        </p>
-        {first && <p className="h-label">What selling pays</p>}
+    <li>
+      <a className="ticket cert" href={holdingsHref(source, h.ticker)} aria-label={`${tokenCount(h.shares)} ${h.ticker} (${STOCK_NAMES[h.ticker]}): sell or keep`}>
+        <span className="chip-pick">{h.ticker}</span>
+        <p className="t-small">sells for</p>
         <Selling h={h} />
-        <p className="h-small">
-          {market} · <span className="nowrap">{friday}</span>
-        </p>
-        <p className="h-go">
-          Sell or keep
-        </p>
       </a>
     </li>
   );
@@ -67,79 +50,67 @@ export default async function HoldingsPage({ searchParams }: Props) {
 
   return (
     <main className="page holdings">
-      <header className="h-head">
-        <h1 className="h-title">{wallet ? `Wallet ${shortAddress(source.address)}` : "Holdings"}</h1>
-        <p className="h-sub">
-          {wallet ? "Read from Solana just now." : "What selling pays now, next to Friday."}
-        </p>
-        <p className="h-key">
-          Market = CoinGecko&apos;s price
-          <br />
-          Friday = {FRIDAY_LABEL}
-        </p>
-      </header>
+      <h1 className="t-head head">
+        {result.ok && result.holdings.length > 0 ? `${countWord(result.holdings.length)} ${result.holdings.length === 1 ? "stock" : "stocks"} inside.` : "What\u2019s in the envelope?"}
+      </h1>
+      <p className="h-to t-slip">
+        To: {wallet ? shortAddress(source.address) : `${shortAddress(SAMPLE_WALLET)} (test wallet)`}
+      </p>
 
       {!result.ok ? (
-        <div className="verdict verdict-error">
-          <p className="verdict-word">
-            <Icon kind="offline" />
-            No numbers right now
-          </p>
-          <p className="verdict-reason">{result.reason}</p>
-          <a className="secondary button-link" href={holdingsHref(source)}>
+        <div className="state-in">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="print state-art" src="/art/error-inkwell@2x.webp" width={140} height={140} alt="" aria-hidden="true" />
+          <p className="t-stub">The wire&rsquo;s down.</p>
+          <a className="btn small" href={holdingsHref(source)}>
             Try again
           </a>
         </div>
       ) : result.holdings.length === 0 ? (
-        <div className="h-empty-wrap">
+        <div className="state-in">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-<img className="state-art" src="/art/empty-holdings.webp" width={512} height={512} alt="" aria-hidden="true" />
-        <p className="h-empty">This wallet holds none of the six stock tokens we cover: {TICKERS.join(", ")}.</p>
+          <img className="print state-art h-empty-art" src="/art/empty-holdings-ink@2x.webp" width={200} height={200} alt="" aria-hidden="true" />
+          <p className="t-stub">No stocks in this wallet.</p>
+          <a className="link" href="/holdings">
+            Try a test wallet
+          </a>
         </div>
       ) : (
-        <ul className="h-list">
-          {result.holdings.map((h, i) => (
-            <Row key={h.ticker} h={h} source={source} first={i === 0} />
+        <ul className="certs">
+          {result.holdings.map((h) => (
+            <Row key={h.ticker} h={h} source={source} />
           ))}
         </ul>
       )}
-      {result.ok && result.coinMissing && <p className="h-note">{result.coinMissing}</p>}
+      {result.ok && result.coinMissing && <p className="t-small">{result.coinMissing}</p>}
 
-      <form className="h-wallet" action="/holdings" method="get">
-        <label htmlFor="wallet">{wallet ? "Read another wallet" : "Or read your own wallet"}</label>
-        <div className="ask-row">
-          <div className={`field${parsed.ok ? "" : " field-error"}`}>
-            <input
-              id="wallet"
-              name="wallet"
-              placeholder="Paste a Solana address"
-              defaultValue={parsed.ok ? (wallet ? source.address : "") : parsed.typed}
-              autoComplete="off"
-              autoCapitalize="off"
-              spellCheck={false}
-              aria-invalid={parsed.ok ? undefined : true}
-              aria-describedby={parsed.ok ? "wallet-help" : "wallet-error"}
-            />
-          </div>
-          <button type="submit" className="outline">Read wallet</button>
+      <form className="h-label-slip" action="/holdings" method="get">
+        <div className={`h-field${parsed.ok ? "" : " field-error"}`}>
+          <input
+            id="wallet"
+            name="wallet"
+            className="t-slip"
+            aria-label="Solana address"
+            placeholder="Paste a Solana address"
+            defaultValue={parsed.ok ? (wallet ? source.address : "") : parsed.typed}
+            autoComplete="off"
+            autoCapitalize="off"
+            spellCheck={false}
+            aria-invalid={parsed.ok ? undefined : true}
+            aria-describedby={parsed.ok ? undefined : "wallet-error"}
+          />
+          <button type="submit" className="btn small">Open</button>
         </div>
-        {parsed.ok ? (
-          <p id="wallet-help" className="h-help">
-            We only read balances from Solana. No connecting, no signing.
-          </p>
-        ) : (
-          <p id="wallet-error" className="ask-error" role="alert">
+        {!parsed.ok && (
+          <p id="wallet-error" className="slip t-slip h-bad" role="alert">
             {parsed.message}
           </p>
         )}
-        {wallet && (
-          <p className="h-help">
-            <a href="/holdings">Clear wallet</a>
-          </p>
-        )}
       </form>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className="print h-envelope" src="/art/holdings-envelope@2x.webp" width={520} height={520} alt="" aria-hidden="true" />
 
-      <details className="fine-print">
+      <details className="fine-print slip t-slip">
         <summary><h2 id="h-fine-title">Where these numbers come from</h2></summary>
         <div className="how">
           <p>
@@ -159,12 +130,7 @@ export default async function HoldingsPage({ searchParams }: Props) {
         </div>
       </details>
 
-      <div className="credit">
-        <p>{CREDIT}</p>
-        <p>{GT_CREDIT}</p>
-        <p>{JUPITER_CREDIT}</p>
-        <p>{NOT_FOR_US}</p>
-      </div>
+      <Credit also={["Jupiter"]} />
     </main>
   );
 }
