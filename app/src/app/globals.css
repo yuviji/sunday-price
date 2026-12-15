@@ -684,3 +684,9 @@ details.fine-print[open]::details-content { block-size: auto; opacity: 1; }
 .b-split { margin-top: 20px; font-size: var(--t-then); line-height: 1.25; font-weight: 600; }
 .b-split b { font-size: var(--t-word); line-height: 1; font-weight: 800; letter-spacing: -0.03em; margin-right: 4px; }
 .b-split p + p { margin-top: 8px; color: var(--risk-ink); }
+@media (max-width: 599px) {
+  .s-pools { min-width: 0; }
+  .s-pools tr > :nth-child(4), .s-pools tr > :nth-child(5), .s-pools tbody th .mono { display: none; }
+  .stock-page .b-scroll { margin-inline: 0; padding-inline: 0; }
+  .s-pools th, .s-pools td { padding-left: 10px; }
+}
