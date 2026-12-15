@@ -11,6 +11,7 @@ import { dayTime, ptTime, quotedLine, routeVenues } from "@/lib/format.ts";
 import { money, moneyFloor } from "../../../ui/fmt.ts";
 import { Button, ButtonLink } from "../../../ui/Button.tsx";
 import { Header } from "../../../ui/Header.tsx";
+import { Notice, useNotice } from "../../../ui/Notice.tsx";
 import type { Holding } from "@/lib/holdings.ts";
 import { NOTHING_SENT, noTransactionPanel, notSentPanel, type Panel } from "@/lib/not-sent.ts";
 import { holdingsHref, type Source } from "@/lib/source.ts";
@@ -72,6 +73,7 @@ export function DecideView({ site, fridayDate, ticker, source, signer, image, ho
     quote?.kind === "ok" && quote.minOutUsdcRaw ? { outUsdc: quote.outUsdc, minRaw: quote.minOutUsdcRaw, quotedAt: quote.quotedAt, moved: false } : null,
   );
   const [build, setBuild] = useState<Build>({ state: "idle" });
+  const notice = useNotice();
   const [now, setNow] = useState<number | null>(null);
   const panelRef = useRef<HTMLElement>(null);
   const back = holdingsHref(source);
@@ -102,6 +104,7 @@ export function DecideView({ site, fridayDate, ticker, source, signer, image, ho
         // The price moved below what the button promised: nothing was built. Show the new minimum; a second press builds.
         const moved = body as unknown as Moved;
         setLive({ outUsdc: dollars(moved.outUsdcRaw), minRaw: moved.minOutUsdcRaw, quotedAt: moved.quotedAt, moved: true });
+        notice.show({ text: `The price moved. Now at least ${moneyFloor(dollars(moved.minOutUsdcRaw))}.`, tone: "error" });
         setBuild({ state: "idle" });
         return;
       }
@@ -162,11 +165,6 @@ export function DecideView({ site, fridayDate, ticker, source, signer, image, ho
                     </Button>
                   </div>
                 )}
-                {live.moved && (
-                  <p className="t-stub risk" role="status">
-                    The price moved. Now at least {moneyFloor(dollars(live.minRaw))}.
-                  </p>
-                )}
                 <Button
                   variant="primary"
                   className="d-sell-btn"
@@ -177,6 +175,7 @@ export function DecideView({ site, fridayDate, ticker, source, signer, image, ho
                 >
                   {build.state === "building" ? "Building the sale" : buttonLabel(dollars(live.minRaw))}
                 </Button>
+                <Notice msg={notice.msg} />
                 <ButtonLink className="d-keep" href={ticketsFit && tickets ? tickets.keep : back}>
                   Keep till Monday
                 </ButtonLink>
