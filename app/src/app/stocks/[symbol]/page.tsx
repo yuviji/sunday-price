@@ -31,7 +31,7 @@ function Curve({ t, depth }: { t: XToken; depth: Depth }) {
             No real market
           </p>
           <p className="verdict-reason">
-            Jupiter prices {t.symbol} at {usd(depth.priceUsd)}, but selling $100 of it at that price would pay {usd(depth.paysFor100)}. Quoted {dayTime(depth.quotedAt)}.
+            Jupiter prices {t.symbol} at {usd(depth.priceUsd)}. Selling $100 of it pays {usd(depth.paysFor100)}. Quoted {dayTime(depth.quotedAt)}.
           </p>
         </div>
       );
@@ -91,15 +91,14 @@ function Curve({ t, depth }: { t: XToken; depth: Depth }) {
         </tbody>
       </table>
       <p className="s-note">
-        Each row sells as many tokens as the dollar amount buys at the $100 sale&apos;s rate, so the drop down the column is the sale moving the price as it
-        fills. Live Jupiter quotes, USDC out, 0.5% slippage, {dayTime(depth.quotedAt)}. A quote, not a sale.
+        Live Jupiter quotes, {dayTime(depth.quotedAt)}. Each row sells the tokens its dollars buy at the $100 rate, so the drop is your sale moving the price.
       </p>
     </>
   );
 }
 
 function PoolList({ pools }: { pools: Pools }) {
-  if (!pools.ok) return <p className="s-note">GeckoTerminal did not answer, so no pools are listed.</p>;
+  if (!pools.ok) return <p className="s-note">GeckoTerminal didn&apos;t answer.</p>;
   if (!pools.pools.length) return <p className="s-note">GeckoTerminal lists no Solana pools for this token.</p>;
   const shown = pools.pools.slice(0, 6);
   return (
@@ -112,7 +111,7 @@ function PoolList({ pools }: { pools: Pools }) {
               <th scope="col">Exchange</th>
               <th scope="col">In the pool</th>
               <th scope="col">Traded 24h</th>
-              <th scope="col">Sells · buys 24h</th>
+              <th scope="col">Sells, buys 24h</th>
             </tr>
           </thead>
           <tbody>
@@ -126,14 +125,14 @@ function PoolList({ pools }: { pools: Pools }) {
                 <td>{dexName(p.dex)}</td>
                 <td>{p.reserveUsd === null ? "–" : usdCompact(p.reserveUsd)}</td>
                 <td>{p.volume24hUsd === null ? "–" : usdCompact(p.volume24hUsd)}</td>
-                <td>{p.sells24h === null ? "–" : `${p.sells24h.toLocaleString("en-US")} · ${(p.buys24h ?? 0).toLocaleString("en-US")}`}</td>
+                <td>{p.sells24h === null ? "–" : `${p.sells24h.toLocaleString("en-US")}, ${(p.buys24h ?? 0).toLocaleString("en-US")}`}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
       <p className="s-note">
-        {pools.pools.length > shown.length ? `The ${shown.length} biggest of ${pools.pools.length} pools. ` : ""}GeckoTerminal, {dayTime(pools.at)}.
+        {pools.pools.length > shown.length ? `Biggest ${shown.length} of ${pools.pools.length}. ` : ""}GeckoTerminal, {dayTime(pools.at)}.
       </p>
     </>
   );
@@ -160,10 +159,12 @@ export default async function StockPage({ params }: Props) {
         <h2 id="sizes" className="s-h">What a sale pays</h2>
         <Curve t={t} depth={depth} />
       </section>
-      <section className="s-sec" aria-labelledby="pools">
-        <h2 id="pools" className="s-h">Where it trades</h2>
+      <details className="fine-print s-sec">
+        <summary>
+          <h2 className="s-h">Where it trades</h2>
+        </summary>
         <PoolList pools={pools} />
-      </section>
+      </details>
       {covered && (
         <p className="s-more">
           <a href={`/${t.symbol}`}>Friday&apos;s amount, sold now</a>

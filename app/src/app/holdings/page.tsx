@@ -70,7 +70,7 @@ export default async function HoldingsPage({ searchParams }: Props) {
       <header className="h-head">
         <h1 className="h-title">{wallet ? `Wallet ${shortAddress(source.address)}` : "Holdings"}</h1>
         <p className="h-sub">
-          {wallet ? "Read from Solana just now. What selling pays, next to Friday." : "What selling pays now, next to Friday."}
+          {wallet ? "Read from Solana just now." : "What selling pays now, next to Friday."}
         </p>
         <p className="h-key">
           Market = CoinGecko&apos;s price
@@ -147,7 +147,7 @@ export default async function HoldingsPage({ searchParams }: Props) {
           </p>
           <p>
             <b>What selling pays</b> is Jupiter&apos;s live quote, in USDC (a digital dollar), for the whole balance at once. Jupiter looks across
-            Solana&apos;s exchanges for the best price. It&apos;s only a quote: nothing is bought or sold here.
+            Solana&apos;s exchanges for the best price. Nothing is bought or sold.
           </p>
           <p>
             <b>On Friday</b> is the same tokens at the last trade on Solana before 1:00 PM PT Friday, from GeckoTerminal&apos;s one-minute data, labelled {FRIDAY_LABEL}.{" "}

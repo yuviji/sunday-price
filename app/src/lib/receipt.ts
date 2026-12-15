@@ -115,7 +115,7 @@ export async function openReceipt(ticket: Ticket | null, sig: string | null | un
 export const FINE_RULE = glue(
   "Keeping is your tokens times the on-chain price at 6:30 AM PT Monday: the 6:30 one-minute candle on the deepest USDC pool. It is a price, not what a sale would pay, and not the stock's open. If nothing traded in that minute we show no figure.",
 );
-export const HINDSIGHT = "This is hindsight at your size, not advice and not a proof. The signature shows only that the link came from us.";
+export const HINDSIGHT = "Hindsight at your size. The signature proves only that the link came from us.";
 
 /** One fine-print paragraph: text around an optional link. */
 export type Para = { before?: string; link?: { text: string; href: string }; after?: string };

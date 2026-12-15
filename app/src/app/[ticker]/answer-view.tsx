@@ -189,9 +189,9 @@ function How({ answer }: { answer: Answer }) {
     lead: "Selling it now.",
     body:
       quote.kind === "ok"
-        ? `We ask Jupiter what ${bag} sells for in USDC, a digital dollar. Jupiter looks across Solana's exchanges for the best price.${route} It's only a quote. Nothing is bought or sold.`
+        ? `We ask Jupiter what ${bag} sells for in USDC, a digital dollar. Jupiter looks across Solana's exchanges for the best price.${route} Nothing is bought or sold.`
         : quote.kind === "cant_sell"
-          ? `We asked Jupiter to sell ${bag} for USDC, a digital dollar. It found no way to do it. Nothing is bought or sold here.`
+          ? `We asked Jupiter to sell ${bag} for USDC, a digital dollar. It found no way to do it.`
           : "We ask Jupiter for a live quote in USDC, a digital dollar. It didn't answer this time.",
   });
 
@@ -297,7 +297,7 @@ export function AnswerView({ initial, site, fridayDate }: { initial: Answer; sit
 
   return (
     <main className="page">
-      {fixture && <p className="test-tag">TEST STATE · {FIXTURE_NOTE[fixture]}</p>}
+      {fixture && <p className="test-tag">Test state: {FIXTURE_NOTE[fixture]}</p>}
 
       <div className="hero">
         <h1 className="top">

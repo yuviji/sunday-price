@@ -18,7 +18,7 @@ test("credit lines equal capture.py CREDIT and GT_CREDIT, character for characte
   assert.equal(CREDIT, "Data by CoinGecko API · Jupiter · xStocks");
   assert.equal(GT_CREDIT, "On-chain data by GeckoTerminal");
   assert.deepEqual([...CREDIT_LINES], [CREDIT, GT_CREDIT, JUPITER_CREDIT]);
-  assert.equal(JUPITER_CREDIT, "Powered by Jupiter · Sales routed by Metis");
+  assert.equal(JUPITER_CREDIT, "Powered by Jupiter Metis");
   assert.equal(FRIDAY_FILE.credit, CREDIT);
   assert.equal(FRIDAY_FILE.onchain_credit, GT_CREDIT);
 });

@@ -95,7 +95,7 @@ export function ReceiptView({ receipt, testNote = null }: { receipt: Receipt; te
   }
   return (
     <main className="page rc">
-      {testNote && <p className="test-tag">TEST STATE · {testNote}</p>}
+      {testNote && <p className="test-tag">Test state: {testNote}</p>}
       <h1 className="rc-title">
         <span className="rc-name">{m.name}</span>
         <span className="rc-what">{m.title}</span>

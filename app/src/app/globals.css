@@ -7,6 +7,14 @@
   --pink-tint: #e8a388;
   --risk-ink: #7a1408;
   --rule: rgb(85 48 31 / 0.28);
+  --ink-deep: #0e0a08;
+  --field-wash: rgb(255 255 255 / 0.22);
+  --ink-wash: rgb(28 20 16 / 0.08);
+  --pink-line: rgb(243 178 153 / 0.3);
+  --pink-wash: rgb(243 178 153 / 0.1);
+  --pink-chip: rgb(243 178 153 / 0.18);
+  --brown-shadow: rgb(85 48 31 / 0.24);
+  --brown-line: rgb(85 48 31 / 0.4);
   --pad: 24px;
   --top: 20px;
   /* Type scale, phone. Five steps plus the figure. */
@@ -19,8 +27,9 @@
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html { background: var(--pink-pages); -webkit-text-size-adjust: 100%; }
+html { background: var(--pink-pages); -webkit-text-size-adjust: 100%; overflow-x: clip; }
 body {
+  overflow-x: clip;
   min-height: 100dvh;
   background: var(--pink-pages);
   color: var(--ink);
@@ -132,7 +141,7 @@ ul { list-style: none; }
   height: 52px;
   padding: 0 14px;
   border: 2px solid var(--ink);
-  background: rgb(255 255 255 / 0.22);
+  background: var(--field-wash);
   font-size: var(--t-then);
   font-weight: 700;
 }
@@ -151,7 +160,7 @@ ul { list-style: none; }
   white-space: nowrap;
   transition: background-color 120ms var(--ease);
 }
-.ask button[type="submit"]:hover, .secondary:hover { background: #000; }
+.ask button[type="submit"]:hover, .secondary:hover { background: var(--ink-deep); }
 .secondary { height: 44px; padding: 0 18px; }
 button[aria-disabled="true"] { cursor: progress; opacity: 0.7; }
 button:focus-visible, a:focus-visible, .stale button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
@@ -297,7 +306,6 @@ button:focus-visible, a:focus-visible, .stale button:focus-visible { outline: 3p
   background: var(--ink);
   box-shadow: 0 0 0 2px var(--pink-pages);
   pointer-events: none;
-  transition: left 140ms var(--ease);
 }
 /* Hollow for a gap, and for a drop: a solid dot under a short ink drop reads as "!". */
 .knob.is-gap, .knob.is-down { background: var(--pink-pages); border: 2px solid var(--ink); }
@@ -312,7 +320,7 @@ button:focus-visible, a:focus-visible, .stale button:focus-visible { outline: 3p
   font-weight: 750;
   white-space: nowrap;
   pointer-events: none;
-  transition: left 140ms var(--ease), transform 140ms var(--ease);
+  transition: transform 140ms var(--ease);
 }
 .readout.is-end { transform: translateX(calc(4px - 100%)); }
 /* The hover preview names its weekend, so it can be longer than the space beside its bar; it slides along instead. */
@@ -350,7 +358,7 @@ button:focus-visible, a:focus-visible, .stale button:focus-visible { outline: 3p
 .all tbody th { white-space: nowrap; }
 .all td, .all thead th + th { text-align: right; padding-right: 0; padding-left: 12px; }
 .all tbody th a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink); font-weight: 600; }
-.all tr[aria-current] { background: rgb(28 20 16 / 0.08); }
+.all tr[aria-current] { background: var(--ink-wash); }
 .t-note { color: var(--press-brown); }
 
 /* Wide screens: the answer on the left; on the right the weekend, its ‹ ›, the strip they drive and the amount. */
@@ -401,7 +409,7 @@ button:focus-visible, a:focus-visible, .stale button:focus-visible { outline: 3p
   cursor: pointer;
   transition: background-color 120ms var(--ease);
 }
-.primary:hover, .button-link:hover { background: #000; }
+.primary:hover, .button-link:hover { background: var(--ink-deep); }
 .button-link.secondary { min-height: 44px; height: auto; padding: 0 18px; }
 .mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.92em; letter-spacing: 0; white-space: nowrap; }
 
@@ -436,7 +444,7 @@ button:focus-visible, a:focus-visible, .stale button:focus-visible { outline: 3p
 .h-wallet label { display: block; margin-bottom: 8px; font-size: var(--t-small); font-weight: 700; }
 .h-wallet .field { font-size: var(--t-body); }
 .outline { height: 52px; padding: 0 22px; border: 2px solid var(--ink); background: none; color: var(--ink); font-weight: 700; cursor: pointer; white-space: nowrap; }
-.outline:hover { background: rgb(28 20 16 / 0.08); }
+.outline:hover { background: var(--ink-wash); }
 .h-wallet .field input::placeholder { color: var(--press-brown); opacity: 1; font-weight: 500; }
 .h-help { margin-top: 8px; color: var(--press-brown); font-size: var(--t-small); font-weight: 500; }
 .h-help a { display: inline-block; padding: 10px 0; font-weight: 600; }
@@ -463,14 +471,14 @@ button:focus-visible, a:focus-visible, .stale button:focus-visible { outline: 3p
 .ns-word .icon { flex: none; width: 0.8em; height: 0.8em; }
 .ns-lead { margin-top: 12px; font-size: var(--t-body); line-height: 1.35; font-weight: 700; max-width: 32em; }
 .ns-who { margin-top: 10px; font-size: var(--t-small); line-height: 1.5; max-width: 40em; opacity: 0.85; }
-.ns-list { margin-top: 20px; border-top: 1px solid rgb(243 178 153 / 0.3); }
-.ns-list > div { display: grid; grid-template-columns: 1fr; gap: 2px; padding: 10px 0; border-bottom: 1px solid rgb(243 178 153 / 0.3); }
+.ns-list { margin-top: 20px; border-top: 1px solid var(--pink-line); }
+.ns-list > div { display: grid; grid-template-columns: 1fr; gap: 2px; padding: 10px 0; border-bottom: 1px solid var(--pink-line); }
 .ns-list dt { font-size: var(--t-small); font-weight: 600; opacity: 0.75; }
 .ns-list dd { font-size: var(--t-body); font-weight: 700; line-height: 1.35; }
 .ns-list small { display: block; margin-top: 2px; font-size: var(--t-small); font-weight: 500; opacity: 0.8; }
 .ns-raw { margin-top: 16px; font-size: var(--t-small); }
 .ns-raw summary { display: flex; align-items: center; min-height: 44px; font-weight: 700; cursor: pointer; }
-.ns-raw code { display: block; max-height: 9em; overflow: auto; padding: 10px; background: rgb(243 178 153 / 0.1); font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
+.ns-raw code { display: block; max-height: 9em; overflow: auto; padding: 10px; background: var(--pink-wash); font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
 .not-sent :focus-visible { outline-color: var(--pink-pages); }
 .ns-error { background: var(--risk-ink); }
 
@@ -519,7 +527,7 @@ html { scroll-padding-bottom: calc(var(--dock-h) + var(--dock-gap) + 24px); }
   translate: -50% 0;
   display: flex; padding: 5px; gap: 0;
   background: var(--ink); color: var(--pink-pages);
-  border-radius: 999px; box-shadow: 0 6px 18px rgb(85 48 31 / 0.24);
+  border-radius: 999px; box-shadow: 0 6px 18px var(--brown-shadow);
 }
 .dock a { position: relative; z-index: 1; width: var(--w); height: 46px; display: grid; place-items: center; border-radius: 999px; text-decoration: none; color: inherit; opacity: 0.7; transition: opacity 200ms var(--ease), color 260ms var(--ease); }
 .dock a:hover { opacity: 1; }
@@ -550,7 +558,7 @@ html { scroll-padding-bottom: calc(var(--dock-h) + var(--dock-gap) + 24px); }
   display: grid; justify-items: center; gap: 2px;
   padding: 12px 18px 10px; border: 3px double var(--risk-ink); border-radius: 14px;
   color: var(--risk-ink); rotate: -7deg;
-  font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; line-height: 1;
+  font-weight: 800; line-height: 1;
   mix-blend-mode: multiply;
   opacity: 0.9;
 }
@@ -591,16 +599,16 @@ details.fine-print[open]::details-content { block-size: auto; opacity: 1; }
 
 /* Sell: one word, an icon, the floor as a chip. */
 .sell { display: inline-flex; align-items: center; justify-content: center; gap: 10px; font-size: var(--t-then); font-weight: 750; }
-.floor-chip { padding: 4px 10px; border-radius: 999px; background: rgb(243 178 153 / 0.18); color: var(--pink-pages); font-size: var(--t-small); font-weight: 650; }
+.floor-chip { padding: 4px 10px; border-radius: 999px; background: var(--pink-chip); color: var(--pink-pages); font-size: var(--t-small); font-weight: 650; }
 .not-sent { position: relative; }
 .ns-stamp { position: absolute; right: 20px; top: -22px; margin: 0; border-color: var(--pink-pages); color: var(--pink-pages); background: var(--risk-ink); mix-blend-mode: normal; }
-.ns-stamp .rc-stamp-fig { font-size: 22px; text-transform: uppercase; letter-spacing: 0.06em; }
+.ns-stamp .rc-stamp-fig { font-size: 22px; }
 .delta { align-self: flex-start; display: inline-flex; align-items: center; gap: 7px; margin-top: 12px; padding: 5px 12px; border-radius: 999px; background: var(--ink); color: var(--pink-pages); font-size: var(--t-small); font-weight: 700; }
 .delta.is-down { background: var(--risk-ink); }
 
 .top .coin { width: 40px; height: 40px; box-shadow: 0 0 0 3px var(--pink-pages), 0 0 0 4.5px var(--ink); }
 .cg-mark { margin-top: 8px; font-size: 13px; font-weight: 650; color: var(--press-brown); }
-.cg-mark a { text-decoration-color: rgb(85 48 31 / 0.4); }
+.cg-mark a { text-decoration-color: var(--brown-line); }
 
 /* ================= Sunday or Monday (/record) ================= */
 .rec-list { margin-top: 20px; border-top: 1px solid var(--rule); }

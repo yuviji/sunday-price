@@ -146,7 +146,7 @@ test("a graded keep ticket: the signed quote next to raw tokens times Monday's p
     assert.doesNotMatch(t, /\bsold\b|success|received/i, "no sale words on a keep ticket");
     assert.match(t, /Data by CoinGecko API · Jupiter · xStocks/);
     assert.match(t, /On-chain data by GeckoTerminal/);
-    assert.match(t, /Powered by Jupiter · Sales routed by Metis/);
+    assert.match(t, /Powered by Jupiter Metis/);
     assert.match(t, /Not for US persons\./);
     const model = pageModel(r);
     assert.ok(model.kind === "ticket" && model.fine.some((p) => p.link?.href === "https://www.geckoterminal.com/solana/pools/49iMatQtoyabsYAQc8GafVq6aeBFVDxSRH44oiatyyw6"));
@@ -418,7 +418,7 @@ test("the first screen of a receipt has three text blocks: the title, the sellin
     assert.equal(model.kind, "ticket");
     if (model.kind !== "ticket") return;
     assert.equal([model.title, model.selling, model.keeping].length, 3);
-    assert.equal(model.credits.includes("Powered by Jupiter · Sales routed by Metis"), true);
+    assert.equal(model.credits.includes("Powered by Jupiter Metis"), true);
     const sold = mint(ticket("sold"));
     const soldModel = pageModel(await openReceipt(sold.ticket, sold.sig, POINT + 3600, false, deps(MON_OK)));
     assert.equal(soldModel.kind === "ticket" && soldModel.credits.some((c) => /Jupiter/.test(c) && c.startsWith("Powered")), false, "no Jupiter data shows on a sale read from the chain");

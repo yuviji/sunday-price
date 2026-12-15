@@ -5,7 +5,7 @@ import { CREDIT, GT_CREDIT, NOT_FOR_US } from "@/lib/constants.ts";
 import { allRecords, signedPct, signedUsd, type RecordWeekend, type TickerRecord } from "@/lib/record.ts";
 import { MONDAY_LABEL, REPLAY_DEFAULT_AMOUNT, replayHref, SOURCE_LINE, STOCK_NAMES, SUNDAY_LABEL, weekendLong } from "@/lib/replay.ts";
 
-export const metadata: Metadata = { title: "Sunday or Monday", description: "Every recorded weekend since June: did Sunday's on-chain price beat Monday's open?" };
+export const metadata: Metadata = { title: "Sunday or Monday", description: "Every weekend since June: did Sunday's on-chain price beat Monday's open?" };
 
 const SKIP_TEXT = { no_monday: "no trade at 6:30 AM PT", stale_sunday: "Sunday's last trade over an hour early", stale_monday: "Monday's last trade over an hour early" } as const;
 
@@ -41,7 +41,7 @@ function Row({ r }: { r: TickerRecord }) {
         {STOCK_NAMES[r.ticker]} <span>{r.ticker}</span>
       </h2>
       <p className="rec-line">
-        Selling Sunday beat Monday&apos;s open <b>{r.sundayWon} of {r.counted}</b> weekends.
+        Sunday beat Monday <b>{r.sundayWon} of {r.counted}</b> weekends.
       </p>
       <Strip r={r} />
       <dl className="rec-facts">
@@ -68,7 +68,7 @@ function Row({ r }: { r: TickerRecord }) {
           </div>
         )}
       </dl>
-      {skipped > 0 && <p className="rec-skip">{skipped === 1 ? "1 weekend" : `${skipped} weekends`} not counted: a missing or stale price (rings on the strip).</p>}
+      {skipped > 0 && <p className="rec-skip">{skipped === 1 ? "1 weekend" : `${skipped} weekends`} not counted (rings): a missing or stale price.</p>}
     </li>
   );
 }
@@ -79,21 +79,25 @@ export default function RecordPage() {
     <main className="page record">
       <header className="h-head">
         <h1 className="h-title">Sunday or Monday?</h1>
-        <p className="h-sub">Every recorded weekend since June: Sunday 1:00 PM PT on-chain, against Monday&apos;s open at 6:30 AM PT. Bars up: keeping paid more.</p>
+        <p className="h-sub">Sunday 1:00 PM PT against Monday 6:30 AM PT, every weekend since June. Bar up: keeping paid more.</p>
       </header>
       <ul className="rec-list">
         {records.map((r) => (
           <Row key={r.ticker} r={r} />
         ))}
       </ul>
-      <section className="fine rec-fine">
-        <p>
-          {SUNDAY_LABEL}, against {MONDAY_LABEL}. These are on-chain prices, not sales: the pools keep no record of their depth, so nothing here says
-          what selling would have paid back then. A weekend counts only when both prices traded within an hour of their time. Dollar figures are $1,000 held at
-          Sunday&apos;s price; they include any change in the token&apos;s share multiplier inside the weekend.
-        </p>
-        <p>{SOURCE_LINE}</p>
-      </section>
+      <details className="fine-print">
+        <summary>
+          <h2>How we count</h2>
+        </summary>
+        <div className="fine rec-fine">
+          <p>
+            {SUNDAY_LABEL}, against {MONDAY_LABEL}. Prices, not sales: the pools keep no record of their depth. A weekend counts when both prices traded
+            within an hour of their time. Dollars are $1,000 held at Sunday&apos;s price, including any change in the token&apos;s share multiplier.
+          </p>
+          <p>{SOURCE_LINE}</p>
+        </div>
+      </details>
       <div className="credit">
         <p>{CREDIT}</p>
         <p>{GT_CREDIT}</p>
