@@ -89,7 +89,7 @@ class FridayDec4MatchesV1(unittest.TestCase):
 
 
 class HuangWeekend(unittest.TestCase):
-    """research/scope-v2.md and scope-v2-feasibility.md §2, Fri Nov 20 to Mon Nov 23 2026."""
+    """Fri Nov 20 to Mon Nov 23 2026."""
 
     def test_points(self):
         w = weekend("NVDAx", "2026-11-20")

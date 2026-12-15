@@ -19,7 +19,7 @@ export type Holding = {
   ticker: Ticker;
   raw: string;
   shares: number;
-  /** CoinGecko's current_price is per share as wallets show it, not per raw token (app/DESIGN-REVIEW.md, Holdings, Dec 6). */
+  /** CoinGecko's current_price is per share as wallets show it, not per raw token. */
   priceUsd: number | null;
   marketUsd: number | null;
   /** CoinGecko's image for the token, when it answered. */

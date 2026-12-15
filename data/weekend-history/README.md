@@ -13,7 +13,7 @@ GeckoTerminal's keyless OHLCV only serves the last 180 days and returns 401 for 
 
 CoinGecko's hackathon rules say stored API data is cleared every 24 hours, and all of it is deleted after the winners are announced. GeckoTerminal is CoinGecko's on-chain API, so its responses count too. The raw CoinGecko and GeckoTerminal responses were removed from the tree on Sun Dec 6 2026 (about 6 PM PT, within 24 hours of the 2:03 PM PT fetch). Only derived numbers stay: `weekends.v1.json` and `manifest.json` (each file's URL, fetch time, HTTP status, sha256 and byte count, but no body). The six Solana RPC mint reads under `raw/<TICKER>/solana-rpc/` are not CoinGecko data and stay.
 
-From now on, `raw/<TICKER>/geckoterminal/`, `raw/<TICKER>/coingecko/` and `raw/_window-probe/` are gitignored. After a fetch, run `derive.py`, then `python3 -I ../purge_raw.py --all`. `python3 -I ../purge_raw.py` alone deletes anything saved more than 24 hours ago, and `--check` fails if git tracks a raw file. The removed files are still in git history; purging history needs Yuvraj's approval by name.
+From now on, `raw/<TICKER>/geckoterminal/`, `raw/<TICKER>/coingecko/` and `raw/_window-probe/` are gitignored. After a fetch, run `derive.py`, then `python3 -I ../purge_raw.py --all`. `python3 -I ../purge_raw.py` alone deletes anything saved more than 24 hours ago, and `--check` fails if git tracks a raw file.
 
 ## What is here
 

@@ -1,6 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 
-/** Display slots (PLACEMENT.md): state 96/120, spot 200/240, picker 240/280 px at phone / desktop width. */
+/** Display slots: state 96/120, spot 200/240, picker 240/280 px at phone / desktop width. */
 const SLOT = { state: 120, spot: 240, picker: 280 } as const;
 export type ArtSlot = keyof typeof SLOT;
 

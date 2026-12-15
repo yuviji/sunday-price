@@ -4,7 +4,7 @@ Tokenized stocks like NVDAx trade on Solana all weekend while Wall Street is shu
 
 **Live:** [sunday-price.vercel.app](https://sunday-price.vercel.app)
 
-<p align="center"><img src="docs/demo.gif" width="100%" alt="The Sunday Price home page: Wall Street is closed, and a ticket says what $1,000 of NVDAx bought at the Dec 4 price sells for right now. The ticket flips to show how the number was made (the Dec 4 price a share, the tokens it bought, the Jupiter quote time, the route and the deepest pool), flips back, switches to TSLAx, then opens Weekends and picks the Nov 20 weekend, when $1,000 of NVDAx was worth $1,300 at Monday's open."></p>
+<p align="center"><img src="docs/demo.gif" width="45%" alt="Sunday Price on a phone: the Today page says Wall Street is closed till 9:30 AM and a ticket shows what $1,000 of NVDAx bought at the Dec 4 price sells for right now, with Powered by CoinGecko below it. The tab bar then opens Weekends ($1,000 of NVDAx on Friday, Dec 4 was $933 at Monday's open, above a chart from June to December), Stocks (107 stocks that never close, with price and the money ready in their pools), Wallet (paste a Solana address), and returns to Today."></p>
 
 ## What it does
 
@@ -47,6 +47,7 @@ It works keyless. With `COINGECKO_API_KEY` set, CoinGecko calls go to the Pro AP
 - **Live sale quotes.** Jupiter's `/swap/v1/quote` (USDC out, 0.5% slippage) prices the exact token count, so the figure includes the pool's fee and the price impact of your own sale.
 - **Wallet reads over RPC.** `getTokenAccountsByOwner` (Token-2022) reads a pasted address. Each xStock's share multiplier is read with `getAccountInfo` and `getMultipleAccounts`, so counts match what a wallet shows. Nothing connects to your wallet.
 - **A Solana Action.** `/actions.json` and `/api/actions/sell` return Jupiter's real unsigned mainnet sale transaction (`/swap/v1/swap`) with a minimum the sale must pay or fail. `/api/tx` decodes it for the page, resolving lookup tables with `getMultipleAccounts`.
+- **Checking a real sale.** A Keep till Monday receipt that carries a sale's signature reads that transaction with `getTransaction` to show what the sale really paid.
 - **Mainnet, read only.** No program is deployed, nothing is signed or sent, and no funds move through the app.
 
 ## Data sources
@@ -60,9 +61,7 @@ It works keyless. With `COINGECKO_API_KEY` set, CoinGecko calls go to the Pro AP
 
 ## Screenshots
 
-<p align="center"><img src="docs/today-1440.png" width="100%" alt="Desktop, the Today page: a headline says when Wall Street opens next, and a ticket reads $1,000 of NVDAx sells for a live dollar figure right now. Its stub says the same tokens were worth $1,000 at the Dec 4 price, and the difference."></p>
-
-<p align="center"><img src="docs/ticket-back-390.png" width="45%" alt="Phone, the back of the Today ticket, NVDAx, $1,000 on Dec 4: the price a share at 1:00 PM PT on Dec 4, the NVDAx it bought, when Jupiter quoted the sale, the route, the money in the deepest pool, Share and Keep till Monday buttons, and how much you are up or down, with the live figure."> <img src="docs/replay-390.png" width="45%" alt="Phone, the Weekends page: $1,000 of NVDAx on Friday, Dec 4 was $933 at Monday's open, down 6.7% by Monday, above a strip of 26 weekends from June to December with arrows for earlier and later weekends."></p>
+<p align="center"><img src="docs/today-iphone.png" width="45%" alt="iPhone, the Today page: Wall Street is closed till 9:30 AM, and a ticket reads $1,000 of NVDAx sells for a live dollar figure right now. Its stub says the same tokens were worth $1,000 at the Dec 4 price, and the difference."> <img src="docs/ticket-back-iphone.png" width="45%" alt="iPhone, the back of the Today ticket, NVDAx, $1,000 on Dec 4: the price a share at 1:00 PM PT on Dec 4, when Jupiter quoted the sale, the pool it sells through, the money in the biggest market, Share and Keep till Monday buttons, and how much you are up or down."></p>
 
 ## Run locally
 

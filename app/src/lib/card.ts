@@ -1,7 +1,7 @@
 // The share card: spec (what it says), layout (where it sits) and the X post text. Pure, so tests can check them
 // without drawing. card-image.ts draws it; the figure is the page's own sell quote (answer.ts sizeAndQuote).
 //
-// Look and rules come from design/mocks (sunday.css, layout-check.mjs): 1200 × 628, three text elements, type of at
+// Layout rules: 1200 × 628, three text elements, type of at
 // least 45px in the file, nothing in the bottom-left fifth (X lays the link's domain there), no overlap. Rule:
 // the card carries no day, time, credit or Friday label; the post text dates it.
 import { ASCENT, CUTS, DESCENT } from "./card-metrics.ts";
@@ -236,7 +236,7 @@ function inkProblems(all: Ink[]): string[] {
   return out;
 }
 
-/** The layout rules from design/mocks/layout-check.mjs, as a list of what breaks them. Empty when the card is fine. */
+/** The layout rules above, as a list of what breaks them. Empty when the card is fine. */
 export function layoutProblems(l: Layout): string[] {
   const out = inkProblems(blocks(l));
   const gapAbove = l.big.ink.top - l.label.ink.bottom;

@@ -5,7 +5,7 @@ export const CREDIT = "Data by CoinGecko API · Jupiter · xStocks";
 export const GT_CREDIT = "On-chain data by GeckoTerminal";
 /** Jupiter's licence credit, said plainly. Every page that shows a Jupiter figure prints "Jupiter" in its credit line. */
 export const JUPITER_CREDIT = "Quotes: Jupiter";
-/** The one credit line the pages print (designer SPEC §3.10). CREDIT and GT_CREDIT above stay as capture.py's data credits. */
+/** The one credit line the pages print. CREDIT and GT_CREDIT above stay as capture.py's data credits. */
 export const PRICES_CREDIT = "Prices: CoinGecko";
 export const TRADES_CREDIT = "Trades: GeckoTerminal";
 export const COINGECKO_URL = "https://www.coingecko.com/en/api";

@@ -92,7 +92,7 @@ html::view-transition-group(root) { background: var(--paper); }
 @media (min-width: 900px) { .b-list { margin-inline: 0; } }
 .d-sell-btn { width: 100%; margin-top: var(--s-5); }
 
-/* Audit #22, #23: on wide screens every single-column page sits centred, its fold and header with it. */
+/* On wide screens every single-column page sits centred, its fold and header with it. */
 @media (min-width: 1200px) {
   .page.stocks, .page.stock-page, .page.holdings, .page.decide, .page.rc, .page.lone, .page.record { margin-inline: auto; }
 }
@@ -126,7 +126,7 @@ html::view-transition-group(root) { background: var(--paper); }
   .page.stocks, .page.stock-page, .page.holdings, .page.decide, .page.rc, .page.lone, .page.record { max-width: 880px; }
 }
 
-/* Art (PLACEMENT.md): letterpress stills straight on the paper, no frame, filter or blend. Phone size, then desktop. */
+/* Art: letterpress stills straight on the paper, no frame, filter or blend. Phone size, then desktop. */
 .ui-art { display: block; height: auto; max-width: 100%; }
 .art-state { width: 96px; }
 .art-spot { width: 200px; }

@@ -95,7 +95,7 @@ test("NVDAx Huang weekend at $1,000: $1,000 / $1,064 / $1,300", () => {
   assert.deepEqual(v.points.map((p) => p.dollarsText), ["$1,000", "$1,064", "$1,300"]);
   assert.deepEqual(v.points.map((p) => p.label), [fridayLine("Nov 20"), SUNDAY_LABEL, MONDAY_LABEL]);
   assert.deepEqual(v.points.map((p) => p.tradedLine), ["Traded 12:59 PM PT", "Traded 12:59 PM PT", "Traded 6:30 AM PT"]);
-  // The unrounded figures from research/scope-v2.md: $1,063.55 and $1,299.91.
+  // The unrounded figures: $1,063.55 and $1,299.91.
   const w = v.weekend;
   assert.ok(w.fridayPoint && w.mondayPoint);
   assert.equal((1000 * w.sundayPoint.usdPerRawToken / w.fridayPoint.usdPerRawToken).toFixed(2), "1063.55");

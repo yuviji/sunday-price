@@ -1,4 +1,4 @@
-// The weekend replay (research/scope-v2.md, scope B flow 1): what an amount at Friday's on-chain
+// The weekend replay: what an amount at Friday's on-chain
 // price was worth at Sunday 1:00 PM PT and Monday 6:30 AM PT, from GeckoTerminal one-minute closes.
 // Prices only, never a sale. Data: src/data/replay.v1.json, built by scripts/build-replay-data.ts.
 import replayFile from "../data/replay.v1.json" with { type: "json" };
@@ -236,7 +236,7 @@ export const STOCK_NAMES: Record<Ticker, string> = {
   AAPLx: "Apple",
 };
 
-/** A plain-words caption, only where research/scope-v2.md states what happened. Never invented. */
+/** A plain-words caption, only where the research notes state what happened. Never invented. */
 const STORIES: Partial<Record<Ticker, Record<string, string>>> = {
   NVDAx: { "2026-11-20": "Nvidia reinstated Jensen Huang before Monday’s open." },
 };

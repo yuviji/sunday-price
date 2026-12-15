@@ -2,7 +2,7 @@
 """Cuts the share card's static fonts from the variable Libre Franklin (SIL OFL 1.1, same licence file).
 
 next/og (satori) cannot read a variable font, so the card gets one static, Basic Latin cut per weight it uses
-(500, 600, 750, 800: the weights design/mocks/src/sunday.css uses), and src/lib/card-metrics.ts, the glyph
+(500, 600, 750, 800: the weights the card uses), and src/lib/card-metrics.ts, the glyph
 advances and ink extents the card's layout function works from.
 
   python3 -m venv /tmp/ftvenv && /tmp/ftvenv/bin/pip install fonttools

@@ -1,4 +1,4 @@
-/* The weekend table: each screen is the salmon tabletop with one or two paper objects on it. Tokens: designer SPEC §2. */
+/* The weekend table: each screen is the salmon tabletop with one or two paper objects on it. */
 :root {
   /* palette: the existing five plus one lifted-paper tone */
   --paper: #f3b299;
@@ -709,7 +709,7 @@ details.fine-print[open]::details-content { block-size: auto; opacity: 1; }
   .s-pools th, .s-pools td { padding-left: var(--s-2); }
 }
 
-/* ================= The weekend table: shared paper objects (SPEC §2b, §2c) ================= */
+/* ================= The weekend table: shared paper objects ================= */
 .t-head { font: 700 30px/1.08 var(--f-num); letter-spacing: -0.025em; text-wrap: balance; }
 .t-fig { font: 800 88px/0.9 var(--f-num); letter-spacing: -0.045em; white-space: nowrap; font-feature-settings: "tnum", "lnum"; }
 .t-mid { font: 800 28px/1.05 var(--f-num); letter-spacing: -0.02em; white-space: nowrap; }
@@ -1052,7 +1052,7 @@ details.fine-print[open]::details-content { block-size: auto; opacity: 1; }
   .deal-back .stub .t-mid { font-size: 36px; }
 }
 
-/* ================= Restraint (owner, via the designer, Dec 15): one object and one number per screen ================= */
+/* ================= Restraint: one object and one number per screen ================= */
 /* Flat salmon, no table texture; one paper object per screen; whitespace instead of boxes; sections 48px apart on a
    phone, 64-96px on a wide screen; at most one printed still, and only where the still is the object (404, error, empty). */
 :root { --gap-sec: var(--s-12); }
@@ -1132,15 +1132,15 @@ details.fine-print[open]::details-content { block-size: auto; opacity: 1; }
 .next-links { margin-left: 0; }
 @media (min-width: 900px) { .next-links { margin-left: 0; } }
 .rec-card .rec-missing { margin-top: var(--s-2); color: var(--brown); }
-/* Tap targets of 44px or more, without moving the type (audit #20). */
+/* Tap targets of 44px or more, without moving the type. */
 .h-amount, .stub-amount { padding-block: 9px; margin-block: -9px; }
 .stake .chip-pick { padding-block: 4px; margin-block: -4px; }
 details.fine-print > summary { min-height: 44px; }
 .rec-facts dd a { display: inline-block; padding-block: 12px; margin-block: -12px; }
 .credit-line a { padding: 16px var(--s-2); }
 .rc-lone .link { display: inline-flex; align-items: center; min-height: 44px; margin-top: calc(var(--s-3) * -1); }
-/* One fold-summary style on every page, in Franklin, whatever the fold's body is set in (audit #22). */
+/* One fold-summary style on every page, in Franklin, whatever the fold's body is set in. */
 details.fine-print > summary, details.fine-print > summary h2 { font: 600 15px/1.3 var(--f-num); letter-spacing: 0; }
 
-/* Audit #25: the back stub breathes and centres its two lines. */
+/* The back stub breathes and centres its two lines. */
 .deal-back .stub { padding-inline: var(--s-5); align-content: center; }
