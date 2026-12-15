@@ -19,9 +19,9 @@ function shownText(source: string): string {
 }
 
 test("button label and page title are exact", () => {
-  assert.equal(CTA, "See what you'd get");
-  assert.ok(CTA.split(" ").length <= 5);
-  assert.equal(PAGE_TITLE, "What it sells for right now");
+  assert.equal(CTA, "Apply");
+  assert.ok((CTA as string).split(" ").length <= 5);
+  assert.equal(PAGE_TITLE, "What your stock sells for this weekend");
 });
 
 test("no product name, banned word or forecast in anything the page can show", () => {
@@ -49,9 +49,9 @@ test("the replay never calls a price a sale, a fee or a cost", () => {
 });
 
 test("the figure's label: 'it' only when there is a Friday bag; otherwise the amount, as on the card", () => {
-  assert.equal(sellLabel(true, 100), "Sell it now:");
-  assert.equal(sellLabel(true, 1_000_000), "Sell it now:");
-  assert.equal(sellLabel(false, 100), "Sell $100 now:");
-  assert.equal(sellLabel(false, 1_000_000), "Sell $1,000,000 now:");
-  assert.equal(sellLabel(false, 12.5), "Sell $12.50 now:");
+  assert.equal(sellLabel(true, 100), "sells for");
+  assert.equal(sellLabel(true, 1_000_000), "sells for");
+  assert.equal(sellLabel(false, 100), "$100 sells for");
+  assert.equal(sellLabel(false, 1_000_000), "$1,000,000 sells for");
+  assert.equal(sellLabel(false, 12.5), "$12.50 sells for");
 });

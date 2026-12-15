@@ -121,10 +121,10 @@ test("a pending ticket shows the selling row and when keeping opens, and no keep
     assert.equal(r.selling.figure, "$1,005.75");
     assert.match(plain(r.selling.note), /^Quoted Sun Dec 6, 1:24 PM PT/);
     assert.equal(r.keeping.figure, null);
-    assert.equal(plain(`${r.keeping.label} ${r.keeping.note}`), "Keeping: Opens Mon Dec 7, 6:30 AM PT");
+    assert.equal(plain(`${r.keeping.label} ${r.keeping.note}`), "Keeping: Opens Mon 6:30 AM PT");
     const t = text(html(r));
-    assert.match(t, /Keeping: Opens Mon Dec 7, 6:30 AM PT/);
-    assert.doesNotMatch(t, /\$1,076|Keeping was worth/);
+    assert.match(plain(t), /Keeping: Opens Mon 6:30 AM PT/);
+    assert.doesNotMatch(t, /\$1,076/);
     assert.doesNotMatch(t, NEVER);
     assert.doesNotMatch(t, /\bsold\b|success/i);
   }));
@@ -139,15 +139,15 @@ test("a graded keep ticket: the signed quote next to raw tokens times Monday's p
     assert.equal(r.keeping.figure, "$1,076.25", "7.17497083 tokens at $150");
     assert.equal(r.keeping.note, MONDAY_ROW_LABEL);
     const t = text(html(r));
-    assert.match(t, /Selling would have paid.*\$1,005\.75/);
-    assert.match(t, /Keeping was worth.*\$1,076\.25.*Mon 6:30 AM PT, on-chain price/);
+    assert.match(plain(t), /Sun 1:24 PM PT quote \$1,005\.75/);
+    assert.match(plain(t), /Mon 6:30 AM PT \$1,076\.25.*Mon 6:30 AM PT, on-chain price/);
     assert.match(t, /Friday \$1,000 of NVDAx, quoted Sun Dec 6, 1:24 PM PT/);
     assert.doesNotMatch(t, NEVER);
     assert.doesNotMatch(t, /\bsold\b|success|received/i, "no sale words on a keep ticket");
     assert.match(t, /Data by CoinGecko API · Jupiter · xStocks/);
     assert.match(t, /On-chain data by GeckoTerminal/);
-    assert.match(t, /Powered by Jupiter Metis/);
-    assert.match(t, /Not for US persons\./);
+    assert.match(t, /Quotes: Jupiter/);
+    assert.doesNotMatch(t, /Powered by/);
     const model = pageModel(r);
     assert.ok(model.kind === "ticket" && model.fine.some((p) => p.link?.href === "https://www.geckoterminal.com/solana/pools/49iMatQtoyabsYAQc8GafVq6aeBFVDxSRH44oiatyyw6"));
   }));
@@ -230,12 +230,12 @@ test("graded receipts end on a quiet link to the stock, and a changed ticket on 
   withAsync(SECRET, async () => {
     const m = mint(base);
     const graded = pageModel(await openReceipt(m.ticket, m.sig, POINT + 3600, false, deps(MON_OK)));
-    assert.deepEqual(graded.kind === "ticket" && graded.onward, { text: "See NVDAx now", href: "/NVDAx" });
+    assert.deepEqual(graded.kind === "ticket" && graded.onward, { text: "Check another stock", href: "/stocks" });
     const waiting = pageModel(await openReceipt(m.ticket, m.sig, POINT - 60, false, deps(MON_OK)));
     assert.equal(waiting.kind === "ticket" && waiting.onward, null, "the waiting ticket has its own two links");
     const changed = pageModel(await openReceipt({ ...m.ticket, quoteCents: 1 }, m.sig, POINT + 3600, false, deps(MON_OK)));
-    assert.deepEqual(changed.kind === "lone" && changed.onward, { text: "Check a price", href: "/replay" });
-    assert.match(html(await openReceipt(m.ticket, m.sig, POINT + 3600, false, deps(MON_OK))), /See NVDAx now/);
+    assert.deepEqual(changed.kind === "lone" && changed.onward, { text: "Check a price", href: "/NVDAx" });
+    assert.match(html(await openReceipt(m.ticket, m.sig, POINT + 3600, false, deps(MON_OK))), /Check another stock/);
   }));
 
 test("a clock time and its zone never break across lines, and every state after Keeping: starts with a capital", () =>
@@ -279,7 +279,7 @@ test("a ticket still waiting says the link is the receipt, dated from its gradin
     const r = await openReceipt(m.ticket, m.sig, POINT - 60, false, deps(MON_OK));
     const model = pageModel(r);
     if (model.kind !== "ticket") throw new Error(model.kind);
-    assert.equal(model.keepLink?.line, "Save this link. It becomes your receipt then.");
+    assert.equal(model.keepLink?.line, "Save this link. It becomes your receipt.");
     assert.deepEqual(model.keepLink?.back, { text: "Back to NVDAx", href: "/NVDAx" });
     assert.match(text(html(r)), /Save this link\./);
     const graded = pageModel(await openReceipt(m.ticket, m.sig, POINT + 3600, false, deps(MON_OK)));
@@ -287,7 +287,7 @@ test("a ticket still waiting says the link is the receipt, dated from its gradin
     assert.doesNotMatch(text(html(r)), NEVER);
     const nextWeek = await openReceipt({ ...m.ticket, at: AT + 86400 * 2 }, signTicket({ ...m.ticket, at: AT + 86400 * 2 }), POINT + 86400 * 5, false, deps(MON_OK));
     const nm = pageModel(nextWeek);
-    assert.equal(nm.kind === "ticket" && nm.keepLink?.line, "Save this link. It becomes your receipt then.");
+    assert.equal(nm.kind === "ticket" && nm.keepLink?.line, "Save this link. It becomes your receipt.");
   }));
 
 test("the fine print names the 6:30 candle, not the last one, and says keeping is a price, not what a sale would pay", () =>
@@ -311,7 +311,7 @@ test("a candle reply with no later candle is not called no trade", () =>
     assert.equal(soon.state, "pending");
   }));
 
-test("a changed link opens as This ticket was changed, with no figures", () =>
+test("a changed link opens as This link was changed., with no figures", () =>
   withAsync(SECRET, async () => {
     const m = mint(base);
     const edits: Ticket[] = [{ ...m.ticket, quoteCents: 999999 }, { ...m.ticket, raw: "1" }, { ...m.ticket, choice: "not-sent" }];
@@ -319,11 +319,11 @@ test("a changed link opens as This ticket was changed, with no figures", () =>
       const r = await openReceipt(edited, m.sig, POINT + 3600, false, deps(MON_OK));
       assert.equal(r.state, "changed");
       const t = text(html(r));
-      assert.match(t, /This ticket was changed/);
+      assert.match(t, /This link was changed\./);
       assert.doesNotMatch(t, /\$\d/);
     }
     for (const r of [await openReceipt(null, m.sig, POINT + 3600, false, deps(MON_OK)), await openReceipt(m.ticket, undefined, POINT + 3600, false, deps(MON_OK))]) assert.equal(r.state, "changed");
-    assert.match(text(html(await openReceipt(m.ticket, "x".repeat(43), POINT + 3600, false, deps(MON_OK)))), /This ticket was changed/);
+    assert.match(text(html(await openReceipt(m.ticket, "x".repeat(43), POINT + 3600, false, deps(MON_OK)))), /This link was changed\./);
   }));
 
 test("with no secret nothing verifies, so no receipt is ever shown", async () => {
@@ -401,9 +401,9 @@ test("the sample ticket is the committed film-log line, labelled a replay", () =
     const graded = await openReceipt(t, q.s, POINT + 3600, isSample(t), deps(MON_OK));
     if (graded.state !== "graded") throw new Error(graded.state);
     assert.equal(graded.title, SAMPLE_TITLE);
-    assert.equal(SAMPLE_TITLE, "Last weekend: a $1,000 Sunday Dec 6 quote, graded against Monday Dec 7");
+    assert.equal(SAMPLE_TITLE, "Your weekend, settled.");
     const pageText = text(html(graded));
-    assert.match(pageText, /Last weekend: a \$1,000 Sunday Dec 6 quote, graded against Monday Dec 7/);
+    assert.match(pageText, /Your weekend, settled\./);
     assert.match(pageText, /\$1,005\.75/);
     assert.match(pageText, /Not sent: graded from the Sunday quote, no sale happened/);
     const live = await openReceipt(t, q.s, POINT + 3600, false, deps(MON_OK));
@@ -418,8 +418,8 @@ test("the first screen of a receipt has three text blocks: the title, the sellin
     assert.equal(model.kind, "ticket");
     if (model.kind !== "ticket") return;
     assert.equal([model.title, model.selling, model.keeping].length, 3);
-    assert.equal(model.credits.includes("Powered by Jupiter Metis"), true);
+    assert.equal(model.credits.includes("Quotes: Jupiter"), true);
     const sold = mint(ticket("sold"));
     const soldModel = pageModel(await openReceipt(sold.ticket, sold.sig, POINT + 3600, false, deps(MON_OK)));
-    assert.equal(soldModel.kind === "ticket" && soldModel.credits.some((c) => /Jupiter/.test(c) && c.startsWith("Powered")), false, "no Jupiter data shows on a sale read from the chain");
+    assert.equal(soldModel.kind === "ticket" && soldModel.credits.some((c) => c === "Quotes: Jupiter"), false, "no Jupiter data shows on a sale read from the chain");
   }));

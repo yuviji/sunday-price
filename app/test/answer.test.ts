@@ -47,8 +47,11 @@ test("no trade in the window says so; a reference we couldn't verify says that i
 });
 
 test("Can't sell gives a next step that fits the reason", () => {
-  assert.equal(nextStep("NO_ROUTES_FOUND"), "Try a smaller amount.");
-  assert.equal(nextStep("COULD_NOT_FIND_ANY_ROUTE"), "Try a smaller amount.");
-  assert.equal(nextStep("ZERO_OUT"), "Try a larger amount.");
-  assert.equal(nextStep("TOKEN_NOT_TRADABLE"), null);
+  // Spec 4b: the next step names the next preset down (no route) or up (zero out).
+  assert.equal(nextStep("NO_ROUTES_FOUND", 10_000), "Try $1,000.");
+  assert.equal(nextStep("COULD_NOT_FIND_ANY_ROUTE", 1_000), "Try $100.");
+  assert.equal(nextStep("NO_ROUTES_FOUND", 100), "Try a smaller amount.");
+  assert.equal(nextStep("ZERO_OUT", 1_000), "Try $10,000.");
+  assert.equal(nextStep("ZERO_OUT", 100_000), "Try a larger amount.");
+  assert.equal(nextStep("TOKEN_NOT_TRADABLE", 1_000), null);
 });

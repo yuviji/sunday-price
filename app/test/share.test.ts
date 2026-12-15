@@ -104,7 +104,7 @@ test("og metadata: a signed link gets the card for that name, amount and figure;
   assert.equal(shareAlt("NVDAx", 1000, 98618, 1796591940), "Friday Dec 4's $1,000 of NVDAx would sell for $986.18 at 1:19 PM PT Sunday Dec 6.");
   assert.equal(shareAlt("NVDAx", 1000, 98618, 1796591940, null), "Friday's $1,000 of NVDAx would sell for $986.18 at 1:19 PM PT Sunday Dec 6.");
   const generic = (genericMetadata("NVDAx").openGraph?.images as { alt: string }[])[0].alt;
-  assert.equal(generic, "NVDAx: see what you’d get selling it", "the figure-free card's alt is unchanged and carries no figure");
+  assert.equal(generic, "What NVDAx sells for this weekend", "the figure-free card's alt is unchanged and carries no figure");
   // No figure for a bare paste, an unsigned or forged link, an old share or a bad `at`: the figure-free card, with no amount in its URL.
   const f = String(sig.f);
   const cases: [string, string | null, string | null, string | null][] = [
@@ -149,11 +149,11 @@ test("the name's page, the decide page and the layout wire it up", () => {
   assert.match(src("app/layout.tsx"), /metadataBase: new URL\(siteUrl\(\)\)/);
   assert.match(src("app/[ticker]/answer-view.tsx"), /<ShareLink /);
   assert.match(src("app/holdings/[ticker]/decide-view.tsx"), /<ShareLink /);
-  assert.match(src("app/share-link.tsx"), /Share on X/);
+  assert.match(src("app/share-link.tsx"), />\s*Share\s*</);
 });
 
 test("Share is hidden while the quote is stale or being refreshed, and appears only on a fresh quote", () => {
   assert.match(src("app/[ticker]/answer-view.tsx"), /quote\.kind === "ok" && !stale && !pending && !reachError[^\n]*\n\s*<ShareLink/);
-  assert.match(src("app/holdings/[ticker]/decide-view.tsx"), /\{!stale && holding\.friday\.ok[^\n]*\n\s*<ShareLink/);
+  assert.match(src("app/holdings/[ticker]/decide-view.tsx"), /!stale && holding\.friday\.ok[^\n]*\n[^\n]*\n\s*<ShareLink/);
   assert.match(src("app/share-link.tsx"), /pagePath\(ticker, amount, atOf\(quotedAt\), sig\)/);
 });

@@ -1038,3 +1038,5 @@ details.fine-print[open]::details-content { block-size: auto; opacity: 1; }
   .holdings .certs { grid-row: 1 / 4; }
   .holdings:has(.certs) .h-envelope { grid-row: 4; }
 }
+.fan .mon .figure-box { margin-top: var(--s-4); }
+.answer-page .deal .figure-box { margin-top: var(--s-2); }

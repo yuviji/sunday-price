@@ -66,7 +66,8 @@ test("labels and credits are exact", () => {
   assert.equal(REPLAY_FILE.labels.sunday, SUNDAY_LABEL);
   assert.equal(REPLAY_FILE.labels.monday, MONDAY_LABEL);
   assert.equal(REPLAY_FILE.labels.replay, REPLAY_LABEL);
-  assert.equal(REPLAY_FILE.labels.sourceLine, SOURCE_LINE);
+  // The data file keeps its provenance line; the page's slip line is the spec 4c rewrite.
+  assert.equal(REPLAY_FILE.labels.sourceLine, "Prices: GeckoTerminal by CoinGecko, one-minute candles.");
   assert.equal(REPLAY_FILE.unavailable, UNAVAILABLE);
   assert.equal(REPLAY_FILE.noMondayTrade, NO_MONDAY_TRADE);
   assert.equal(REPLAY_FILE.credit, CREDIT);
@@ -74,7 +75,7 @@ test("labels and credits are exact", () => {
   assert.equal(REPLAY_LABEL, "Replay · on-chain prices, not a sale");
   assert.equal(SUNDAY_LABEL, "Sunday · 1:00 PM PT · on-chain price");
   assert.equal(MONDAY_LABEL, "Monday · 6:30 AM PT · on-chain price");
-  assert.equal(SOURCE_LINE, "Prices: GeckoTerminal by CoinGecko, one-minute candles.");
+  assert.equal(SOURCE_LINE, "GeckoTerminal one-minute trades.");
   for (const label of [REPLAY_LABEL, SUNDAY_LABEL, MONDAY_LABEL, SOURCE_LINE]) {
     assert.doesNotMatch(label, /\b(close|closed|official|fee|cost)\b/i);
   }
@@ -84,7 +85,7 @@ test("NVDAx Huang weekend at $1,000: $1,000 / $1,064 / $1,300", () => {
   const v = view("NVDAx", "2026-11-20");
   assert.equal(v.status, "ok");
   assert.equal(v.label, REPLAY_LABEL);
-  assert.equal(v.weekendName, "Nov 20 – 23");
+  assert.equal(v.weekendName, "Nov 20 to 23");
   assert.deepEqual(v.points.map((p) => p.dollars), [1000, 1064, 1300]);
   assert.deepEqual(v.points.map((p) => p.dollarsText), ["$1,000", "$1,064", "$1,300"]);
   assert.deepEqual(v.points.map((p) => p.label), [FRIDAY_LABEL, SUNDAY_LABEL, MONDAY_LABEL]);
@@ -227,8 +228,8 @@ test("query: defaults to NVDAx, the Dec 4 weekend and $1,000; bad t or w falls b
 });
 
 test("weekend names and percent text", () => {
-  assert.equal(weekendName({ friday: "2026-10-30", monday: "2026-11-02" }), "Oct 30 – Nov 2");
-  assert.equal(weekendName({ friday: "2026-06-12", monday: "2026-06-15" }), "Jun 12 – 15");
+  assert.equal(weekendName({ friday: "2026-10-30", monday: "2026-11-02" }), "Oct 30 to Nov 2");
+  assert.equal(weekendName({ friday: "2026-06-12", monday: "2026-06-15" }), "Jun 12 to 15");
   assert.equal(pctText(6.355), "+6.4%");
   assert.equal(pctText(-0.04), "0.0%");
   assert.equal(pctText(-7.18), "−7.2%");
@@ -300,9 +301,9 @@ test("strip scale: each side reaches the stock's largest move that way, never un
 
 test("strip value text for screen readers", () => {
   const nv = stripBars("NVDAx");
-  assert.equal(stripValueText(nv[23]), "Nov 20 – 23: Monday +30.0% from Friday");
-  assert.equal(stripValueText(nv[3]), "Jul 3 – 6: Last close unavailable, US market holiday");
-  assert.equal(stripValueText(nv[24]), "Nov 27 – 30: Monday −0.5% from Friday, US market half day");
+  assert.equal(stripValueText(nv[23]), "Nov 20 to 23: Monday +30.0% from Friday");
+  assert.equal(stripValueText(nv[3]), "Jul 3 to 6: Last close unavailable, US market holiday");
+  assert.equal(stripValueText(nv[24]), "Nov 27 to 30: Monday −0.5% from Friday, US market half day");
   const noMon = stripBars("AAPLx").find((b) => b.kind === "no_monday");
   assert.ok(noMon);
   assert.equal(stripValueText(noMon), `${noMon.name}: ${NO_MONDAY_TRADE}`);

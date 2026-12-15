@@ -44,17 +44,17 @@ const notSized: QuoteView = { kind: "not_sized", detail: "CoinGecko's price is m
 const input = (over: Partial<CardInput> = {}): CardInput => ({ ticker: "NVDAx", amount: 1000, fridayOk: true, quote: okQuote(1011.88), ...over });
 const BG: [number, number, number] = [0xf3, 0xb2, 0x99];
 
-test("the card's words are the page's: ticker, Friday: $amount, Sell it now:, and the sale figure", () => {
+test("the card's words are the page's: ticker, Friday: $amount, sells for, and the sale figure", () => {
   const spec = cardSpec(input());
-  assert.deepEqual([spec.ticker, spec.head, spec.label, spec.big], ["NVDAx", "Friday: $1,000", "Sell it now:", "$1,011.88"]);
+  assert.deepEqual([spec.ticker, spec.head, spec.label, spec.big], ["NVDAx", "Friday: $1,000", "sells for", "$1,011.88"]);
   assert.equal(spec.big, usd(1011.88), "whole dollars only when the page prints whole dollars: the figure always has cents");
   assert.equal(cardSpec(input({ amount: 12.5 })).head, "Friday: $12.50");
   assert.equal(cardSpec(input({ amount: 1_000_000 })).head, "Friday: $1,000,000");
 });
 
-test("no Friday price: Last close unavailable, Sell $amount now:, and never a Friday number", () => {
+test("no Friday price: Last close unavailable, $amount sells for, and never a Friday number", () => {
   const spec = cardSpec(input({ fridayOk: false, amount: 250 }));
-  assert.deepEqual([spec.head, spec.label, spec.big], [UNAVAILABLE, "Sell $250 now:", "$1,011.88"]);
+  assert.deepEqual([spec.head, spec.label, spec.big], [UNAVAILABLE, "$250 sells for", "$1,011.88"]);
   assert.doesNotMatch(spec.head, /\d/);
 });
 
@@ -324,14 +324,16 @@ test("generic card spec: a mark and a headline, or three lines; no digits, day, 
     assert.equal(spec.cacheControl, CACHE_STATIC);
     assert.equal(spec.stamp, null);
     const words = spec.lines.map((l) => l.text).join(" ");
-    assert.doesNotMatch(words, /\d|\$|PM|CoinGecko|GeckoTerminal|Jupiter|on-chain|close|official|fee|cost|sold/i);
+    // "Wall Street is closed." (spec 4a) is allowed; "close" as a price ("last close", "closing") is not.
+    assert.doesNotMatch(words, /\d|\$|PM|CoinGecko|GeckoTerminal|Jupiter|on-chain|\bclose\b|closing|official|fee|cost|sold/i);
     assert.doesNotMatch(words, /Sunday Price|Mast|Day Rate/);
-    assert.doesNotMatch(words, /Friday|Saturday|Sunday|Monday|weekend/i);
+    // Spec 4a: "this weekend" is relative, so the undated card may say it; it still names no day.
+    assert.doesNotMatch(words, /Friday|Saturday|Sunday|Monday/i);
     if (!spec.ticker) assert.ok(spec.lines.every((l) => l.color === "ink"), "the site card is all ink");
     if (spec.ticker) assert.equal(spec.lines[0].text, spec.ticker);
   }
-  assert.equal(TICKER_HEADLINE, "See what you’d get selling it.");
-  assert.deepEqual([...SITE_LINES], ["What you’d get", "selling your", "tokenized stock."]);
+  assert.equal(TICKER_HEADLINE, "What it sells for this weekend.");
+  assert.deepEqual([...SITE_LINES], ["Wall Street", "is closed.", "Your stock isn’t."]);
 });
 
 test("generic card layout passes the rules for every name and the site card", () => {

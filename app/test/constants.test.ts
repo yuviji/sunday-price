@@ -18,7 +18,8 @@ test("credit lines equal capture.py CREDIT and GT_CREDIT, character for characte
   assert.equal(CREDIT, "Data by CoinGecko API · Jupiter · xStocks");
   assert.equal(GT_CREDIT, "On-chain data by GeckoTerminal");
   assert.deepEqual([...CREDIT_LINES], [CREDIT, GT_CREDIT, JUPITER_CREDIT]);
-  assert.equal(JUPITER_CREDIT, "Powered by Jupiter Metis");
+  assert.equal(JUPITER_CREDIT, "Quotes: Jupiter");
+  assert.doesNotMatch(JUPITER_CREDIT, /Powered by/);
   assert.equal(FRIDAY_FILE.credit, CREDIT);
   assert.equal(FRIDAY_FILE.onchain_credit, GT_CREDIT);
 });
@@ -38,11 +39,18 @@ test("mints, CoinGecko ids, USDC, Jupiter hosts and the Pyth feed match capture.
   assert.ok(capture.includes(PYTH_SESSION_FEED));
 });
 
-test("Jupiter licence line shows on the three Jupiter-data pages and not on the replay or the card", () => {
+test("Jupiter licence credit shows on the Jupiter-data pages and not on the replay, the record, the board or the card", () => {
   const read = (f: string) => readFileSync(new URL(f, import.meta.url), "utf8");
-  assert.match(read("../src/app/[ticker]/answer-view.tsx"), /CREDIT_LINES\.map/);
-  assert.match(read("../src/app/[ticker]/answer-view.tsx"), /\{NOT_FOR_US\}/);
-  for (const f of ["../src/app/holdings/page.tsx", "../src/app/holdings/[ticker]/decide-view.tsx"]) assert.match(read(f), /\{JUPITER_CREDIT\}/, f);
-  assert.doesNotMatch(read("../src/app/replay/replay-view.tsx"), /JUPITER_CREDIT|CREDIT_LINES/);
+  // Every page prints one credit line through <Credit also={[...]} />; "Jupiter" is listed wherever a Jupiter figure shows.
+  const jupiter = ["../src/app/[ticker]/answer-view.tsx", "../src/app/holdings/page.tsx", "../src/app/holdings/[ticker]/decide-view.tsx", "../src/app/stocks/[symbol]/page.tsx", "../src/app/receipt/receipt-view.tsx"];
+  for (const f of jupiter) assert.match(read(f), /<Credit also=\{\[[^\]]*"Jupiter"[^\]]*\]\} \/>/, f);
+  for (const f of ["../src/app/replay/replay-view.tsx", "../src/app/record/page.tsx", "../src/app/stocks/page.tsx"]) {
+    assert.match(read(f), /<Credit /, f);
+    assert.doesNotMatch(read(f), /JUPITER_CREDIT|CREDIT_LINES|"Jupiter"\]/, f);
+  }
+  assert.match(read("../src/app/credit.tsx"), /https:\/\/www\.coingecko\.com\/en\/api|COINGECKO_URL/);
   assert.doesNotMatch(read("../src/lib/card-image.ts"), /JUPITER_CREDIT|CREDIT_LINES/);
+  // Not for US persons: the decide screen only (spec 4c), plus the Action's own description.
+  assert.match(read("../src/app/holdings/[ticker]/decide-view.tsx"), /Not for US persons\./);
+  assert.doesNotMatch(read("../src/app/[ticker]/answer-view.tsx"), /NOT_FOR_US|Not for US persons/);
 });

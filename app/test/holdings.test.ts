@@ -77,9 +77,11 @@ test("the button carries the swap's minimum (otherAmountThreshold), rounded down
   assert.equal(q?.kind, "ok");
   if (q?.kind !== "ok") return;
   assert.equal(q.minOutUsdcRaw, "135252782");
-  assert.equal(buttonLabel(q.minOutUsdc as number), "Sell for at least $135.25 (or not at all)");
-  assert.equal(buttonLabel(677.999999), "Sell for at least $677.99 (or not at all)");
-  assert.equal(buttonLabel(677.4), "Sell for at least $677.40 (or not at all)");
+  // Spec 4b: the visible label drops "(or not at all)"; the button's aria-label keeps it.
+  assert.equal(buttonLabel(q.minOutUsdc as number), "Sell for at least $135.25");
+  assert.equal(buttonLabel(677.999999), "Sell for at least $677.99");
+  assert.equal(buttonLabel(677.4), "Sell for at least $677.40");
+  assert.match(readFileSync(new URL("../src/app/holdings/[ticker]/decide-view.tsx", import.meta.url), "utf8"), /aria-label=\{[^}]*buttonLabel\([^)]*\)\)\} \(or not at all\)`/);
 });
 
 const TX = FIX.sample_wallet.swapTransaction as string;
@@ -143,7 +145,7 @@ test("Not sent panel for the empty sample wallet: Jupiter's real failure, said p
   const p = notSentPanel(post(), tx, "NVDAx", 1.0028200945446666 / 1e8, "sample");
   const text = words(p);
   assert.equal(p.word, "Not sent");
-  assert.match(p.lead, /Nothing was signed or sent\./);
+  assert.equal(p.lead, "Here's the exact sale.");
   assert.equal(p.who, "No wallet pasted, so we built this for a public wallet (D91D…neJy). It's empty today, so this would fail if anyone signed it.");
   assert.match(check_note(p), /^That wallet holds no NVDAx yet\./);
   const check = p.rows.find((r) => r.label === "Jupiter's check");
@@ -183,7 +185,7 @@ test("Not sent panel when the simulation passes, and when the minimum can't be v
   assert.equal(oddPanel.rows.find((r) => r.label === "For at least")?.value, "We couldn't verify the minimum in this transaction");
   assert.doesNotMatch(words(oddPanel), FINISHED);
   const err = noTransactionPanel("This wallet holds no NVDAx, so there's nothing to sell.");
-  assert.match(err.lead, /Nothing was signed or sent\./);
+  assert.match(err.lead, /Nothing left your wallet\./);
   assert.doesNotMatch(words(err), FINISHED);
   assert.equal(plainSimulationError("custom program error: 0x1789"), "Jupiter's simulation said: custom program error: 0x1789");
 });
@@ -208,7 +210,8 @@ test("Action GET: spec shape, the minimum on the button when the amount is fixed
   assert.deepEqual(g.links.actions, [{ type: "transaction", label: "Sell for at least $677.11", href: "/api/actions/sell?ticker=NVDAx&raw=498593918&min=677115142" }]);
   assert.ok(g.links.actions[0].label.split(" ").length <= 5);
   assert.match(g.description, /Not for US persons\./);
-  assert.match(g.description, /Powered by Jupiter Metis\.$/);
+  assert.match(g.description, /Quotes: Jupiter\./);
+  assert.doesNotMatch(g.description, /Powered by/);
   assert.equal(parseSellParams(new URLSearchParams("ticker=DOGE")).ok, false);
   assert.equal(parseSellParams(new URLSearchParams("ticker=NVDAx&raw=0")).ok, false);
   assert.equal(parseSellParams(new URLSearchParams("ticker=NVDAx&raw=1.5")).ok, false);
@@ -346,12 +349,15 @@ test("the Not sent path shows no finished sale, says nothing was signed or sent,
     const shown = readFileSync(new URL(f, import.meta.url), "utf8").replace(/\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "");
     assert.doesNotMatch(shown, FINISHED, f);
   }
-  assert.match(readFileSync(new URL("../src/lib/not-sent.ts", import.meta.url), "utf8"), /Not sent[\s\S]*Nothing was signed or sent\./);
+  assert.match(readFileSync(new URL("../src/lib/not-sent.ts", import.meta.url), "utf8"), /Not sent[\s\S]*Nothing left your wallet\./);
+  // The decoded sale always carries the stamp and the line that nothing left the wallet.
+  assert.match(view, /Not sent<\/p>/);
+  assert.match(view, /\{NOTHING_SENT\}/);
   assert.match(view, /AVERAGE_LINE/);
   assert.equal(AVERAGE_LINE, "CoinGecko's price is an average across markets. Selling pays Jupiter's quote.");
   for (const f of ["../src/app/holdings/page.tsx", "../src/app/holdings/[ticker]/decide-view.tsx"]) {
     const src = readFileSync(new URL(f, import.meta.url), "utf8");
-    for (const needed of ["CREDIT", "GT_CREDIT", "NOT_FOR_US"]) assert.match(src, new RegExp(`\\{${needed}\\}`), `${f} ${needed}`);
+    assert.match(src, /<Credit also=\{\["Jupiter"\]\} \/>/, `${f} credit`);
     assert.doesNotMatch(src, /\{?[^a-z]-\s*(h\.|holding\.)?quote\.outUsdc|marketUsd\s*-/, `${f} subtracts the two figures`);
   }
 });
