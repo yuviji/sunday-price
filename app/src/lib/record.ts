@@ -1,6 +1,7 @@
 // Weekend track record: across every recorded weekend, did selling at Sunday 1:00 PM PT beat holding to Monday 6:30 AM PT?
 // Read from the replay archive (GeckoTerminal one-minute candles). Prices only: nothing here is what a sale would have paid.
 import { TICKERS, type Ticker } from "./constants.ts";
+import { money, pct } from "../ui/fmt.ts";
 import { REPLAY_FILE, type ReplayFile, type ReplayWeekend } from "./replay.ts";
 
 /** Why a weekend is left out of the count. */
@@ -69,16 +70,12 @@ export function allRecords(file: ReplayFile = REPLAY_FILE): TickerRecord[] {
   return TICKERS.map((t) => tickerRecord(t, file));
 }
 
-/** "+1.3%", "−0.4%", "0.0%". */
-export function signedPct(pct: number): string {
-  const r = Math.round(pct * 10) / 10;
-  if (r === 0) return "0.0%";
-  return `${r > 0 ? "+" : "−"}${Math.abs(r).toFixed(1)}%`;
+/** "+1%", "−7%", "0%". */
+export function signedPct(value: number): string {
+  return pct(value, { signed: true });
 }
 
-/** "+$12.40", "−$3.10". */
+/** "+$12", "−$3", "$0". */
 export function signedUsd(value: number): string {
-  const r = Math.round(value * 100) / 100;
-  const abs = Math.abs(r).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  return r === 0 ? "$0.00" : `${r > 0 ? "+" : "−"}$${abs}`;
+  return money(value, { signed: true });
 }

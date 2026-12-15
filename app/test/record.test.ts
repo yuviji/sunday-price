@@ -31,9 +31,9 @@ test("stale or missing Monday prices are never counted", () => {
 });
 
 test("signed formats", () => {
-  assert.equal(signedPct(22.21), "+22.2%");
-  assert.equal(signedPct(-7.33), "−7.3%");
-  assert.equal(signedPct(0.01), "0.0%");
-  assert.equal(signedUsd(-1.374), "−$1.37");
-  assert.equal(signedUsd(3.78), "+$3.78");
+  assert.equal(signedPct(22.21), "+22%");
+  assert.equal(signedPct(-7.33), "−7%");
+  assert.equal(signedPct(0.01), "under 1%");
+  assert.equal(signedUsd(-1.374), "−$1");
+  assert.equal(signedUsd(3.78), "+$4");
 });

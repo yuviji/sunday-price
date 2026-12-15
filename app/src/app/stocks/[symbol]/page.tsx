@@ -2,7 +2,10 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { isTicker } from "@/lib/constants.ts";
-import { dayTime, shortAddress, usd, usdAmount, usdCompact } from "@/lib/format.ts";
+import { dayTime, usdAmount, usdCompact } from "@/lib/format.ts";
+import { money, price } from "../../../ui/fmt.ts";
+import { ButtonLink, ExternalButton } from "../../../ui/Button.tsx";
+import { Header } from "../../../ui/Header.tsx";
 import { signedPct } from "@/lib/record.ts";
 import { cachedDepth, cachedPools, dexName, findXStock, plainName, type Depth, type Pools, type SaleStep, type XToken } from "@/lib/xstocks.ts";
 import { Icon } from "../../glyph.tsx";
@@ -33,7 +36,7 @@ function Curve({ t, depth, size }: { t: XToken; depth: Depth; size: number }) {
             No real market
           </p>
           <p className="verdict-reason">
-            The quoted price of {t.symbol} is {usd(depth.priceUsd)}. Selling $100 of it pays {usd(depth.paysFor100)}. <span className="nowrap">Quoted {dayTime(depth.quotedAt)}.</span>
+            The quoted price of {t.symbol} is {price(depth.priceUsd)}. Selling $100 of it pays {money(depth.paysFor100)}. <span className="nowrap">Quoted {dayTime(depth.quotedAt)}.</span>
           </p>
         </div>
       );
@@ -45,9 +48,9 @@ function Curve({ t, depth, size }: { t: XToken; depth: Depth; size: number }) {
           {"cantSell" in depth && depth.cantSell ? "Can't sell" : "No quote right now"}
         </p>
         <p className="verdict-reason">{"detail" in depth ? depth.detail : ""}</p>
-        <a className="secondary button-link" href={`/stocks/${encodeURIComponent(t.symbol)}`}>
+        <ButtonLink href={`/stocks/${encodeURIComponent(t.symbol)}`}>
           Try again
-        </a>
+        </ButtonLink>
       </div>
     );
   }
@@ -64,13 +67,13 @@ function Curve({ t, depth, size }: { t: XToken; depth: Depth; size: number }) {
         front={
           <div className="s-lead">
             <p className="t-small">Sell {usdAmount(top.size)} of {t.symbol}, get</p>
-            <p className="s-lead-fig t-fig">{usd(top.quote.outUsdc)}</p>
+            <p className="s-lead-fig t-fig">{money(top.quote.outUsdc)}</p>
           </div>
         }
         back={
           <div className="t-slip s-back">
             <p className="row"><span>Sell</span><span>{usdAmount(top.size)} of {t.symbol}</span></p>
-            <p className="row"><span>You get</span><span>{usd(top.quote.outUsdc)}</span></p>
+            <p className="row"><span>You get</span><span>{money(top.quote.outUsdc)}</span></p>
             {top.size !== 100 && top.vsSmallPct !== null && <p className="row"><span>Per token vs $100</span><span>{signedPct(top.vsSmallPct)}</span></p>}
             <p className="row"><span>Quoted</span><span>{dayTime(depth.quotedAt)}</span></p>
             <p className="s-note">Each size sells the tokens its dollars buy at the $100 rate, so a drop is your sale moving the price.</p>
@@ -108,11 +111,7 @@ function PoolList({ pools }: { pools: Pools }) {
           <tbody>
             {shown.map((p) => (
               <tr key={p.address}>
-                <th scope="row">
-                  <a href={`https://www.geckoterminal.com/solana/pools/${p.address}`} rel="noopener">
-                    {p.name} <span className="mono">{shortAddress(p.address)}</span>
-                  </a>
-                </th>
+                <th scope="row">{p.name}</th>
                 <td>{dexName(p.dex)}</td>
                 <td>{p.reserveUsd === null ? "–" : usdCompact(p.reserveUsd)}</td>
                 <td>{p.volume24hUsd === null ? "–" : usdCompact(p.volume24hUsd)}</td>
@@ -125,6 +124,7 @@ function PoolList({ pools }: { pools: Pools }) {
       <p className="s-note">
         {pools.pools.length > shown.length ? `${shown.length} biggest of ${pools.pools.length} pools. ` : ""}As of {dayTime(pools.at)}.
       </p>
+      <ExternalButton href={`https://www.geckoterminal.com/solana/pools/${shown[0].address}`}>See it on GeckoTerminal</ExternalButton>
     </>
   );
 }
@@ -140,9 +140,8 @@ export default async function StockPage({ params, searchParams }: Props) {
   const covered = isTicker(t.symbol);
   return (
     <main className="page stock-page">
-      <header className="h-head">
-        <h1 className="t-head">{plainName(t.name)}</h1>
-      </header>
+      <Header title={t.symbol} backHref="/stocks" />
+      <h1 className="t-head s-name">{plainName(t.name)}</h1>
       <section className="s-sec" aria-labelledby="sizes">
         <h2 id="sizes" className="sr-only">What a sale pays</h2>
         <Curve t={t} depth={depth} size={size} />
@@ -155,7 +154,7 @@ export default async function StockPage({ params, searchParams }: Props) {
       </details>
       {covered && (
         <p className="s-more">
-          <a className="link" href={`/replay?t=${t.symbol}`}>Replay its weekends</a>
+          <ButtonLink href={`/replay?t=${t.symbol}`}>Replay its weekends</ButtonLink>
         </p>
       )}
     </main>

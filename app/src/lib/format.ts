@@ -1,3 +1,5 @@
+import { money } from "../ui/fmt.ts";
+
 const PT = "America/Los_Angeles";
 
 const cents = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -12,16 +14,14 @@ export function usdFloor(value: number): string {
   return cents.format(Math.floor(value * 100 + 1e-9) / 100);
 }
 
-/** Whole dollars when whole: "$100", "$1,000", "$12.50". */
+/** An amount on screen: whole dollars, "$100", "$1,000"; "$1.2M" from a million. */
 export function usdAmount(value: number): string {
-  return Number.isInteger(value) ? `$${value.toLocaleString("en-US")}` : usd(value);
+  return money(value);
 }
 
-/** "$2.26M", "$441K", "$950". */
+/** "$2.3M", "$441K", "$950". */
 export function usdCompact(value: number): string {
-  if (value >= 1e6) return `$${(value / 1e6).toFixed(2)}M`;
-  if (value >= 1e3) return `$${Math.round(value / 1e3)}K`;
-  return `$${Math.round(value)}`;
+  return money(value, { compact: true });
 }
 
 function inPt(iso: string | number, options: Intl.DateTimeFormatOptions): string {

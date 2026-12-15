@@ -53,5 +53,5 @@ test("the figure's label: 'it' only when there is a Friday bag; otherwise the am
   assert.equal(sellLabel(true, 1_000_000), "sells for");
   assert.equal(sellLabel(false, 100), "$100 sells for");
   assert.equal(sellLabel(false, 1_000_000), "$1,000,000 sells for");
-  assert.equal(sellLabel(false, 12.5), "$12.50 sells for");
+  assert.equal(sellLabel(false, 12.5), "$13 sells for");
 });

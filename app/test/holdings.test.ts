@@ -65,16 +65,16 @@ test("Friday value: the same raw tokens at Friday's close per raw token; never a
   assert.deepEqual(none, { ok: false, noTrade: true });
 });
 
-test("the button carries the swap's minimum (otherAmountThreshold), rounded down to the cent", () => {
+test("the button carries the swap's minimum (otherAmountThreshold), rounded down to the whole dollar", () => {
   const body = { ...FIX.quote, priceImpactPct: "0", routePlan: [] };
   const q = classifyReply({ status: 200, json: body, text: "", error: null, at: "2026-12-07T05:23:00Z" }, "h", "NVDAx");
   assert.equal(q?.kind, "ok");
   if (q?.kind !== "ok") return;
   assert.equal(q.minOutUsdcRaw, "135252782");
   // Spec 4b: the visible label drops "(or not at all)"; the button's aria-label keeps it.
-  assert.equal(buttonLabel(q.minOutUsdc as number), "Sell for at least $135.25");
-  assert.equal(buttonLabel(677.999999), "Sell for at least $677.99");
-  assert.equal(buttonLabel(677.4), "Sell for at least $677.40");
+  assert.equal(buttonLabel(q.minOutUsdc as number), "Sell for at least $135");
+  assert.equal(buttonLabel(677.999999), "Sell for at least $677");
+  assert.equal(buttonLabel(677.4), "Sell for at least $677");
   assert.match(readFileSync(new URL("../src/app/holdings/[ticker]/decide-view.tsx", import.meta.url), "utf8"), /aria-label=\{[^}]*buttonLabel\([^)]*\)\)\} \(or not at all\)`/);
 });
 

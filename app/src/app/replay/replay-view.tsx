@@ -1,10 +1,13 @@
 "use client";
 
 import { type CSSProperties, type KeyboardEvent, type PointerEvent, useEffect, useMemo, useRef, useState } from "react";
-import { TICKERS, type Ticker } from "@/lib/constants.ts";
+import type { Ticker } from "@/lib/constants.ts";
+import { pct } from "../../ui/fmt.ts";
+import { ButtonLink } from "../../ui/Button.tsx";
+import { usePushed } from "../../ui/Pushed.tsx";
+import { PickerScreen } from "../picker.tsx";
 import { figureEm } from "@/lib/figure.ts";
 import { usdAmount } from "@/lib/format.ts";
-import { pointerFocus } from "@/lib/pointer-focus.ts";
 import { Flip } from "../flip.tsx";
 import {
   checkLines,
@@ -226,6 +229,7 @@ export function ReplayView(props: Props) {
   const [text, setText] = useState(first.ok ? first.amount.toLocaleString("en-US") : props.amountText);
   const [notice, setNotice] = useState(props.notice);
   const [editing, setEditing] = useState(false);
+  const picker = usePushed("picker");
 
   const check = checkReplayAmount(text);
   const amount = check.ok ? check.amount : null;
@@ -244,9 +248,10 @@ export function ReplayView(props: Props) {
   // The URL follows the view, so a copied link reproduces it. A bad amount stays in the URL as typed.
   const urlAmount = amount ?? text;
   useEffect(() => {
+    if (picker.open) return;
     const href = replayHref(ticker, weekend.friday, urlAmount);
     if (window.location.pathname + window.location.search !== href) window.history.replaceState(window.history.state, "", href);
-  }, [ticker, weekend.friday, urlAmount]);
+  }, [ticker, weekend.friday, urlAmount, picker.open]);
 
   // One short announcement after the view settles, instead of one per weekend while dragging.
   const [spoken, setSpoken] = useState("");
@@ -268,6 +273,20 @@ export function ReplayView(props: Props) {
     setFriday(weekends[i].friday);
   };
   const step = (d: number) => pick(Math.min(weekends.length - 1, Math.max(0, index + d)));
+
+  if (picker.open) {
+    return (
+      <PickerScreen
+        current={ticker}
+        onBack={picker.back}
+        onPick={(t) => {
+          setNotice(null);
+          setTicker(t);
+          picker.back();
+        }}
+      />
+    );
+  }
 
   return (
     <main className="page replay">
@@ -307,25 +326,9 @@ export function ReplayView(props: Props) {
             )}{" "}
             of{" "}
             <span className="h-pick">
-              <span className="chip-pick h-chip">
-                <span aria-hidden="true">{ticker}</span>
-                <Chevron dir="down" />
-                <select
-                  {...pointerFocus}
-                  aria-label={`Stock: ${ticker}. Change`}
-                  value={ticker}
-                  onChange={(e) => {
-                    setNotice(null);
-                    setTicker(e.target.value as Ticker);
-                  }}
-                >
-                  {TICKERS.map((t) => (
-                    <option key={t} value={t}>
-                      {STOCK_NAMES[t]} ({t})
-                    </option>
-                  ))}
-                </select>
-              </span>,
+              <button type="button" className="h-chip" data-picker-trigger="" aria-label={`Stock: ${name} (${ticker}). Change`} onClick={picker.push}>
+                {ticker}
+              </button>,
             </span>{" "}
             on Friday, {dayName(weekend.friday)}.
           </h1>
@@ -336,7 +339,7 @@ export function ReplayView(props: Props) {
         </section>
 
         <p className="live-step">
-          <a className="link" href="/record">Sunday or Monday?</a>
+          <ButtonLink href="/record">Sunday or Monday?</ButtonLink>
         </p>
 
         {/* On a phone these flow around the result (CSS order); on a wide screen they stack beside it, the date and ‹ › right above the strip. */}
@@ -386,7 +389,7 @@ export function ReplayView(props: Props) {
           </ul>
           {weekend.multiplierStepPct !== null && (
             <p>
-              This weekend xStocks changed how much stock each token stands for, by {weekend.multiplierStepPct.toFixed(2)}%. The replay scales by
+              This weekend xStocks changed how much stock each token stands for, by {pct(weekend.multiplierStepPct)}. The replay scales by
               the token&apos;s price, so its figures include that change. That is also why they are whole dollars.
             </p>
           )}

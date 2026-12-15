@@ -3,7 +3,8 @@
 // It is hindsight at the ticket's size, never a verdict on which choice was better, and never a proof: the HMAC
 // shows only that the link is ours. Server only (it verifies signatures).
 import type { Ticker } from "./constants.ts";
-import { stamp, usd, usdAmount } from "./format.ts";
+import { stamp, usdAmount } from "./format.ts";
+import { money as usd } from "../ui/fmt.ts";
 import { fridayDateLabel } from "./friday.ts";
 import { gradingPoint, mondayOutcome, mondayPool, type MondayOutcome, valueUsd } from "./monday.ts";
 import { NO_MONDAY_TRADE } from "./replay.ts";

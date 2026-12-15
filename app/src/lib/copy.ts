@@ -1,5 +1,6 @@
 // Page sentences that depend on the answer's state, kept out of the view so tests can check them.
-import { ptTime, usdAmount, usdFloor } from "./format.ts";
+import { ptTime, usdAmount } from "./format.ts";
+import { moneyFloor } from "../ui/fmt.ts";
 
 /** Why there is no Friday price: no trade in the window, or a reference we couldn't verify. */
 export function noFridayLine(ticker: string, noTrade: boolean, day: string): string {
@@ -71,5 +72,5 @@ export const AVERAGE_LINE = "CoinGecko's price is an average across markets. Sel
 
 /** The one primary button on the decide screen. The dollars are the swap's on-chain minimum, never the quote. */
 export function buttonLabel(minOutUsdc: number): string {
-  return `Sell for at least ${usdFloor(minOutUsdc)}`;
+  return `Sell for at least ${moneyFloor(minOutUsdc)}`;
 }

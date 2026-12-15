@@ -19,7 +19,7 @@ const DEC4 = "Dec 4";
 test("post text: both ends dated, would sell, never sold or now", () => {
   assert.equal(postText("NVDAx", 1000, SUNDAY, DEC4), "What Friday Dec 4's $1,000 of NVDAx would sell for at 1:19 PM PT Sunday Dec 6.");
   assert.equal(postText("CRCLx", 100, "2026-12-06T23:33:11.000Z", DEC4), "What Friday Dec 4's $100 of CRCLx would sell for at 3:33 PM PT Sunday Dec 6.");
-  assert.equal(postText("AAPLx", 694.91, "2026-12-07T16:05:00.000Z", DEC4), "What Friday Dec 4's $694.91 of AAPLx would sell for at 8:05 AM PT Monday Dec 7.");
+  assert.equal(postText("AAPLx", 694.91, "2026-12-07T16:05:00.000Z", DEC4), "What Friday Dec 4's $695 of AAPLx would sell for at 8:05 AM PT Monday Dec 7.");
   assert.equal(postText("NVDAx", 1000, SUNDAY, null), "What the reference day's $1,000 of NVDAx would sell for at 1:19 PM PT Sunday Dec 6.", "no Friday date in the file, no invented one");
   for (const iso of [SUNDAY, "2026-12-08T01:00:00.000Z", "2026-12-12T08:30:00.000Z"]) {
     const text = postText("TSLAx", 12.5, iso, DEC4);

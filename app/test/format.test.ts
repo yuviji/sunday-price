@@ -28,8 +28,8 @@ test("money formatting", () => {
   assert.equal(usd(1001.6564), "$1,001.66");
   assert.equal(usdAmount(100), "$100");
   assert.equal(usdAmount(1000), "$1,000");
-  assert.equal(usdAmount(12.5), "$12.50");
-  assert.equal(usdCompact(2258590.4461), "$2.26M");
+  assert.equal(usdAmount(12.5), "$13");
+  assert.equal(usdCompact(2258590.4461), "$2.3M");
   assert.equal(usdCompact(441000), "$441K");
   assert.equal(shortAddress("49iMatQtoyabsYAQc8GafVq6aeBFVDxSRH44oiatyyw6"), "49iM…yyw6");
 });

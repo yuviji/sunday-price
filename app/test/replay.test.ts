@@ -100,7 +100,7 @@ test("NVDAx Huang weekend at $1,000: $1,000 / $1,064 / $1,300", () => {
   assert.ok(w.fridayPoint && w.mondayPoint);
   assert.equal((1000 * w.sundayPoint.usdPerRawToken / w.fridayPoint.usdPerRawToken).toFixed(2), "1063.55");
   assert.equal((1000 * w.mondayPoint.usdPerRawToken / w.fridayPoint.usdPerRawToken).toFixed(2), "1299.91");
-  assert.deepEqual(v.points.map((p) => p.pctVsFridayText), [null, "+6.4%", "+30.0%"]);
+  assert.deepEqual(v.points.map((p) => p.pctVsFridayText), [null, "+6%", "+30%"]);
   assert.equal(v.mondayVsSundayPct?.toFixed(2), "22.22");
   assert.equal(w.coingeckoPass, true);
   assert.equal(w.fridayCrossChecksPass, true);
@@ -109,7 +109,7 @@ test("NVDAx Huang weekend at $1,000: $1,000 / $1,064 / $1,300", () => {
 test("NVDAx Nov 6 weekend at $1,000: Sunday $991, Monday $928", () => {
   const v = view("NVDAx", "2026-11-06");
   assert.deepEqual(v.points.map((p) => p.dollars), [1000, 991, 928]);
-  assert.deepEqual(v.points.map((p) => p.pctVsFridayText), [null, "−0.9%", "−7.2%"]);
+  assert.deepEqual(v.points.map((p) => p.pctVsFridayText), [null, "−1%", "−7%"]);
   // Monday 6:30 sits 1.72% outside CoinGecko's 6:00-7:00 AM bracket, so the weekend is marked.
   assert.equal(v.weekend.mondayPoint?.coingeckoPass, false);
   assert.equal(v.weekend.coingeckoPass, false);
@@ -235,9 +235,9 @@ test("query: defaults to NVDAx, the Dec 4 weekend and $1,000; bad t or w falls b
 test("weekend names and percent text", () => {
   assert.equal(weekendName({ friday: "2026-10-30", monday: "2026-11-02" }), "Oct 30 to Nov 2");
   assert.equal(weekendName({ friday: "2026-06-12", monday: "2026-06-15" }), "Jun 12 to 15");
-  assert.equal(pctText(6.355), "+6.4%");
-  assert.equal(pctText(-0.04), "0.0%");
-  assert.equal(pctText(-7.18), "−7.2%");
+  assert.equal(pctText(6.355), "+6%");
+  assert.equal(pctText(-0.04), "under 1%");
+  assert.equal(pctText(-7.18), "−7%");
 });
 
 // ---- the picker ----
@@ -306,9 +306,9 @@ test("strip scale: each side reaches the stock's largest move that way, never un
 
 test("strip value text for screen readers", () => {
   const nv = stripBars("NVDAx");
-  assert.equal(stripValueText(nv[23]), "Nov 20 to 23: Monday +30.0% from Nov 20");
+  assert.equal(stripValueText(nv[23]), "Nov 20 to 23: Monday +30% from Nov 20");
   assert.equal(stripValueText(nv[3]), "Jul 3 to 6: Last close unavailable, US market holiday");
-  assert.equal(stripValueText(nv[24]), "Nov 27 to 30: Monday −0.5% from Nov 27, US market half day");
+  assert.equal(stripValueText(nv[24]), "Nov 27 to 30: Monday −1% from Nov 27, US market half day");
   const noMon = stripBars("AAPLx").find((b) => b.kind === "no_monday");
   assert.ok(noMon);
   assert.equal(stripValueText(noMon), `${noMon.name}: ${NO_MONDAY_TRADE}`);
@@ -344,8 +344,8 @@ test("a replay link reproduces the view", () => {
 
 test("strip readout names its reference: the percent is Friday to Monday", () => {
   const nv = stripBars("NVDAx");
-  assert.equal(stripReadout(nv[23]), "+30.0% by Monday");
-  assert.equal(stripReadout(nv.find((b) => b.friday === "2026-11-06")!), "−7.2% by Monday");
+  assert.equal(stripReadout(nv[23]), "+30% by Monday");
+  assert.equal(stripReadout(nv.find((b) => b.friday === "2026-11-06")!), "−7% by Monday");
   assert.equal(stripReadout(nv[3]), "No price on Jul 3");
   const noMon = stripBars("AAPLx").find((b) => b.kind === "no_monday");
   assert.ok(noMon);

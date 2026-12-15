@@ -48,7 +48,7 @@ test("the card's words are the page's: ticker, Friday: $amount, sells for, and t
   const spec = cardSpec(input());
   assert.deepEqual([spec.ticker, spec.head, spec.label, spec.big], ["NVDAx", "Dec 4: $1,000", "sells for", "$1,011.88"]);
   assert.equal(spec.big, usd(1011.88), "whole dollars only when the page prints whole dollars: the figure always has cents");
-  assert.equal(cardSpec(input({ amount: 12.5 })).head, "Dec 4: $12.50");
+  assert.equal(cardSpec(input({ amount: 12.5 })).head, "Dec 4: $13");
   assert.equal(cardSpec(input({ amount: 1_000_000 })).head, "Dec 4: $1,000,000");
 });
 

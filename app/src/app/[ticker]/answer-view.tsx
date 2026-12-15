@@ -3,14 +3,18 @@
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import type { Answer } from "@/lib/answer.ts";
 import { deepestPoolLine, nextStep, noFridayLine } from "@/lib/copy.ts";
-import { CHIP_CLOSED, CTA, TICKERS } from "@/lib/constants.ts";
+import { CHIP_CLOSED, CTA } from "@/lib/constants.ts";
 import { figureEm } from "@/lib/figure.ts";
-import { checkedLine, dayTime, ptTime, quotedLine, routeVenues, shares, shortDayTime, usd, usdAmount, usdCompact } from "@/lib/format.ts";
+import { checkedLine, dayTime, ptTime, quotedLine, routeVenues, shortDayTime, usdAmount, usdCompact } from "@/lib/format.ts";
+import { money, price } from "../../ui/fmt.ts";
+import { Button } from "../../ui/Button.tsx";
+import { usePushed } from "../../ui/Pushed.tsx";
+import { PickerScreen } from "../picker.tsx";
+import type { Ticker } from "@/lib/constants.ts";
 import { gapLines } from "@/lib/gap.ts";
 import { checkAmount } from "@/lib/request.ts";
 import { isStale } from "@/lib/stale.ts";
 import { shareAmount } from "@/lib/share.ts";
-import { pointerFocus } from "@/lib/pointer-focus.ts";
 import { ShareLink } from "../share-link.tsx";
 import { Credit } from "../credit.tsx";
 import { Flip } from "../flip.tsx";
@@ -37,7 +41,7 @@ function Stale({ time, onRefresh, pending }: { time: string; onRefresh: () => vo
   return (
     <div className="stale-slip t-slip" role="status">
       <span>{keepTogether(time)}. <span className="nowrap">Over 2 min old.</span></span>
-      <button type="button" className="btn small ghost" onClick={onRefresh} aria-disabled={pending || undefined}>Refresh</button>
+      <Button variant="secondary" onClick={onRefresh} disabled={pending}>Refresh</Button>
     </div>
   );
 }
@@ -48,7 +52,7 @@ function NoQuote({ onRetry, pending }: { onRetry: () => void; pending: boolean }
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img className="print state-art" src="/art/error-inkwell@2x.webp" width={120} height={120} alt="" aria-hidden="true" />
       <p className="t-stub">The wire&rsquo;s down.</p>
-      <button type="button" className="btn small" onClick={onRetry} aria-disabled={pending || undefined}>Try again</button>
+      <Button variant="secondary" onClick={onRetry} disabled={pending}>Try again</Button>
     </div>
   );
 }
@@ -58,7 +62,7 @@ function Result({ answer, reload, pending, onTry }: { answer: Answer; reload: ()
   const { quote, amount } = answer;
   switch (quote.kind) {
     case "ok": {
-      const figure = usd(quote.outUsdc);
+      const figure = money(quote.outUsdc);
       return (
         <>
           <p className="sells">
@@ -80,7 +84,7 @@ function Result({ answer, reload, pending, onTry }: { answer: Answer; reload: ()
             <img className="print state-art" src="/art/state-cant-sell-v2-ink@2x.webp" width={120} height={120} alt="" aria-hidden="true" />
             <p className="t-stub risk">Too big for today&rsquo;s market.</p>
             <p className="t-small">No one on Solana can buy {usdAmount(amount)} of {answer.ticker} right now.</p>
-            <button type="button" className="btn small" onClick={() => onTry(smaller)} aria-disabled={pending || undefined}>Try {usdAmount(smaller)}</button>
+            <Button variant="secondary" onClick={() => onTry(smaller)} disabled={pending}>Try {usdAmount(smaller)}</Button>
           </div>
         );
       }
@@ -117,16 +121,16 @@ function Press() {
 
 /** Up or down against the reference day, in words. Never a colour. */
 function deltaLine(diff: number, day: string): string {
-  const cents = Math.round(diff * 100) / 100;
-  if (cents === 0) return `Same as ${day}`;
-  return `You're ${cents < 0 ? "down" : "up"} ${usd(Math.abs(cents))}`;
+  const whole = Math.round(diff);
+  if (whole === 0) return `Same as ${day}`;
+  return `You're ${whole < 0 ? "down" : "up"} ${money(Math.abs(whole))}`;
 }
 
-/** The stub's gap in plain words: "$13.14 less", "$2.10 more". */
+/** The stub's gap in plain words, from the rounded figure so the two add up: "$13 less", "$2 more". */
 function gapWords(diff: number): string {
-  const cents = Math.round(diff * 100) / 100;
-  if (cents === 0) return "No change";
-  return `${usd(Math.abs(cents))} ${cents < 0 ? "less" : "more"}`;
+  const whole = Math.round(diff);
+  if (whole === 0) return "No change";
+  return `${money(Math.abs(whole))} ${whole < 0 ? "less" : "more"}`;
 }
 
 /** The reference is the committed on-chain price at 1:00 PM PT on one dated Friday, so it is named by its date. */
@@ -173,85 +177,14 @@ function Fine({ answer, offline, day }: { answer: Answer; offline: boolean; day:
   );
 }
 
-/** The steps behind the figure, in short plain sentences. */
-function How({ answer, day }: { answer: Answer; day: string }) {
-  const { friday, quote, ticker, amount, pool, coin } = answer;
-  const bag = friday.ok ? `${shares(friday.shares)} ${ticker}` : answer.sharesNow !== null ? `${shares(answer.sharesNow)} ${ticker}` : ticker;
-  const items: { lead: string; body: ReactNode }[] = [];
-
-  if (friday.ok) {
-    items.push({
-      lead: `${day} price: ${usd(friday.priceUiShare)} a share.`,
-      body: (
-        <>
-          The last {ticker} trade on Solana before 1:00 PM PT on Friday, {day}, came at {ptTime(friday.candleStartPt)}. The price is from GeckoTerminal's one-minute data for the <Pool address={friday.pool.address} name={friday.pool.name} />, adjusted for the xStock multiplier.
-        </>
-      ),
-    });
-    items.push({ lead: `${usdAmount(amount)} bought ${bag}`, body: "at that price." });
-  } else {
-    const why = noFridayLine(ticker, friday.noTrade, day);
-    items.push({
-      lead: `No ${day} price.`,
-      body: answer.sharesNow !== null ? `${why} So we ask Jupiter about ${usdAmount(amount)} worth at CoinGecko's price now: ${bag}.` : why,
-    });
-  }
-
-  const venues = quote.kind === "ok" ? routeVenues(quote.route) : "";
-  const route = venues ? ` This quote goes through ${venues}.` : "";
-  items.push({
-    lead: "Selling it now.",
-    body:
-      quote.kind === "ok"
-        ? `We ask Jupiter what ${bag} sells for in USDC, a digital dollar. Jupiter looks across Solana's exchanges for the best price.${route} Nothing is bought or sold.`
-        : quote.kind === "cant_sell"
-          ? `We asked Jupiter to sell ${bag} for USDC, a digital dollar. It found no way to do it.`
-          : "We ask Jupiter for a live quote in USDC, a digital dollar. It didn't answer this time.",
-  });
-
-  let liquidity: ReactNode;
-  if (pool.which === "missing") {
-    liquidity = pool.detail;
-  } else {
-    const link = <Pool address={pool.info.address} name={pool.info.name} />;
-    const size = pool.info.reserveUsd === null ? null : usdCompact(pool.info.reserveUsd);
-    if (pool.which === "route") {
-      const venue = pool.label && pool.label !== "unknown" ? pool.label : dexName(pool.info.dex);
-      liquidity = <>GeckoTerminal says the {venue} {link} on this route holds {size}.</>;
-    } else {
-      const [before, after] = deepestPoolLine(pool.look, pool.info.checkedAt, size);
-      liquidity = <>{keepTogether(before)} {link} {after}</>;
-    }
-  }
-  items.push({ lead: "Liquidity", body: <>is the money in a pool, ready to pay sellers. The more there is, the less one sale moves the price. {liquidity}</> });
-
-  items.push(
-    coin?.priceUsd != null
-      ? { lead: `CoinGecko's price now: ${usd(coin.priceUsd)} a share.`, body: "A check on the quote, not what a sale pays." }
-      : { lead: "CoinGecko's price now", body: `is missing. ${answer.coinMissing ?? ""}`.trim() },
-  );
-
-  return (
-    <div className="how">
-      {items.map((item) => (
-        <p key={item.lead}>
-          <b>{item.lead}</b> {item.body}
-        </p>
-      ))}
-    </div>
-  );
-}
-
 /** The ticket's back (spec 3.1 "Behind"): how the number was made, on a slip, one row per fact. */
 function BackRows({ answer, day }: { answer: Answer; day: string }) {
   const { ticker, amount, friday, quote, pool } = answer;
   const rows: [string, string][] = [];
   if (friday.ok) {
-    rows.push([`${day}, 1:00 PM PT`, `${usd(friday.priceUiShare)} a share`]);
-    rows.push(["You had", `${shares(friday.shares)} ${ticker}`]);
+    rows.push([`${day}, 1:00 PM PT`, `${price(friday.priceUiShare)} a share`]);
   } else if (answer.sharesNow !== null) {
     rows.push([`${day}, 1:00 PM PT`, "No trade"]);
-    rows.push(["Asked about", `${shares(answer.sharesNow)} ${ticker}`]);
   }
   if (quote.kind === "ok" || quote.kind === "cant_sell") rows.push(["Quoted", shortDayTime(quote.quotedAt)]);
   const venues = quote.kind === "ok" ? routeVenues(quote.route) : "";
@@ -269,8 +202,8 @@ function BackRows({ answer, day }: { answer: Answer; day: string }) {
   );
 }
 
-/** What the box shows for an amount: "1,000,000", "12.50". */
-const amountText = (amount: number) => usdAmount(amount).slice(1);
+/** What the box shows for an amount: "1,000,000". */
+const amountText = (amount: number) => Math.round(amount).toLocaleString("en-US");
 
 export function AnswerView({ initial, site, fridayDate, headline, notice = null }: { initial: Answer; site: string; fridayDate: string | null; headline: string; notice?: string | null }) {
   const day = refDay(fridayDate);
@@ -283,6 +216,7 @@ export function AnswerView({ initial, site, fridayDate, headline, notice = null 
   const [editing, setEditing] = useState(false);
   const [now, setNow] = useState<number | null>(null);
   const [slow, setSlow] = useState(false);
+  const picker = usePushed("picker");
 
   // M11: past 600 ms of waiting, the figure's place shows the press loop.
   useEffect(() => {
@@ -348,6 +282,16 @@ export function AnswerView({ initial, site, fridayDate, headline, notice = null 
   const canShare = !stale && !pending && !reachError && friday.ok && quote.kind === "ok" && shareAmount(amount) === amount;
   const canKeep = !stale && !pending && !reachError && !!answer.keepTicket;
 
+  if (picker.open) {
+    return (
+      <PickerScreen
+        current={ticker as Ticker}
+        onBack={picker.back}
+        onPick={(t) => { if (t === ticker) picker.back(); else window.location.replace(`/${t}${keep}`); }}
+      />
+    );
+  }
+
   return (
     <main className="page answer-page">
 
@@ -367,13 +311,10 @@ export function AnswerView({ initial, site, fridayDate, headline, notice = null 
               <div className="main answer" aria-live="polite" aria-busy={pending}>
                 <p className="stake">
                 <span className="stake-amt">{usdAmount(amount)} of</span>
-                <label className="chip-pick" aria-label={`Stock: ${ticker}. Change`}>
+                <button type="button" className="chip-pick" data-picker-trigger="" aria-label={`Stock: ${ticker}. Change`} onClick={picker.push}>
                   <span aria-hidden="true">{ticker}</span>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
-                  <select {...pointerFocus} value={ticker} onChange={(e) => { window.location.href = `/${e.target.value}${keep}`; }}>
-                    {TICKERS.map((t) => <option key={t} value={t}>{t}</option>)}
-                  </select>
-                </label>
+                </button>
                 </p>
                 {reachError ? <NoQuote onRetry={reload} pending={pending} /> : slow ? <Press /> : <Result answer={answer} reload={reload} pending={pending} onTry={(n) => { setText(amountText(n)); load(n); }} />}
               </div>
@@ -393,19 +334,19 @@ export function AnswerView({ initial, site, fridayDate, headline, notice = null 
                       autoFocus
                       maxLength={12}
                       value={text}
-                      onChange={(e) => setText(e.target.value.replace(/[^\d,.]/g, ""))}
+                      onChange={(e) => setText(e.target.value.replace(/[^\d,]/g, ""))}
                       onFocus={(e) => { const n = e.target.value.length; e.target.setSelectionRange(n, n); }}
                       aria-invalid={inputError ? true : undefined}
                       aria-describedby={inputError ? "amount-error" : undefined}
                     />
-                    <button type="submit" className="btn small" aria-disabled={pending || undefined}>{CTA}</button>
+                    <Button type="submit" variant="secondary" disabled={pending}>{CTA}</Button>
                   </div>
                 ) : (
                   <button type="button" className="t-mid stub-amount" aria-label={`Amount worth at the ${day} price: ${usdAmount(amount)}. Change`} onClick={() => setEditing(true)}>
                     {usdAmount(amount)}
                   </button>
                 )}
-                {!editing && friday.ok && quote.kind === "ok" && <p className="t-small stub-gap">{gapWords(quote.outUsdc - amount)}</p>}
+                {!editing && friday.ok && quote.kind === "ok" && <p className="t-small stub-gap">{gapWords(Math.round(quote.outUsdc) - amount)}</p>}
                 {inputError && <p id="amount-error" className="t-small risk" role="alert">{inputError}</p>}
               </form>
             </div>
@@ -419,7 +360,7 @@ export function AnswerView({ initial, site, fridayDate, headline, notice = null 
                     {friday.ok && quote.kind === "ok" && !stale && !pending && !reachError && shareAmount(amount) === amount && (
                       <ShareLink className="btn small" site={site} ticker={ticker} amount={amount} quotedAt={quote.quotedAt} fridayDate={fridayDate} sig={answer.share} />
                     )}
-                    {canKeep && <a className="link" href={answer.keepTicket!}>Keep till Monday</a>}
+                    {canKeep && <a className="ui-btn ui-secondary" href={answer.keepTicket!}>Keep till Monday</a>}
                   </p>
                 )}
               </div>
@@ -427,8 +368,8 @@ export function AnswerView({ initial, site, fridayDate, headline, notice = null 
               <div className="stub">
                 {friday.ok && quote.kind === "ok" ? (
                   <>
-                    <p className="t-small">{deltaLine(quote.outUsdc - amount, day)}</p>
-                    <p className="t-mid">{usd(quote.outUsdc)}</p>
+                    <p className="t-small">{deltaLine(Math.round(quote.outUsdc) - amount, day)}</p>
+                    <p className="t-mid">{money(quote.outUsdc)}</p>
                   </>
                 ) : (
                   <>
@@ -443,11 +384,10 @@ export function AnswerView({ initial, site, fridayDate, headline, notice = null 
       </div>
       </div>
 
-      <details className="fine-print t-slip" id="fine">
+      <details className="fine-print t-slip" id="fine" data-prose="">
         <summary><h2 id="fine-title">How we got this number</h2></summary>
-        {friday.ok && quote.kind === "ok" && <p>{deltaLine(quote.outUsdc - amount, day)}.</p>}
+        {friday.ok && quote.kind === "ok" && <p>{deltaLine(Math.round(quote.outUsdc) - amount, day)}.</p>}
         <Fine answer={answer} offline={reachError} day={day} />
-        <How answer={answer} day={day} />
       </details>
 
       <Credit />

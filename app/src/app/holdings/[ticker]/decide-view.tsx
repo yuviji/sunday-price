@@ -7,7 +7,10 @@ import type { ActionPost, Moved } from "@/lib/actions.ts";
 import { AVERAGE_LINE, buttonLabel } from "@/lib/copy.ts";
 import { fridayLine, type Ticker, UNAVAILABLE, USDC_DECIMALS } from "@/lib/constants.ts";
 import { figureEm } from "@/lib/figure.ts";
-import { dayTime, ptTime, quotedLine, routeVenues, shortAddress, tokenCount, usd, usdFloor } from "@/lib/format.ts";
+import { dayTime, ptTime, quotedLine, routeVenues } from "@/lib/format.ts";
+import { money, moneyFloor } from "../../../ui/fmt.ts";
+import { Button, ButtonLink } from "../../../ui/Button.tsx";
+import { Header } from "../../../ui/Header.tsx";
 import type { Holding } from "@/lib/holdings.ts";
 import { NOTHING_SENT, noTransactionPanel, notSentPanel, type Panel } from "@/lib/not-sent.ts";
 import { holdingsHref, type Source } from "@/lib/source.ts";
@@ -53,27 +56,6 @@ function PanelView({ panel }: { panel: Panel }) {
       )}
       {panel.transaction && <p className="t-stub ns-quiet">{NOTHING_SENT}</p>}
       {panel.who && <p className="ns-who t-small">{panel.who}</p>}
-      {panel.rows.length > 0 && (
-        <details className="ns-raw ns-every">
-          <summary>Every field</summary>
-        <dl className="ns-list t-slip">
-          {panel.rows.map((r) => (
-            <div key={r.label}>
-              <dt>{r.label}</dt>
-              <dd>
-                <span className={r.mono ? "mono" : undefined}>{r.value}</span>
-                {r.note && <small>{r.note}</small>}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      {panel.notes.map((n) => (
-        <p key={n} className="ns-who t-small">
-          {n}
-        </p>
-      ))}
-        </details>
-      )}
       {panel.transaction && (
         <details className="ns-raw">
           <summary>The transaction itself</summary>
@@ -141,22 +123,23 @@ export function DecideView({ site, fridayDate, ticker, source, signer, image, ho
     }
   }
 
-  const count = holding ? `${tokenCount(holding.shares)} ${ticker}` : ticker;
+  const count = `your ${ticker}`;
   const stale = live !== null && now !== null && isStale(live.quotedAt, now);
   // The tickets carry the quote this page loaded with: once the button has moved to a newer figure they no longer match it.
   const ticketsFit = tickets !== null && live !== null && quote?.kind === "ok" && live.quotedAt === quote.quotedAt;
 
   return (
     <main className="page decide">
+      <Header title={ticker} backHref={back} />
       <h1 className="t-head head">Sell or keep?</h1>
       {!holding || !quote ? (
         <div className="state-in">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className="print state-art" src={problem?.kind === "none" ? "/art/empty-holdings-ink@2x.webp" : "/art/error-inkwell@2x.webp"} width={140} height={140} alt="" aria-hidden="true" />
           <p className="t-stub">{problem?.kind === "none" ? `No ${ticker} in this wallet.` : "The wire\u2019s down."}</p>
-          <a className="btn small ghost" href={back}>
+          <ButtonLink href={back}>
             {problem?.kind === "none" ? "Back to the wallet" : "Try again"}
-          </a>
+          </ButtonLink>
         </div>
       ) : (
         <div className="d-tickets">
@@ -164,9 +147,9 @@ export function DecideView({ site, fridayDate, ticker, source, signer, image, ho
             {quote.kind === "ok" && live ? (
               <>
                 <p className="t-small">Sell now</p>
-                <div className="figure-box" style={{ "--em": figureEm(usd(live.outUsdc)) } as React.CSSProperties}>
-                  <p className="figure t-fig" key={usd(live.outUsdc)}>
-                    {usd(live.outUsdc)}
+                <div className="figure-box" style={{ "--em": figureEm(money(live.outUsdc)) } as React.CSSProperties}>
+                  <p className="figure t-fig" key={money(live.outUsdc)}>
+                    {money(live.outUsdc)}
                   </p>
                 </div>
                 {stale && (
@@ -174,14 +157,14 @@ export function DecideView({ site, fridayDate, ticker, source, signer, image, ho
                     <span>
                       <span className="nowrap">{dayTime(live.quotedAt)}</span>. <span className="nowrap">Over 2 min old.</span>
                     </span>
-                    <button type="button" className="btn small ghost" onClick={() => window.location.reload()}>
+                    <Button variant="secondary" onClick={() => window.location.reload()}>
                       Refresh
-                    </button>
+                    </Button>
                   </div>
                 )}
                 {live.moved && (
                   <p className="t-stub risk" role="status">
-                    The price moved. Now at least {usdFloor(dollars(live.minRaw))}.
+                    The price moved. Now at least {moneyFloor(dollars(live.minRaw))}.
                   </p>
                 )}
                 <button
@@ -193,9 +176,9 @@ export function DecideView({ site, fridayDate, ticker, source, signer, image, ho
                 >
                   {build.state === "building" ? "Building the sale" : buttonLabel(dollars(live.minRaw))}
                 </button>
-                <a className="btn ghost d-keep" href={ticketsFit && tickets ? tickets.keep : back}>
+                <ButtonLink className="d-keep" href={ticketsFit && tickets ? tickets.keep : back}>
                   Keep till Monday
-                </a>
+                </ButtonLink>
                 <p className="t-small d-us">Not for US persons.</p>
               </>
             ) : quote.kind === "cant_sell" ? (
@@ -210,9 +193,9 @@ export function DecideView({ site, fridayDate, ticker, source, signer, image, ho
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img className="print state-art" src="/art/error-inkwell@2x.webp" width={120} height={120} alt="" aria-hidden="true" />
                 <p className="t-stub">The wire&rsquo;s down.</p>
-                <a className="btn small" href={holdingsHref(source, ticker)}>
+                <ButtonLink href={holdingsHref(source, ticker)}>
                   Try again
-                </a>
+                </ButtonLink>
               </div>
             )}
           </section>
@@ -232,12 +215,12 @@ export function DecideView({ site, fridayDate, ticker, source, signer, image, ho
       )}
 
       {holding && quote && (
-        <details className="fine-print">
+        <details className="fine-print" data-prose="">
           <summary><h2 id="d-fine-title">How this works</h2></summary>
           <div className="fine">
             {holding.friday.ok ? (
               <p>
-                {count} at the {fridayDate ?? "reference"} price: {usd(holding.friday.usd)}
+                {count} at the {fridayDate ?? "reference"} price: {money(holding.friday.usd)}
                 <br />
                 {fridayDate ? fridayLine(fridayDate) : "On-chain price at 1:00 PM PT on the reference day"}
                 <br />
@@ -259,7 +242,7 @@ export function DecideView({ site, fridayDate, ticker, source, signer, image, ho
             </p>
             {live && (
               <p>
-                <b>The button</b> shows the least the sale can pay: {usdFloor(dollars(live.minRaw))}, the quote less 0.50% for the price moving while it
+                <b>The button</b> shows the least the sale can pay: {moneyFloor(dollars(live.minRaw))}, the quote less half a percent for the price moving while it
                 goes through. If less would come out, the swap stops and you keep your tokens. That is the &ldquo;or not at all&rdquo;. If the price
                 has moved below it by the time you press, we build nothing and show you the new figure first.
               </p>

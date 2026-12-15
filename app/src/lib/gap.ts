@@ -5,7 +5,8 @@
 import { fridayDateLabel } from "./friday.ts";
 
 const REF = fridayDateLabel() ?? "the reference day";
-import { usd, usdAmount } from "./format.ts";
+import { usdAmount } from "./format.ts";
+import { money, pct } from "../ui/fmt.ts";
 
 /** film.py REAL_IMPACT_PCT: Jupiter priceImpactPct × 100 at or above this is the sale moving the price. */
 export const REAL_IMPACT_PCT = 0.1;
@@ -37,13 +38,12 @@ export function gapFor(proceeds: number, fridayAmount: number, fridayPrice: numb
   return { total: proceeds - fridayAmount, movePct, impactPct: finite(impactPct) ? impactPct : null };
 }
 
-/** "73.9%", "0.35%": one decimal from 1% up, two below. */
-export function percent(pct: number): string {
-  const abs = Math.abs(pct);
-  return `${abs >= 1 ? abs.toFixed(1) : abs.toFixed(2)}%`;
+/** "74%", "under 1%": whole percentages. */
+export function percent(value: number): string {
+  return pct(Math.abs(value));
 }
 
-const isZero = (value: number) => Math.abs(value) < 0.005;
+const isZero = (value: number) => Math.abs(value) < 0.5;
 
 /**
  * A. The total, always. B. CoinGecko's move since Friday, when it clears MOVE_FLOOR_PCT and points the same
@@ -52,7 +52,7 @@ const isZero = (value: number) => Math.abs(value) < 0.005;
 export function gapLines(gap: Gap, fridayAmount: number): string[] {
   const { total, movePct, impactPct } = gap;
   const friday = usdAmount(fridayAmount);
-  const lines = [isZero(total) ? `The same as the ${REF} ${friday}.` : `${usd(Math.abs(total))} ${total < 0 ? "less" : "more"} than the ${REF} ${friday}.`];
+  const lines = [isZero(total) ? `The same as the ${REF} ${friday}.` : `${money(Math.abs(total))} ${total < 0 ? "less" : "more"} than the ${REF} ${friday}.`];
   if (movePct !== null && !isZero(total) && Math.abs(movePct) >= MOVE_FLOOR_PCT && Math.sign(movePct) === Math.sign(total)) {
     lines.push(`Price moved since ${REF}: CoinGecko has it ${movePct < 0 ? "down" : "up"} ${percent(movePct)}.`);
   }

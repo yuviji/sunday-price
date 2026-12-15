@@ -116,7 +116,7 @@ test("a pending ticket shows the selling row and when keeping opens, and no keep
     const r = await openReceipt(m.ticket, m.sig, POINT - 1, deps(MON_OK));
     assert.equal(r.state, "pending");
     if (r.state !== "pending") return;
-    assert.equal(r.selling.figure, "$1,005.75");
+    assert.equal(r.selling.figure, "$1,006");
     assert.match(plain(r.selling.note), /^Jupiter quoted this at Sun Dec 6, 1:24 PM PT\. It is not a sale\.$/);
     assert.equal(r.keeping.figure, null);
     assert.equal(plain(`${r.keeping.label} ${r.keeping.note}`), "Keeping: Waits for Mon Dec 7, 6:30 AM PT");
@@ -133,12 +133,12 @@ test("a graded keep ticket: the signed quote next to raw tokens times Monday's p
     const r = await openReceipt(m.ticket, m.sig, POINT + 3600, deps(MON_OK));
     assert.equal(r.state, "graded");
     if (r.state !== "graded") return;
-    assert.equal(r.selling.figure, "$1,005.75");
-    assert.equal(r.keeping.figure, "$1,076.25", "7.17497083 tokens at $150");
+    assert.equal(r.selling.figure, "$1,006");
+    assert.equal(r.keeping.figure, "$1,076", "7.17497083 tokens at $150");
     assert.equal(r.keeping.note, MONDAY_ROW_LABEL);
     const t = text(html(r));
-    assert.match(plain(t), /Sun 1:24 PM PT quote \$1,005\.75/);
-    assert.match(plain(t), /Mon 6:30 AM PT \$1,076\.25.*Mon 6:30 AM PT, on-chain price/);
+    assert.match(plain(t), /Sun 1:24 PM PT quote \$1,006/);
+    assert.match(plain(t), /Mon 6:30 AM PT \$1,076.*Mon 6:30 AM PT, on-chain price/);
     assert.match(t, /\$1,000 of NVDAx at the Dec 4 price, quoted Sun Dec 6, 1:24 PM PT/);
     assert.doesNotMatch(t, NEVER);
     assert.doesNotMatch(t, /\bsold\b|success|received/i, "no sale words on a keep ticket");
@@ -169,10 +169,10 @@ test("a sold ticket shows the USDC the transaction really paid, not the quote", 
     const r = await openReceipt(m.ticket, m.sig, POINT + 3600, deps(MON_OK, { kind: "paid", usdcRaw: 1005750000n }));
     if (r.state !== "graded") throw new Error(r.state);
     assert.equal(r.selling.label, "The sale paid");
-    assert.equal(r.selling.figure, "$1,005.75");
+    assert.equal(r.selling.figure, "$1,006");
     const real = await openReceipt(m.ticket, m.sig, POINT + 3600, deps(MON_OK, { kind: "paid", usdcRaw: 990123456n }));
     if (real.state !== "graded") throw new Error(real.state);
-    assert.equal(real.selling.figure, "$990.12", "the chain's figure, not the $1,005.75 quote");
+    assert.equal(real.selling.figure, "$990", "the chain's figure, not the $1,006 quote");
     assert.doesNotMatch(text(html(real)), NEVER);
     for (const [sale, say] of [
       [{ kind: "missing" }, /couldn't find this transaction/],
@@ -184,7 +184,7 @@ test("a sold ticket shows the USDC the transaction really paid, not the quote", 
       if (r2.state !== "graded") throw new Error(r2.state);
       assert.equal(r2.selling.figure, null);
       assert.match(text(html(r2)), say);
-      assert.doesNotMatch(text(html(r2)), /\$1,005\.75/, "no quote stands in for a missing sale");
+      assert.doesNotMatch(text(html(r2)), /\$1,006/, "no quote stands in for a missing sale");
     }
   }));
 
@@ -322,7 +322,7 @@ test("no trade at 6:30 AM PT: no keeping figure; GeckoTerminal failing: no price
     if (none.state !== "graded") throw new Error(none.state);
     assert.equal(none.keeping.figure, null);
     assert.equal(plain(none.keeping.note), "No trade at 6:30 AM PT");
-    assert.equal(none.selling.figure, "$1,005.75", "the selling row still stands");
+    assert.equal(none.selling.figure, "$1,006", "the selling row still stands");
     const t = text(html(none));
     assert.match(t, /No trade at 6:30 AM PT/);
     assert.doesNotMatch(t, /Keeping was worth/);

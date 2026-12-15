@@ -1,6 +1,8 @@
 import { figureEm } from "@/lib/figure.ts";
 import { type Para, pageModel, type Receipt, type Row } from "@/lib/receipt.ts";
 import { CopyLink } from "./copy-link.tsx";
+import { money } from "../../ui/fmt.ts";
+import { ButtonLink } from "../../ui/Button.tsx";
 import { Flip } from "../flip.tsx";
 import { fridayDateLabel } from "@/lib/friday.ts";
 
@@ -17,16 +19,16 @@ function SlipRow({ row }: { row: Row }) {
   );
 }
 
-const dollars = (f: string | null) => (f === null ? null : Number(f.replace(/[^0-9.]/g, "")));
+const dollars = (f: string | null) => (f === null ? null : Number(f.replace(/[^0-9.]/g, "")) * (f.startsWith("−") ? -1 : 1));
 
 /** The torn stub's figure: how much more one choice paid than the other. Only when both rows have a figure. */
 function Difference({ selling, keeping }: { selling: Row; keeping: Row }) {
   const a = dollars(selling.figure);
   const b = dollars(keeping.figure);
   if (a === null || b === null || !Number.isFinite(a) || !Number.isFinite(b)) return null;
-  const d = Math.round((a - b) * 100) / 100;
+  const d = Math.round(a - b);
   if (d === 0) return <p className="t-stub">Same either way.</p>;
-  const amount = Math.abs(d).toLocaleString("en-US", { style: "currency", currency: "USD" });
+  const amount = money(Math.abs(d));
   return (
     <div className="rc-diff">
       <div className="figure-box" style={{ "--em": figureEm(amount) } as React.CSSProperties}>
@@ -53,11 +55,7 @@ export function ReceiptView({ receipt }: { receipt: Receipt }) {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="print lone-art" src="/art/state-not-found-ink@2x.webp" width={160} height={160} alt="" aria-hidden="true" />
         <h1 className="t-head">{m.word}</h1>
-        {m.onward && (
-          <a className="link" href={m.onward.href}>
-            {m.onward.text}
-          </a>
-        )}
+        {m.onward && <ButtonLink href={m.onward.href}>{m.onward.text}</ButtonLink>}
       </main>
     );
   }
@@ -74,11 +72,7 @@ export function ReceiptView({ receipt }: { receipt: Receipt }) {
           front={
             <div className="slip-stub t-slip is-torn">
               <Difference selling={m.selling} keeping={m.keeping} />
-              {m.keeping.retry && (
-                <a className="link" href="">
-                  Try again
-                </a>
-              )}
+              {m.keeping.retry && <ButtonLink href="">Try again</ButtonLink>}
             </div>
           }
           back={
@@ -112,11 +106,7 @@ export function ReceiptView({ receipt }: { receipt: Receipt }) {
           </div>
           <div className="slip-stub t-slip">
             <p className="row"><span>Monday</span><span aria-label="Not yet">—</span></p>
-            {m.keeping.retry && (
-              <a className="link" href="">
-                Try again
-              </a>
-            )}
+            {m.keeping.retry && <ButtonLink href="">Try again</ButtonLink>}
           </div>
         </div>
       )}
@@ -128,12 +118,10 @@ export function ReceiptView({ receipt }: { receipt: Receipt }) {
       )}
       {m.onward && (
         <p className="rc-onward">
-          <a className="link" href={m.onward.href}>
-            {m.onward.text}
-          </a>
+          <ButtonLink href={m.onward.href}>{m.onward.text}</ButtonLink>
         </p>
       )}
-      <details className="fine-print t-slip">
+      <details className="fine-print t-slip" data-prose="">
         <summary><h2 id="rc-fine">{m.fineTitle}</h2></summary>
         <div className="fine">
           {m.selling.note && <p>{m.selling.note}</p>}

@@ -2,8 +2,9 @@
 // Static: read from the replay archive at build time. Prices only, never what a sale would have paid.
 import type { Metadata } from "next";
 import { Flip } from "../flip.tsx";
+import { ButtonLink } from "../../ui/Button.tsx";
 import { allRecords, signedPct, signedUsd, type RecordWeekend, type TickerRecord } from "@/lib/record.ts";
-import { MONDAY_LABEL, REPLAY_DEFAULT_AMOUNT, replayHref, SOURCE_LINE, STOCK_NAMES, SUNDAY_LABEL, weekendLong } from "@/lib/replay.ts";
+import { MONDAY_LABEL, SOURCE_LINE, STOCK_NAMES, SUNDAY_LABEL, weekendLong } from "@/lib/replay.ts";
 
 export const metadata: Metadata = { title: "Sunday or Monday: every recorded weekend", description: "How often selling on Sunday beat waiting for Monday's open, stock by stock." };
 
@@ -71,7 +72,7 @@ function Card({ r }: { r: TickerRecord }) {
               <div>
                 <dt>Best to keep</dt>
                 <dd>
-                  <a href={replayHref(r.ticker, r.best.friday, REPLAY_DEFAULT_AMOUNT)}>{weekendLong(r.best)}</a> {signedPct(r.best.keepPct)}
+                  {weekendLong(r.best)} {signedPct(r.best.keepPct)}
                 </dd>
               </div>
             )}
@@ -79,7 +80,7 @@ function Card({ r }: { r: TickerRecord }) {
               <div>
                 <dt>Best to sell</dt>
                 <dd>
-                  <a href={replayHref(r.ticker, r.worst.friday, REPLAY_DEFAULT_AMOUNT)}>{weekendLong(r.worst)}</a> {signedPct(r.worst.keepPct)}
+                  {weekendLong(r.worst)} {signedPct(r.worst.keepPct)}
                 </dd>
               </div>
             )}
@@ -104,9 +105,9 @@ export default async function RecordPage({ searchParams }: Props) {
       <h1 className="t-head head">Sell Sunday, or wait for Monday?</h1>
       <Card key={r.ticker} r={r} />
       <p className="next-links">
-        <a className="link" href={`/record?t=${next.ticker}`}>
+        <ButtonLink href={`/record?t=${next.ticker}`}>
           Next: {STOCK_NAMES[next.ticker]}
-        </a>
+        </ButtonLink>
       </p>
       <details className="fine-print">
         <summary>

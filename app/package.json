@@ -11,7 +11,8 @@
     "start": "next start",
     "test": "node --import ./test/offline.ts --test test/*.test.ts",
     "typecheck": "tsc --noEmit",
-    "replay-data": "node scripts/build-replay-data.ts"
+    "replay-data": "node scripts/build-replay-data.ts",
+    "e2e": "node --test --test-reporter=spec e2e/one-layer.spec.ts"
   },
   "dependencies": {
     "next": "16.5.0",

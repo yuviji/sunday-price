@@ -1,6 +1,8 @@
 // Every xStock on Solana, deepest on-chain market first: CoinGecko's price and 24h move, GeckoTerminal's pool money and volume.
 import type { Metadata } from "next";
-import { dayTime, usd, usdCompact } from "@/lib/format.ts";
+import { dayTime, usdCompact } from "@/lib/format.ts";
+import { count, price } from "../../ui/fmt.ts";
+import { ButtonLink } from "../../ui/Button.tsx";
 import { cachedBoard, plainName, type BoardRow } from "@/lib/xstocks.ts";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -26,7 +28,7 @@ function Row({ r }: { r: BoardRow }) {
           <b>{r.symbol}</b> <span>{plainName(r.name)}</span>
         </a>
       </th>
-      <td>{r.priceUsd === null ? "–" : usd(r.priceUsd)}</td>
+      <td>{r.priceUsd === null ? "–" : price(r.priceUsd)}</td>
       <td className="b-liq">{money(r.liquidityUsd)}</td>
     </tr>
   );
@@ -39,7 +41,7 @@ function Split({ rows }: { rows: BoardRow[] }) {
   const thin = known.filter((r) => (r.liquidityUsd as number) < 1_000).length;
   return (
     <p className="b-split t-slip">
-      {deep} have over $100,000 in their pools. {thin} have under $1,000.
+      {count(deep)} have over $100K in their pools. {count(thin)} have under $1K.
     </p>
   );
 }
@@ -80,18 +82,18 @@ export default async function StocksPage({ searchParams }: Props) {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className="print state-art" src="/art/error-inkwell@2x.webp" width={140} height={140} alt="" aria-hidden="true" />
           <p className="t-stub">Prices didn&rsquo;t load.</p>
-          <a className="btn small" href="/stocks">
+          <ButtonLink variant="primary" href="/stocks">
             Try again
-          </a>
+          </ButtonLink>
         </div>
       ) : (
         <>
           <Table rows={all ? board.rows : board.rows.slice(0, TOP)} />
           {!all && board.rows.length > TOP && (
             <p className="next-links">
-              <a className="link" href="/stocks?all=1">
+              <ButtonLink href="/stocks?all=1">
                 All {board.rows.length}
-              </a>
+              </ButtonLink>
             </p>
           )}
           <details className="fine-print">

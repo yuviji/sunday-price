@@ -2,7 +2,9 @@
 // Every figure is live: CoinGecko's price and Jupiter's quote for the whole balance; the Dec 4 on-chain price is committed.
 import type { Metadata } from "next";
 import { UNAVAILABLE } from "@/lib/constants.ts";
-import { shortAddress, tokenCount, usd } from "@/lib/format.ts";
+import { shortAddress } from "@/lib/format.ts";
+import { money } from "../../ui/fmt.ts";
+import { Button, ButtonLink } from "../../ui/Button.tsx";
 import { type Holding, getHoldings } from "@/lib/holdings.ts";
 import { holdingsHref, parseSource, type Source } from "@/lib/source.ts";
 import { STOCK_NAMES } from "@/lib/replay.ts";
@@ -26,7 +28,7 @@ const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
 function Selling({ h }: { h: Holding }) {
   const q = h.quote;
-  if (q.kind === "ok") return <p className="t-mid">{usd(q.outUsdc)}</p>;
+  if (q.kind === "ok") return <p className="t-mid">{money(q.outUsdc)}</p>;
   if (q.kind === "cant_sell") return <p className="t-stub risk">No buyer right now.</p>;
   return <p className="t-stub">The wire&rsquo;s down.</p>;
 }
@@ -34,7 +36,7 @@ function Selling({ h }: { h: Holding }) {
 /** One certificate per stock: the ticker, "sells for", the figure. The whole card opens sell or keep. */
 function Row({ h, source }: { h: Holding; source: Source }) {
   return (
-    <a className="ticket cert" href={holdingsHref(source, h.ticker)} aria-label={`${tokenCount(h.shares)} ${h.ticker} (${STOCK_NAMES[h.ticker]}): sell or keep`}>
+    <a className="ticket cert" href={holdingsHref(source, h.ticker)} aria-label={`${h.ticker} (${STOCK_NAMES[h.ticker]}): sell or keep`}>
       <span className="chip-pick">{h.ticker}</span>
       <p className="t-small">sells for</p>
       <Selling h={h} />
@@ -54,9 +56,9 @@ function OneCert({ holdings, source, at }: { holdings: Holding[]; source: Source
       <Row h={holdings[i]} source={source} />
       {n > 1 && (
         <p className="next-links">
-          <a className="link" href={href}>
+          <ButtonLink href={href}>
             Next: {next.ticker}
-          </a>
+          </ButtonLink>
         </p>
       )}
     </div>
@@ -87,9 +89,9 @@ export default async function HoldingsPage({ searchParams }: Props) {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className="print state-art" src="/art/error-inkwell@2x.webp" width={140} height={140} alt="" aria-hidden="true" />
           <p className="t-stub">The wire&rsquo;s down.</p>
-          <a className="btn small" href={holdingsHref(source)}>
+          <ButtonLink href={holdingsHref(source)}>
             Try again
-          </a>
+          </ButtonLink>
         </div>
       ) : result.holdings.length === 0 ? (
         <div className="state-in">
@@ -117,7 +119,7 @@ export default async function HoldingsPage({ searchParams }: Props) {
             aria-invalid={parsed.ok && !emptySubmit ? undefined : true}
             aria-describedby={parsed.ok && !emptySubmit ? undefined : "wallet-error"}
           />
-          <button type="submit" className="btn small">Open</button>
+          <Button type="submit" variant="secondary">Open</Button>
         </div>
         {(!parsed.ok || emptySubmit) && (
           <p id="wallet-error" className="slip t-slip h-bad" role="alert">

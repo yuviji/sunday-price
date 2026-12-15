@@ -1,6 +1,7 @@
 // Everything the Not sent panel says, as plain data, so tests can read the exact words the page shows.
 // This path never has a finished state: the transaction is built, decoded and shown, never signed or sent.
 import type { ActionPost } from "./actions.ts";
+import { moneyFloor } from "../ui/fmt.ts";
 import { type Ticker, TOKEN_2022, USDC_DECIMALS } from "./constants.ts";
 import { shortAddress, tokenCount, usdFloor } from "./format.ts";
 import type { Described } from "./tx.ts";
@@ -50,7 +51,7 @@ export function notSentPanel(post: ActionPost, tx: Described, ticker: Ticker, sh
       ? {
           label: "For at least",
           value: `${usdcExact(min)} in USDC`,
-          brief: usdFloor(Number(min) / 10 ** USDC_DECIMALS),
+          brief: moneyFloor(Number(min) / 10 ** USDC_DECIMALS),
           note: `Jupiter's quote of ${usdcExact(swap.quotedOutRaw)} less ${(swap.slippageBps / 100).toFixed(2)}% slippage. Jupiter's program stops the swap if less would come out.`,
         }
       : { label: "For at least", value: "We couldn't verify the minimum in this transaction" },

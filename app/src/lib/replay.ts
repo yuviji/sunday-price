@@ -4,6 +4,7 @@
 import replayFile from "../data/replay.v1.json" with { type: "json" };
 import { fridayLine, TICKERS, type Ticker } from "./constants.ts";
 import { usdAmount } from "./format.ts";
+import { pct } from "../ui/fmt.ts";
 
 export const REPLAY_LABEL = "These are on-chain prices, not sales.";
 export const SUNDAY_LABEL = "Sunday's on-chain price at 1:00 PM PT";
@@ -123,11 +124,9 @@ export function weekendName(w: Pick<ReplayWeekend, "friday" | "monday">): string
   return fri.split(" ")[0] === mon.split(" ")[0] ? `${fri} to ${mon.split(" ")[1]}` : `${fri} to ${mon}`;
 }
 
-/** "+6.4%", "−0.9%", "0.0%", from the unrounded ratio. */
-export function pctText(pct: number): string {
-  const r = Math.round(pct * 10) / 10;
-  if (r === 0) return "0.0%";
-  return `${r > 0 ? "+" : "−"}${Math.abs(r).toFixed(1)}%`;
+/** "+6%", "−1%", "0%", whole percentages from the unrounded ratio. */
+export function pctText(value: number): string {
+  return pct(value, { signed: true });
 }
 
 export type Slot = "friday" | "sunday" | "monday";
