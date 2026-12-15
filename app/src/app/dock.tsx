@@ -5,7 +5,7 @@ const ITEMS = [
   {
     href: "/replay",
     label: "Weekends",
-    match: (p: string) => p === "/" || p.startsWith("/replay") || p.startsWith("/receipt") || p.startsWith("/record"),
+    match: (p: string) => p.startsWith("/replay") || p.startsWith("/receipt") || p.startsWith("/record"),
     icon: (
       <>
         <path d="M4 6h12v13H6a2 2 0 0 1-2-2z" />
@@ -17,7 +17,7 @@ const ITEMS = [
   {
     href: "/NVDAx",
     label: "Today",
-    match: (p: string) => /^\/[A-Za-z]{3,5}x$/.test(p),
+    match: (p: string) => p === "/" || /^\/[A-Za-z]{3,5}x$/.test(p),
     icon: (
       <>
         <path d="M3 12.5V4h8.5L20 12.5 12.5 20z" />

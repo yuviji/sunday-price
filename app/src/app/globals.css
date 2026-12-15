@@ -795,14 +795,14 @@ details.fine-print[open]::details-content { block-size: auto; opacity: 1; }
 .state-in { display: grid; justify-items: start; gap: var(--s-3); padding-top: var(--s-4); }
 .state-art { width: 120px; }
 .stale-slip { position: absolute; z-index: var(--z-lifted); left: var(--s-6); top: calc(var(--s-12) * -1); display: flex; align-items: center; gap: var(--s-3); padding: var(--s-2) var(--s-3); background: var(--stock); box-shadow: var(--lift-1); transform: rotate(2deg); }
-.next-links { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-6); margin: var(--s-8) 0 0 var(--s-1); }
+.next-links { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-6); margin: var(--s-5) 0 0 var(--s-1); }
 .next-links .link { display: inline-flex; align-items: center; min-height: 44px; }
 .slip { background: var(--stock); box-shadow: var(--lift-1); border-radius: var(--r-paper); padding: var(--s-4) var(--s-5); }
 .answer-page .fine-print { margin-top: var(--s-24); max-width: 640px; border-top: 0; color: var(--ink); }
 .answer-page .fine-print h2 { font: 700 17px/1.3 var(--f-slip); }
 .answer-page .how b { font-weight: 700; }
 @media (min-width: 900px) {
-  .answer-page { display: flex; flex-direction: column; justify-content: center; padding: var(--s-10) var(--s-24) var(--s-30); }
+  .answer-page { display: flex; flex-direction: column; justify-content: center; padding: var(--s-30) var(--s-24) var(--s-30); }
   .answer-page .head { max-width: none; margin: 0 0 var(--s-10) var(--s-2); }
   .deal { grid-template-columns: 1fr auto 192px; width: 820px; padding: var(--s-6) 0 var(--s-8) var(--s-8); transform: rotate(-1.2deg); }
   .deal::before { left: auto; right: 180px; top: auto; bottom: -8px; }
@@ -997,8 +997,8 @@ details.fine-print[open]::details-content { block-size: auto; opacity: 1; }
 /* ================= Lone states: 404 and the route error ================= */
 .page.lone { max-width: none; min-height: calc(100dvh - var(--dock-h) - var(--dock-gap) - var(--s-6)); display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-6); padding: var(--s-8) var(--pad) var(--s-12); }
 .lone .lone-art { width: 200px; }
-.lone .link { display: inline-flex; align-items: center; min-height: 44px; }
-@media (min-width: 900px) { .page.lone { padding: var(--s-16) var(--s-24); } .lone .lone-art { width: 280px; } }
+.lone .link { display: inline-flex; align-items: center; min-height: 44px; margin-top: calc(var(--s-3) * -1); }
+@media (min-width: 900px) { .page.lone { padding: var(--s-30) var(--s-24) var(--s-12); } .lone .lone-art { width: 280px; } }
 
 /* ================= /stocks, /stocks/[symbol], /record: headline, one credit (wall, deck and tally are P1) ================= */
 .page.stocks, .page.stock-page, .page.record { padding-top: var(--s-8); padding-bottom: var(--s-24); }
@@ -1060,4 +1060,34 @@ details.fine-print[open]::details-content { block-size: auto; opacity: 1; }
   .flip.is-moved > .flip-card { animation: none; }
   .flip-card > .face { transition: opacity 120ms linear; }
   .flip:not(.is-back) .face-back, .flip.is-back .face-front { opacity: 0; }
+}
+/* Natural-height flip: the shown face sets the height; the hidden one floats over it (the answer ticket's back is taller). */
+.flip.is-natural > .flip-card { display: block; }
+.flip.is-natural:not(.is-back) > .flip-card > .face-back, .flip.is-natural.is-back > .flip-card > .face-front { position: absolute; top: 0; left: 0; right: 0; }
+
+/* The answer ticket flips (P1, M2): the tilt lives on the wrapper so both faces share it. */
+.deal-wrap { position: relative; z-index: 2; transform: rotate(-1deg); }
+.deal-wrap .face-front.deal { transform: none; }
+.deal-flip .deal { display: block; }
+.deal-face { display: grid; grid-template-columns: 1fr; }
+.deal-wrap.is-pending .figure-box { opacity: 0.45; }
+.deal-back .t-slip-b { font-size: 18px; }
+.deal-back .rows { margin: var(--s-3) 0 var(--s-4); }
+.deal-back .row { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-4); padding: var(--s-1) 0; border-bottom: 1px solid var(--rule); }
+.deal-back .row span:first-child { color: var(--brown); }
+.deal-back .row span:last-child { text-align: right; }
+.deal-back .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); }
+.deal-back .actions .link { display: inline-flex; align-items: center; min-height: 44px; }
+.deal-back .back-credit { margin-top: var(--s-3); font: 600 12px/1.3 var(--f-num); color: var(--brown); }
+.deal-back .stub .t-small { white-space: nowrap; }
+.deal-back .stub { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-3); padding-top: var(--s-3); }
+@media (min-width: 900px) {
+  .deal-wrap { width: 820px; transform: rotate(-1.2deg); }
+  .deal-wrap .deal { width: 820px; }
+  .deal-face { grid-template-columns: 1fr auto 192px; }
+  .deal-back .main { padding-right: var(--s-10); }
+  .deal-back .t-slip-b { font-size: 22px; }
+  .deal-back .rows { max-width: 520px; font-size: 18px; }
+  .deal-back .stub { flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: var(--s-1); padding: 0 var(--s-6) var(--s-2); }
+  .deal-back .stub .t-mid { font-size: 36px; }
 }

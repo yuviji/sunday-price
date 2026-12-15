@@ -53,6 +53,11 @@ export function dayTime(iso: string | number): string {
   return `${inPt(iso, { weekday: "long" })} ${ptTime(iso)}`;
 }
 
+/** "Sun 1:04 PM PT": a time on a slip. */
+export function shortDayTime(iso: string | number): string {
+  return `${inPt(iso, { weekday: "short" })} ${ptTime(iso)}`;
+}
+
 /** "Quoted Sunday 1:04 PM PT", the card's wording, from the quote's own time. */
 export function quotedLine(iso: string | number): string {
   return `Quoted ${dayTime(iso)}`;

@@ -5,13 +5,14 @@ import type { Answer, Fixture } from "@/lib/answer.ts";
 import { deepestPoolLine, nextStep, noFridayLine, sellLabel } from "@/lib/copy.ts";
 import { CHIP_CLOSED, CTA, FRIDAY_LABEL, JUPITER_CREDIT, TICKERS, TRADES_CREDIT } from "@/lib/constants.ts";
 import { figureEm } from "@/lib/figure.ts";
-import { checkedLine, dayTime, ptTime, quotedLine, routeVenues, shares, usd, usdAmount, usdCompact } from "@/lib/format.ts";
+import { checkedLine, dayTime, ptTime, quotedLine, routeVenues, shares, shortDayTime, usd, usdAmount, usdCompact } from "@/lib/format.ts";
 import { gapLines } from "@/lib/gap.ts";
 import { checkAmount } from "@/lib/request.ts";
 import { isStale } from "@/lib/stale.ts";
 import { shareAmount } from "@/lib/share.ts";
 import { ShareLink } from "../share-link.tsx";
 import { Credit } from "../credit.tsx";
+import { Flip } from "../flip.tsx";
 
 const FIXTURE_NOTE: Record<Fixture, string> = {
   unavailable: "Friday reference removed for this test. Quote is live.",
@@ -206,6 +207,33 @@ function How({ answer }: { answer: Answer }) {
   );
 }
 
+/** The ticket's back (spec 3.1 "Behind"): how the number was made, on a slip, one row per fact. */
+function BackRows({ answer }: { answer: Answer }) {
+  const { ticker, amount, friday, quote, pool } = answer;
+  const rows: [string, string][] = [];
+  if (friday.ok) {
+    rows.push(["Fri 1:00 PM PT", `${usd(friday.priceUiShare)} a share`]);
+    rows.push(["You had", `${shares(friday.shares)} ${ticker}`]);
+  } else if (answer.sharesNow !== null) {
+    rows.push(["Fri 1:00 PM PT", "No trade"]);
+    rows.push(["Asked about", `${shares(answer.sharesNow)} ${ticker}`]);
+  }
+  if (quote.kind === "ok" || quote.kind === "cant_sell") rows.push(["Jupiter quote", shortDayTime(quote.quotedAt)]);
+  const venues = quote.kind === "ok" ? routeVenues(quote.route) : "";
+  if (venues) rows.push(["Route", venues]);
+  if (pool.which !== "missing" && pool.info.reserveUsd !== null) rows.push([pool.which === "route" ? "Pool on route" : "Deepest pool", usdCompact(pool.info.reserveUsd)]);
+  return (
+    <>
+      <p className="t-slip-b">{ticker}, {usdAmount(amount)} on Friday</p>
+      <div className="rows">
+        {rows.map(([k, v]) => (
+          <p className="row" key={k}><span>{k}</span><span>{v}</span></p>
+        ))}
+      </div>
+    </>
+  );
+}
+
 /** What the box shows for an amount: "1,000,000", "12.50". */
 const amountText = (amount: number) => usdAmount(amount).slice(1);
 
@@ -274,6 +302,8 @@ export function AnswerView({ initial, site, fridayDate }: { initial: Answer; sit
   const stale = clock !== null && quoted && isStale(quote.quotedAt, clock);
   const reload = () => load(amount);
   const keep = amount !== 100 ? `?amount=${amount}` : "";
+  const canShare = !stale && !pending && !reachError && friday.ok && quote.kind === "ok" && shareAmount(amount) === amount;
+  const canKeep = !stale && !pending && !reachError && !!answer.keepTicket;
 
   return (
     <main className="page answer-page">
@@ -287,61 +317,95 @@ export function AnswerView({ initial, site, fridayDate }: { initial: Answer; sit
         <p className="sign t-slip">Back Mon<br />6:30 AM</p>
       </figure>
 
-      <section className={`ticket deal${pending ? " is-pending" : ""}`} aria-label={`What ${ticker} sells for now`} aria-live="polite" aria-busy={pending}>
+      <div className={`deal-wrap${pending ? " is-pending" : ""}`}>
         {stale && quoted && <Stale time={dayTime(quote.quotedAt)} onRefresh={reload} pending={pending} />}
-        <div className="main answer">
-          <label className="chip-pick" aria-label={`Stock: ${ticker}. Change`}>
-            <span aria-hidden="true">{ticker}</span>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
-            <select value={ticker} onChange={(e) => { window.location.href = `/${e.target.value}${keep}`; }}>
-              {TICKERS.map((t) => <option key={t} value={t}>{t}</option>)}
-            </select>
-          </label>
-          {reachError ? <NoQuote onRetry={reload} pending={pending} /> : <Result answer={answer} reload={reload} pending={pending} />}
-        </div>
-        <hr className="perf cut" />
-        <form className="stub" onSubmit={onSubmit} noValidate>
-          <p className="t-small">{friday.ok ? "Friday" : "Friday, no trade"}</p>
-          {editing ? (
-            <div className={`stub-field${inputError ? " field-error" : ""}`}>
-              <span aria-hidden="true">$</span>
-              <input
-                id="amount"
-                name="amount"
-                aria-label="Friday amount"
-                inputMode="numeric"
-                enterKeyHint="go"
-                autoComplete="off"
-                autoFocus
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                aria-invalid={inputError ? true : undefined}
-                aria-describedby={inputError ? "amount-error" : undefined}
-              />
-              <button type="submit" className="btn small" aria-disabled={pending || undefined}>{CTA}</button>
+        <Flip
+          className="deal-flip is-natural"
+          faceClassName="ticket deal"
+          frontLabel="Flip for how we got this number"
+          backLabel="Flip back to the price"
+          front={
+            <div className="deal-face">
+              <div className="main answer" aria-live="polite" aria-busy={pending}>
+                <label className="chip-pick" aria-label={`Stock: ${ticker}. Change`}>
+                  <span aria-hidden="true">{ticker}</span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+                  <select value={ticker} onChange={(e) => { window.location.href = `/${e.target.value}${keep}`; }}>
+                    {TICKERS.map((t) => <option key={t} value={t}>{t}</option>)}
+                  </select>
+                </label>
+                {reachError ? <NoQuote onRetry={reload} pending={pending} /> : <Result answer={answer} reload={reload} pending={pending} />}
+              </div>
+              <hr className="perf cut" />
+              <form className="stub" onSubmit={onSubmit} noValidate>
+                <p className="t-small">{friday.ok ? "Friday" : "Friday, no trade"}</p>
+                {editing ? (
+                  <div className={`stub-field${inputError ? " field-error" : ""}`}>
+                    <span aria-hidden="true">$</span>
+                    <input
+                      id="amount"
+                      name="amount"
+                      aria-label="Friday amount"
+                      inputMode="numeric"
+                      enterKeyHint="go"
+                      autoComplete="off"
+                      autoFocus
+                      value={text}
+                      onChange={(e) => setText(e.target.value)}
+                      onFocus={(e) => { const n = e.target.value.length; e.target.setSelectionRange(n, n); }}
+                      aria-invalid={inputError ? true : undefined}
+                      aria-describedby={inputError ? "amount-error" : undefined}
+                    />
+                    <button type="submit" className="btn small" aria-disabled={pending || undefined}>{CTA}</button>
+                  </div>
+                ) : (
+                  <button type="button" className="t-mid stub-amount" aria-label={`Friday amount: ${usdAmount(amount)}. Change`} onClick={() => setEditing(true)}>
+                    {usdAmount(amount)}
+                  </button>
+                )}
+                {inputError && <p id="amount-error" className="t-small risk" role="alert">{inputError}</p>}
+              </form>
             </div>
-          ) : (
-            <button type="button" className="t-mid stub-amount" aria-label={`Friday amount: ${usdAmount(amount)}. Change`} onClick={() => setEditing(true)}>
-              {usdAmount(amount)}
-            </button>
-          )}
-          {inputError && <p id="amount-error" className="t-small risk" role="alert">{inputError}</p>}
-        </form>
-      </section>
+          }
+          back={
+            <div className="deal-face deal-back">
+              <div className="main slip-side t-slip">
+                <BackRows answer={answer} />
+                {(canShare || canKeep) && (
+                  <p className="actions">
+                    {friday.ok && quote.kind === "ok" && !stale && !pending && !reachError && shareAmount(amount) === amount && (
+                      <ShareLink className="btn small" site={site} ticker={ticker} amount={amount} quotedAt={quote.quotedAt} fridayDate={fridayDate} sig={answer.share} />
+                    )}
+                    {canKeep && <a className="link" href={answer.keepTicket!}>Keep till Monday</a>}
+                  </p>
+                )}
+                <p className="back-credit">{JUPITER_CREDIT}. {TRADES_CREDIT}.</p>
+              </div>
+              <hr className="perf cut" />
+              <div className="stub">
+                {friday.ok && quote.kind === "ok" ? (
+                  <>
+                    <p className="t-small">{deltaLine(quote.outUsdc - amount)}</p>
+                    <p className="t-mid">{usd(quote.outUsdc)}</p>
+                  </>
+                ) : (
+                  <>
+                    <p className="t-small">Friday</p>
+                    <p className="t-mid">{usdAmount(amount)}</p>
+                  </>
+                )}
+              </div>
+            </div>
+          }
+        />
+      </div>
 
       <p className="next-links">
         <a className="link" href="/replay">Replay last weekend</a>
-        {friday.ok && quote.kind === "ok" && !stale && !pending && !reachError && shareAmount(amount) === amount && (
-          <ShareLink site={site} ticker={ticker} amount={amount} quotedAt={quote.quotedAt} fridayDate={fridayDate} sig={answer.share} />
-        )}
-        {answer.keepTicket && !stale && !pending && !reachError && (
-          <a className="link" href={answer.keepTicket}>Keep till Monday</a>
-        )}
       </p>
 
       <details className="fine-print slip t-slip" id="fine">
         <summary><h2 id="fine-title">How we got this number</h2></summary>
-        <p>{TRADES_CREDIT}. {JUPITER_CREDIT}.</p>
         {friday.ok && quote.kind === "ok" && <p>{deltaLine(quote.outUsdc - amount)}.</p>}
         <Fine answer={answer} offline={reachError} />
         <How answer={answer} />
