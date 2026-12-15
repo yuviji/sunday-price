@@ -4,7 +4,9 @@
 //      in another colour),
 //   2. no underlined links in main, except [data-credit] and links inside an explicit prose fold ([data-prose]),
 //   3. no cents and no decimal percentages in visible text or aria-labels (compact $1.2K is the only allowed decimal),
-//   4. no dark flash 100ms into a push (the picker) or a tab switch.
+//   4. no dark flash 100ms into a push (the picker) or a tab switch,
+//   5. fit (see fit() below): no sideways overflow, no clipped or spilled text, chip rows fit or are peeking carousels,
+//      and no success text.
 import { after, before, describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
@@ -144,6 +146,160 @@ function audit(layout: boolean): string[] {
   return [...new Set(problems)];
 }
 
+/**
+ * Runs in the page: the fit guard. Returns one line per problem.
+ *   a. the page never scrolls sideways, and nothing reaches past the viewport unless it sits in an overflow-x scroll box;
+ *   b. no text spills out of its box, is cut by a parent, or ends in an ellipsis without the full text reachable;
+ *   c. every row of chips, pills, tabs or tags fits on one line, or is a carousel: overflow-x auto, x mandatory snap,
+ *      start-aligned items, no scrollbar, and the next item peeking about 40px; no chip's text wraps or is clipped;
+ *   d. no success text: the Notice is for errors only, and no "copied", "saved" or "success" line is shown.
+ */
+function fit(): string[] {
+  const problems: string[] = [];
+  const vw = document.documentElement.clientWidth;
+  const shown = (el: Element) => {
+    const s = getComputedStyle(el);
+    if (s.display === "none" || s.visibility === "hidden" || Number(s.opacity) === 0) return false;
+    const r = el.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1) return false;
+    return !el.closest("[inert]");
+  };
+  const name = (el: Element) => `${el.tagName.toLowerCase()}${typeof el.className === "string" && el.className.trim() ? `.${el.className.trim().split(/\s+/).join(".")}` : ""}`;
+  const scrollsX = (el: Element) => /auto|scroll/.test(getComputedStyle(el).overflowX);
+  const root = (el: Element) => el === document.documentElement || el === document.body;
+  // Screen-reader-only boxes are clipped on purpose.
+  const hiddenText = (el: Element) => !!el.closest(".sr-only, .visually-hidden");
+  const inScroller = (el: Element) => {
+    for (let p = el.parentElement; p && !root(p); p = p.parentElement) if (scrollsX(p)) return p;
+    return null;
+  };
+
+  // a. Sideways overflow.
+  const sw = document.documentElement.scrollWidth;
+  if (sw > window.innerWidth) problems.push(`a page is ${sw}px wide in a ${window.innerWidth}px viewport`);
+  for (const el of document.querySelectorAll("body *")) {
+    if (el.closest("svg") && el.tagName.toLowerCase() !== "svg") continue;
+    if (!shown(el) || hiddenText(el) || inScroller(el)) continue;
+    const r = el.getBoundingClientRect();
+    let left = r.left, right = r.right;
+    // A parent that clips (not the page itself) hides what reaches past it.
+    for (let p = el.parentElement; p && !root(p); p = p.parentElement) {
+      if (/hidden|clip/.test(getComputedStyle(p).overflowX)) {
+        const pr = p.getBoundingClientRect();
+        left = Math.max(left, pr.left);
+        right = Math.min(right, pr.right);
+      }
+    }
+    if (right - left < 1) continue;
+    if (right > vw + 1 || left < -1) problems.push(`a ${name(el)} reaches ${left < -1 ? `${Math.round(-left)}px past the left` : `${Math.round(right - vw)}px past the right`} edge`);
+  }
+
+  // b. Text overflow.
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const checked = new Set<Element>();
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    const text = (n.textContent ?? "").trim();
+    const parent = n.parentElement;
+    if (!text || !parent || ["SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE"].includes(parent.tagName) || !shown(parent) || hiddenText(parent)) continue;
+    const range = document.createRange();
+    range.selectNodeContents(n);
+    const rects = [...range.getClientRects()].filter((q) => q.width > 0 && q.height > 0);
+    if (!rects.length) continue;
+    const quote = `"${text.slice(0, 40)}"`;
+    // Cut by a parent that hides its overflow.
+    for (let p: Element | null = parent; p && !root(p); p = p.parentElement) {
+      const s = getComputedStyle(p);
+      const clipX = /hidden|clip/.test(s.overflowX), clipY = /hidden|clip/.test(s.overflowY);
+      if (!clipX && !clipY) continue;
+      const pr = p.getBoundingClientRect();
+      const cut = rects.some((q) => (clipX && (q.left < pr.left - 1 || q.right > pr.right + 1)) || (clipY && (q.top < pr.top - 1 || q.bottom > pr.bottom + 1)));
+      if (cut) { problems.push(`b text ${quote} is cut by ${name(p)}`); break; }
+    }
+    // Text box overflow, measured on the nearest box that is not inline.
+    let box: Element | null = parent;
+    while (box && getComputedStyle(box).display.startsWith("inline") && !getComputedStyle(box).display.startsWith("inline-")) box = box.parentElement;
+    if (!box || checked.has(box) || box.closest("svg") || scrollsX(box)) continue;
+    checked.add(box);
+    const s = getComputedStyle(box);
+    const over = box.scrollWidth - box.clientWidth;
+    if (over > 1 && box.clientWidth > 0) {
+      if (s.textOverflow === "ellipsis") {
+        const full = `${box.getAttribute("title") ?? ""} ${box.getAttribute("aria-label") ?? ""}`;
+        if (!full.includes(text)) problems.push(`b text ${quote} ends in an ellipsis with no full text`);
+      } else problems.push(`b text ${quote} spills ${over}px out of ${name(box)}`);
+    }
+  }
+
+  // c. Chip, pill, tab and tag rows.
+  const CHIP = "button, a, label, [role=tab], [role=radio], [role=option], [class*=chip], [class*=pill], [class*=tag], [class*=tab], [class*=preset], [class*=size], [data-card]";
+  const ROW = /chips|pills|tags|tabs|presets|sizes|carousel/;
+  for (const row of document.querySelectorAll("body *")) {
+    if (!shown(row) || row.closest("svg")) continue;
+    const s = getComputedStyle(row);
+    const flexRow = s.display.includes("flex") && !s.flexDirection.startsWith("column");
+    const marked = row.matches("[data-chips], [data-carousel], [role=tablist], [role=radiogroup]") || ROW.test(typeof row.className === "string" ? row.className : "");
+    if (!flexRow && !marked) continue;
+    const items = [...row.children].filter((c) => shown(c) && c.matches(CHIP) && (c.textContent ?? "").trim().length > 0 && (c.textContent ?? "").trim().length <= 40);
+    if (items.length < 2 || items.length < [...row.children].filter(shown).length / 2) continue;
+    const label = name(row);
+    const rr = row.getBoundingClientRect();
+    const carousel = scrollsX(row) && /x/.test(s.scrollSnapType) && /mandatory/.test(s.scrollSnapType);
+    for (const item of items) {
+      for (const tn of [...item.querySelectorAll("*"), item].flatMap((e) => [...e.childNodes].filter((c) => c.nodeType === 3 && (c.textContent ?? "").trim()))) {
+        const rg = document.createRange();
+        rg.selectNodeContents(tn);
+        if ([...rg.getClientRects()].filter((q) => q.width > 0).length > 1) problems.push(`c chip text "${(tn.textContent ?? "").trim().slice(0, 24)}" wraps in ${label}`);
+      }
+      const ir = item.getBoundingClientRect();
+      if (item.scrollWidth > item.clientWidth + 1 && getComputedStyle(item).overflowX !== "visible") problems.push(`c chip "${(item.textContent ?? "").trim().slice(0, 24)}" clips its text in ${label}`);
+      if (!carousel && (ir.right > Math.min(rr.right, vw) + 1 || ir.left < Math.max(rr.left, 0) - 1)) problems.push(`c chip "${(item.textContent ?? "").trim().slice(0, 24)}" is clipped by ${label}`);
+    }
+    if (!carousel) {
+      const first = items[0].getBoundingClientRect();
+      if (items.some((i) => i.getBoundingClientRect().top >= first.bottom - 1)) problems.push(`c chip row ${label} wraps onto a second line`);
+      continue;
+    }
+    if (s.scrollbarWidth !== "none") problems.push(`c carousel ${label} shows a scrollbar`);
+    const align = items.filter((i) => !/start/.test(getComputedStyle(i).scrollSnapAlign));
+    if (align.length) problems.push(`c carousel ${label}: ${align.length} items without scroll-snap-align start`);
+    if (row.scrollWidth > row.clientWidth + 1) {
+      const edge = Math.min(rr.right, vw);
+      const straddler = items.find((i) => { const r = i.getBoundingClientRect(); return r.left < edge - 1 && r.right > edge + 1; });
+      const peek = straddler ? edge - straddler.getBoundingClientRect().left : 0;
+      if (peek < 28 || peek > 56) problems.push(`c carousel ${label} peeks ${Math.round(peek)}px of the next item (about 40px wanted)`);
+    }
+  }
+
+  // d. No success text.
+  for (const el of document.querySelectorAll(".ui-notice:not(.is-error)")) if (shown(el)) problems.push(`d success notice: "${(el.textContent ?? "").trim().slice(0, 60)}"`);
+  for (const line of document.body.innerText.split("\n")) if (/\b(copied|success(fully)?|saved|all set)\b/i.test(line)) problems.push(`d success text: "${line.trim().slice(0, 60)}"`);
+  return [...new Set(problems)];
+}
+
+/** Puts the page's clock at `iso` before any script runs, so the headline and exchange art show that market state. */
+async function setClock(page: Page, iso: string) {
+  await page.evaluateOnNewDocument((at: number) => {
+    const Real = Date;
+    const off = at - Real.now();
+    class Shifted extends Real {
+      constructor(...a: unknown[]) {
+        if (a.length) super(...(a as [number]));
+        else super(Real.now() + off);
+      }
+      static now() { return Real.now() + off; }
+    }
+    (globalThis as { Date: DateConstructor }).Date = Shifted as unknown as DateConstructor;
+  }, Date.parse(iso));
+}
+
+// Home in each market state (US Eastern): open, a trading-day night, a weekend, and an early close before a holiday.
+const CLOCKS: { name: string; iso: string; headline: RegExp }[] = [
+  { name: "home open", iso: "2026-12-16T16:00:00Z", headline: /open till 4 PM/ },
+  { name: "home closed night", iso: "2026-12-17T03:00:00Z", headline: /closed till 9:30 AM/ },
+  { name: "home weekend", iso: "2026-12-19T17:00:00Z", headline: /closed till Monday/ },
+  { name: "home early close", iso: "2026-12-24T16:00:00Z", headline: /open till 1 PM/ },
+];
+
 let browser: Browser;
 let lumPage: Page;
 
@@ -155,8 +311,9 @@ after(async () => {
   await browser?.close();
 });
 
-async function open(width: number, path: string): Promise<{ page: Page; errors: string[] }> {
+async function open(width: number, path: string, clock?: string): Promise<{ page: Page; errors: string[] }> {
   const page = await browser.newPage();
+  if (clock) await setClock(page, clock);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errors.push(`console: ${m.text()}`); });
@@ -188,12 +345,30 @@ async function luminance(png: Uint8Array): Promise<number> {
 for (const width of WIDTHS) {
   describe(`${width}px`, { concurrency: 4 }, () => {
     for (const state of STATES) {
-      test(state.name, async () => {
+      test(state.name, async (t) => {
         const { page, errors } = await open(width, state.path);
         try {
           for (const step of state.steps ?? []) await step(page);
           const problems = await page.evaluate(audit, true);
-          assert.deepEqual(problems, [], `${state.path} at ${width}px`);
+          const misfits = await page.evaluate(fit);
+          await t.test("one layer", () => assert.deepEqual(problems, [], `${state.path} at ${width}px`));
+          await t.test("fits", () => assert.deepEqual(misfits, [], `${state.path} at ${width}px`));
+          assert.deepEqual(errors, [], "page errors");
+        } finally {
+          await page.close();
+        }
+      });
+    }
+
+    for (const clock of CLOCKS) {
+      test(clock.name, async (t) => {
+        const { page, errors } = await open(width, "/", clock.iso);
+        try {
+          await page.waitForFunction((re: string) => new RegExp(re).test(document.querySelector("h1")?.textContent ?? ""), { timeout: 5_000 }, clock.headline.source);
+          const problems = await page.evaluate(audit, true);
+          const misfits = await page.evaluate(fit);
+          await t.test("one layer", () => assert.deepEqual(problems, [], `${clock.name} at ${width}px`));
+          await t.test("fits", () => assert.deepEqual(misfits, [], `${clock.name} at ${width}px`));
           assert.deepEqual(errors, [], "page errors");
         } finally {
           await page.close();
