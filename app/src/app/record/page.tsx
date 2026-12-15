@@ -5,8 +5,8 @@ import { Flip } from "../flip.tsx";
 import { RecordChart } from "./record-chart.tsx";
 import { usdAmount } from "@/lib/format.ts";
 import { ButtonLink } from "../../ui/Button.tsx";
-import { allRecords, signedPct, signedUsd, type RecordWeekend, type TickerRecord } from "@/lib/record.ts";
-import { MONDAY_LABEL, SOURCE_LINE, STOCK_NAMES, SUNDAY_LABEL, weekendLong, weekendName } from "@/lib/replay.ts";
+import { allRecords, signedPct, signedUsd, type TickerRecord } from "@/lib/record.ts";
+import { MONDAY_LABEL, SOURCE_LINE, STOCK_NAMES, SUNDAY_LABEL, weekendName } from "@/lib/replay.ts";
 
 export const metadata: Metadata = { title: "Sunday or Monday: every recorded weekend", description: "How often selling on Sunday beat waiting for Monday's open, stock by stock." };
 

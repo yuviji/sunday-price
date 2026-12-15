@@ -1,6 +1,6 @@
 "use client";
 
-import { type CSSProperties, type KeyboardEvent, type PointerEvent, useEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useMemo, useState } from "react";
 import type { Ticker } from "@/lib/constants.ts";
 import { pct } from "../../ui/fmt.ts";
 import { ButtonLink } from "../../ui/Button.tsx";
@@ -18,7 +18,6 @@ import {
   markLine,
   marketNote,
   marketShort,
-  pctText,
   REPLAY_DEFAULT_AMOUNT,
   REPLAY_FILE,
   replay,
@@ -31,13 +30,10 @@ import {
   STOCK_NAMES,
   stripBars,
   stripMonths,
-  stripReadout,
-  stripScale,
   stripValueText,
   type ReplayPoint,
   type ReplayPointView,
   type ReplayView as View,
-  type StripBar,
   weekendLong,
   weekendName,
   weekendStory,
@@ -60,21 +56,6 @@ function Figure({ text }: { text: string }) {
       <p className="figure t-fig" key={text}>
         {text}
       </p>
-    </div>
-  );
-}
-
-function Missing({ word, reason }: { word: string; reason: string }) {
-  return (
-    <div className="missing">
-      <p className="missing-word">
-        <svg className="icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="9" />
-          <path d="M8 12h8" />
-        </svg>
-        {word}
-      </p>
-      <p className="missing-reason">{reason}</p>
     </div>
   );
 }

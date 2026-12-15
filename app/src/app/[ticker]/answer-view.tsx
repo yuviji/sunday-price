@@ -2,7 +2,7 @@
 
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import type { Answer } from "@/lib/answer.ts";
-import { deepestPoolLine, nextStep, noFridayLine } from "@/lib/copy.ts";
+import { nextStep } from "@/lib/copy.ts";
 import { CHIP_CLOSED, CTA } from "@/lib/constants.ts";
 import { figureEm } from "@/lib/figure.ts";
 import { checkedLine, dayTime, ptTime, quotedLine, routeVenues, shortDayTime, usdAmount, usdCompact } from "@/lib/format.ts";
@@ -20,15 +20,7 @@ import { Credit } from "../credit.tsx";
 import { Flip } from "../flip.tsx";
 import { MarketHead } from "../market-head.tsx";
 
-const DEX_NAMES: Record<string, string> = { "raydium-clmm": "Raydium", raydium: "Raydium", orca: "Orca", meteora: "Meteora" };
-/** GeckoTerminal's dex id as a name: "hadron" → "Hadron", "some-dex" → "Some Dex". */
-const dexName = (id: string) => DEX_NAMES[id] ?? id.split(/[-_]/).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
-
 const poolUrl = (address: string) => `https://www.geckoterminal.com/solana/pools/${address}`;
-
-function Pool({ address, name }: { address: string; name: string }) {
-  return <a href={poolUrl(address)}>{name} pool</a>;
-}
 
 /** Times ("9:56 PM PT", "Saturday 11:22 PM PT") as nowrap spans, so they never split across lines. */
 const UNBROKEN = /((?:(?:Sun|Mon|Tues|Wednes|Thurs|Fri|Satur)day )?\d{1,2}:\d{2} [AP]M PT)/g;

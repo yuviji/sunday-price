@@ -18,7 +18,6 @@ import { holdingsHref, type Source } from "@/lib/source.ts";
 import { isStale } from "@/lib/stale.ts";
 import type { Described } from "@/lib/tx.ts";
 import { shareAmount } from "@/lib/share.ts";
-import { Icon } from "../../glyph.tsx";
 import { ShareLink } from "../../share-link.tsx";
 
 type Problem = { kind: "none" | "error"; text: string };

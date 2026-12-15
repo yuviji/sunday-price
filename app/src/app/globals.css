@@ -845,8 +845,8 @@ details.fine-print[open]::details-content { block-size: auto; opacity: 1; }
   .control { grid-row: 2; align-self: center; }
 }
 .replay .live-step { order: 2; }
-/* The headline picker is underlined text, not a pill. Its box is the word plus even side padding (the rule spans the whole box), and the focus ring is drawn
-   inside that box (rounded rect, not the chip's ellipse) so it never reaches the comma or "of". Keyboard focus only (focus-visible, minus pointer focus; see lib/pointer-focus.ts): a mouse pick draws no ring. The comma rides with it. */
+/* The headline picker is a button set in the headline: a 2px rule under the word, no padding, so the comma hugs it. Keyboard focus
+   (focus-visible only) thickens the rule and adds a wash inside the word's own box, never a ring over the comma. The comma rides with it. */
 .h-pick { white-space: nowrap; }
 .h-chip { display: inline; margin: 0; padding: 0; border: 0; border-radius: 0; font: inherit; color: inherit; letter-spacing: inherit; vertical-align: baseline; cursor: pointer; background: linear-gradient(var(--rule), var(--rule)) 0 100% / 100% 2px no-repeat; }
 .h-chip:focus { outline: none; }
