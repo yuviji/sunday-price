@@ -673,7 +673,7 @@ details.fine-print[open]::details-content { block-size: auto; opacity: 1; }
 .s-curve thead th { height: auto; padding-bottom: 8px; color: var(--press-brown); font-size: var(--t-small); font-weight: 650; }
 .s-curve th:first-child { text-align: left; }
 .s-curve tbody th { font-weight: 800; }
-.s-pct { width: 42%; padding-left: 16px; }
+.s-pct { white-space: nowrap; width: 42%; padding-left: 16px; }
 .s-pct .s-bar { display: inline-block; width: calc(var(--w) * 0.55); max-width: 55%; height: 6px; margin-right: 10px; vertical-align: middle; background: var(--risk-ink); }
 .s-note { margin-top: 12px; max-width: 62ch; color: var(--press-brown); font-size: var(--t-small); line-height: 1.5; }
 .s-more { display: flex; flex-wrap: wrap; gap: 4px 24px; margin-top: 28px; font-weight: 650; }
