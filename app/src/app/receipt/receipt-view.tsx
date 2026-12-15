@@ -2,6 +2,7 @@ import { figureEm } from "@/lib/figure.ts";
 import { type Para, pageModel, type Receipt, type Row } from "@/lib/receipt.ts";
 import { Credit } from "../credit.tsx";
 import { CopyLink } from "./copy-link.tsx";
+import { Flip } from "../flip.tsx";
 
 /** One slip row: label left in brown, value right. A missing figure is said, never filled. */
 function SlipRow({ row }: { row: Row }) {
@@ -64,7 +65,37 @@ export function ReceiptView({ receipt, testNote = null }: { receipt: Receipt; te
     <main className="page rc">
       {testNote && <p className="test-note">Test state: {testNote}</p>}
       <h1 className="t-head head">Your weekend, settled.</h1>
-      <div className="rc-grid">
+      {torn ? (
+        <Flip
+          className="rc-flip is-natural"
+          faceClassName="rc-face"
+          frontLabel="Turn the stub over for both prices"
+          backLabel="Turn back to the difference"
+          front={
+            <div className="slip-stub t-slip is-torn">
+              <Difference selling={m.selling} keeping={m.keeping} />
+              {m.keeping.retry && (
+                <a className="link" href="">
+                  Try again
+                </a>
+              )}
+            </div>
+          }
+          back={
+            <div className="slip-top t-slip">
+              <p className="t-slip-b">{m.name}</p>
+              {m.friday && (
+                <p className="row">
+                  <span>Fri 1:00 PM PT</span>
+                  <span>{m.friday}</span>
+                </p>
+              )}
+              <SlipRow row={m.selling} />
+              <SlipRow row={m.keeping} />
+            </div>
+          }
+        />
+      ) : (
         <div className="rc-slip">
           <div className="slip-top t-slip">
             <p className="t-slip-b">{m.name}</p>
@@ -76,14 +107,11 @@ export function ReceiptView({ receipt, testNote = null }: { receipt: Receipt; te
             )}
             <SlipRow row={m.selling} />
           </div>
-          {!torn && (
-            <div className="tear-line">
-              <span className="t-small">{m.keeping.note}</span>
-            </div>
-          )}
-          <div className={`slip-stub t-slip${torn ? " is-torn" : ""}`}>
-            {torn ? <SlipRow row={m.keeping} /> : <p className="row"><span>Monday</span><span>$???.??</span></p>}
-            {torn && <Difference selling={m.selling} keeping={m.keeping} />}
+          <div className="tear-line">
+            <span className="t-small">{m.keeping.note}</span>
+          </div>
+          <div className="slip-stub t-slip">
+            <p className="row"><span>Monday</span><span>$???.??</span></p>
             {m.keeping.retry && (
               <a className="link" href="">
                 Try again
@@ -91,9 +119,7 @@ export function ReceiptView({ receipt, testNote = null }: { receipt: Receipt; te
             )}
           </div>
         </div>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="print rc-art" src="/art/sunday-paper@2x.webp" width={420} height={420} alt="" aria-hidden="true" />
-      </div>
+      )}
       {m.keepLink && (
         <div className="rc-keep">
           <CopyLink />
@@ -107,7 +133,7 @@ export function ReceiptView({ receipt, testNote = null }: { receipt: Receipt; te
           </a>
         </p>
       )}
-      <details className="fine-print slip t-slip">
+      <details className="fine-print t-slip">
         <summary><h2 id="rc-fine">{m.fineTitle}</h2></summary>
         <div className="fine">
           {m.selling.note && <p>{m.selling.note}</p>}

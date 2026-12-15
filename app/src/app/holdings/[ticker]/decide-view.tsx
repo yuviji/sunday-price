@@ -216,19 +216,16 @@ export function DecideView({ site, fridayDate, ticker, source, signer, image, ho
               </div>
             )}
           </section>
-          <section className="ticket d-keep" aria-label="Keep">
-            <p className="t-small">Or keep it till</p>
-            <p className="t-mid">Mon 6:30 AM PT</p>
-            <a className="btn ghost" href={ticketsFit && tickets ? tickets.keep : back}>
-              Keep
+          <p className="next-links">
+            <a className="link" href={ticketsFit && tickets ? tickets.keep : back}>
+              Keep it till Mon 6:30 AM PT
             </a>
-          </section>
+            {quote.kind === "ok" && live && !stale && holding.friday.ok && shareAmount(holding.friday.usd) !== null && (
+              // Share sits beside Keep as a plain link, never a second ticket.
+              <ShareLink site={site} ticker={ticker} amount={shareAmount(holding.friday.usd) as number} quotedAt={live.quotedAt} fridayDate={fridayDate} />
+            )}
+          </p>
         </div>
-      )}
-      {holding && quote?.kind === "ok" && live && !stale && holding.friday.ok && shareAmount(holding.friday.usd) !== null && (
-        <p className="next-links">
-          <ShareLink site={site} ticker={ticker} amount={shareAmount(holding.friday.usd) as number} quotedAt={live.quotedAt} fridayDate={fridayDate} />
-        </p>
       )}
 
       {build.state === "shown" && (

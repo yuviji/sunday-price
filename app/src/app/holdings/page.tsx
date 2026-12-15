@@ -31,13 +31,32 @@ function Selling({ h }: { h: Holding }) {
 /** One certificate per stock: the ticker, "sells for", the figure. The whole card opens sell or keep. */
 function Row({ h, source }: { h: Holding; source: Source }) {
   return (
-    <li>
-      <a className="ticket cert" href={holdingsHref(source, h.ticker)} aria-label={`${tokenCount(h.shares)} ${h.ticker} (${STOCK_NAMES[h.ticker]}): sell or keep`}>
-        <span className="chip-pick">{h.ticker}</span>
-        <p className="t-small">sells for</p>
-        <Selling h={h} />
-      </a>
-    </li>
+    <a className="ticket cert" href={holdingsHref(source, h.ticker)} aria-label={`${tokenCount(h.shares)} ${h.ticker} (${STOCK_NAMES[h.ticker]}): sell or keep`}>
+      <span className="chip-pick">{h.ticker}</span>
+      <p className="t-small">sells for</p>
+      <Selling h={h} />
+    </a>
+  );
+}
+
+/** One certificate out of the envelope at a time; the next is one tap away (?i=). */
+function OneCert({ holdings, source, at }: { holdings: Holding[]; source: Source; at: string | undefined }) {
+  const n = holdings.length;
+  const i = Math.min(n - 1, Math.max(0, Number.parseInt(at ?? "0", 10) || 0));
+  const next = holdings[(i + 1) % n];
+  const base = holdingsHref(source);
+  const href = `${base}${base.includes("?") ? "&" : "?"}i=${(i + 1) % n}`;
+  return (
+    <div className="certs">
+      <Row h={holdings[i]} source={source} />
+      {n > 1 && (
+        <p className="next-links">
+          <a className="link" href={href}>
+            Next: {next.ticker}
+          </a>
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -76,11 +95,7 @@ export default async function HoldingsPage({ searchParams }: Props) {
           </a>
         </div>
       ) : (
-        <ul className="certs">
-          {result.holdings.map((h) => (
-            <Row key={h.ticker} h={h} source={source} />
-          ))}
-        </ul>
+        <OneCert holdings={result.holdings} source={source} at={one(q.i)} />
       )}
       {result.ok && result.coinMissing && <p className="t-small">{result.coinMissing}</p>}
 
@@ -107,10 +122,8 @@ export default async function HoldingsPage({ searchParams }: Props) {
           </p>
         )}
       </form>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className="print h-envelope" src="/art/holdings-envelope@2x.webp" width={520} height={520} alt="" aria-hidden="true" />
 
-      <details className="fine-print slip t-slip">
+      <details className="fine-print t-slip">
         <summary><h2 id="h-fine-title">Where these numbers come from</h2></summary>
         <div className="how">
           <p>

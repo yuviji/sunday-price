@@ -1,7 +1,6 @@
 // Every xStock on Solana, deepest on-chain market first: CoinGecko's price and 24h move, GeckoTerminal's pool money and volume.
 import type { Metadata } from "next";
 import { dayTime, usd, usdCompact } from "@/lib/format.ts";
-import { signedPct } from "@/lib/record.ts";
 import { cachedBoard, plainName, type BoardRow } from "@/lib/xstocks.ts";
 import { Credit } from "../credit.tsx";
 
@@ -14,20 +13,16 @@ export const dynamic = "force-dynamic";
 
 const money = (v: number | null) => (v === null ? "–" : usdCompact(v));
 
-function Row({ r, rank }: { r: BoardRow; rank: number }) {
+function Row({ r }: { r: BoardRow }) {
   return (
     <tr>
-      <td className="b-rank">{rank}</td>
       <th scope="row">
         <a href={`/stocks/${encodeURIComponent(r.symbol)}`}>
-          {r.image ? <img className="h-coin" src={r.image} alt="" width={22} height={22} loading={rank > 10 ? "lazy" : "eager"} /> : <span className="h-coin coin-empty" aria-hidden="true" />}
           <b>{r.symbol}</b> <span>{plainName(r.name)}</span>
         </a>
       </th>
       <td>{r.priceUsd === null ? "–" : usd(r.priceUsd)}</td>
-      <td className={r.change24hPct !== null && r.change24hPct < 0 ? "b-down" : undefined}>{r.change24hPct === null ? "–" : signedPct(r.change24hPct)}</td>
       <td className="b-liq">{money(r.liquidityUsd)}</td>
-      <td>{money(r.onchainVolume24hUsd)}</td>
     </tr>
   );
 }
@@ -46,32 +41,31 @@ function Split({ rows }: { rows: BoardRow[] }) {
 
 const TOP = 10;
 
-function Table({ rows, from }: { rows: BoardRow[]; from: number }) {
+/** The wall: one sheet, one row per stock, deepest pools first. */
+function Table({ rows }: { rows: BoardRow[] }) {
   return (
-    <div className="b-scroll">
-      <table className="b-table">
-        <thead>
-          <tr>
-            <th scope="col" className="b-rank"><span className="sr-only">Rank</span></th>
-            <th scope="col">Stock</th>
-            <th scope="col">Price</th>
-            <th scope="col">24h</th>
-            <th scope="col">In its pools</th>
-            <th scope="col">Traded 24h</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r, i) => (
-            <Row key={r.mint} r={r} rank={from + i + 1} />
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <table className="b-table">
+      <thead>
+        <tr>
+          <th scope="col">Stock</th>
+          <th scope="col">Price</th>
+          <th scope="col">In its pools</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r) => (
+          <Row key={r.mint} r={r} />
+        ))}
+      </tbody>
+    </table>
   );
 }
 
-export default async function StocksPage() {
+type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+export default async function StocksPage({ searchParams }: Props) {
   const board = await cachedBoard();
+  const all = (await searchParams).all === "1";
   return (
     <main className="page stocks">
       <h1 className="t-head head">{board.ok ? `${board.rows.length} stocks that never close.` : "Stocks that never close."}</h1>
@@ -87,23 +81,22 @@ export default async function StocksPage() {
         </div>
       ) : (
         <>
-          <Table rows={board.rows.slice(0, TOP)} from={0} />
-          {board.rows.length > TOP && (
-            <details className="fine-print slip b-more">
-              <summary>
-                <h2>All {board.rows.length}</h2>
-              </summary>
-              <Split rows={board.rows} />
-              <Table rows={board.rows} from={0} />
-            </details>
+          <Table rows={all ? board.rows : board.rows.slice(0, TOP)} />
+          {!all && board.rows.length > TOP && (
+            <p className="next-links">
+              <a className="link" href="/stocks?all=1">
+                All {board.rows.length}
+              </a>
+            </p>
           )}
           <details className="fine-print">
             <summary>
               <h2>Where these numbers come from</h2>
             </summary>
             <div className="fine rec-fine">
+              <Split rows={board.rows} />
               <p>
-                Price and 24h: CoinGecko, per share, {dayTime(board.marketsAt)}. In its pools and Traded 24h: GeckoTerminal, all of the token&apos;s
+                Price: CoinGecko, per share, {dayTime(board.marketsAt)}. In its pools: GeckoTerminal, all of the token&apos;s
                 Solana pools{board.onchainAt ? `, ${dayTime(board.onchainAt)}` : ""}.
                 {board.onchainMissing > 0 ? ` A dash: GeckoTerminal has no pool figures (${board.onchainMissing} tokens).` : ""}
               </p>

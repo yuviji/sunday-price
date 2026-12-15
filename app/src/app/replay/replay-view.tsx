@@ -5,6 +5,7 @@ import { TICKERS, type Ticker } from "@/lib/constants.ts";
 import { figureEm } from "@/lib/figure.ts";
 import { usdAmount } from "@/lib/format.ts";
 import { Credit } from "../credit.tsx";
+import { Flip } from "../flip.tsx";
 import {
   checkLines,
   checkReplayAmount,
@@ -156,9 +157,9 @@ function Missing({ word, reason }: { word: string; reason: string }) {
   );
 }
 
-/** The fan: the Monday ticket with its figure, Sunday's stub pinned to its corner, and the change stamped on. A missing price is said, never filled. */
+/** One Monday ticket with its figure. Sunday and the change sit on its back, one tap away. A missing price is said, never filled. */
 function Points({ view, amountError }: { view: View; amountError: string | null }) {
-  const [, sun, mon] = view.points;
+  const [fri, sun, mon] = view.points;
   if (amountError) {
     return (
       <p className="slip t-slip amount-problem" id="amount-error" role="alert">
@@ -168,25 +169,32 @@ function Points({ view, amountError }: { view: View; amountError: string | null 
   }
   if (view.status === "no_friday") {
     return (
-      <div className="fan">
-        <div className="ticket mon">
-          <p className="t-stub">No Friday trade</p>
-        </div>
+      <div className="ticket mon one">
+        <p className="t-stub">No Friday trade</p>
       </div>
     );
   }
   return (
-    <div className="fan">
-      <div className="ticket small sun">
-        <p className="t-small">Sun</p>
-        <p className="t-mid">{sun.dollarsText ?? "No trade"}</p>
-      </div>
-      <div className="ticket mon">
-        <p className="t-small">Monday open</p>
-        {mon.dollarsText ? <Figure text={mon.dollarsText} /> : <p className="t-stub">No trade at 6:30 AM PT</p>}
-        {mon.dollarsText && mon.pctVsFridayText && <p className="stamp">{mon.pctVsFridayText}</p>}
-      </div>
-    </div>
+    <Flip
+      className="mon-flip is-natural"
+      faceClassName="ticket mon one"
+      frontLabel="Flip for Sunday"
+      backLabel="Flip back to Monday"
+      front={
+        <>
+          <p className="t-small">Monday open</p>
+          {mon.dollarsText ? <Figure text={mon.dollarsText} /> : <p className="t-stub">No trade at 6:30 AM PT</p>}
+        </>
+      }
+      back={
+        <div className="t-slip mon-back">
+          <p className="row"><span>Friday 1:00 PM PT</span><span>{fri.dollarsText ?? "No trade"}</span></p>
+          <p className="row"><span>Sunday 1:00 PM PT</span><span>{sun.dollarsText ?? "No trade"}</span></p>
+          <p className="row"><span>Monday 6:30 AM PT</span><span>{mon.dollarsText ?? "No trade"}</span></p>
+          {mon.pctVsFridayText && <p className="row"><span>Since Friday</span><span>{mon.pctVsFridayText}</span></p>}
+        </div>
+      }
+    />
   );
 }
 

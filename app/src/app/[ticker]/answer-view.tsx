@@ -90,6 +90,21 @@ function Result({ answer, reload, pending }: { answer: Answer; reload: () => voi
   }
 }
 
+/** The press loop while Jupiter is asked (M11). Reduced motion shows its end frame. */
+function Press() {
+  return (
+    <div className="press" role="status">
+      <video className="print press-loop" width={96} height={96} autoPlay loop muted playsInline preload="none" poster="/art/loading-press-poster.webp" aria-hidden="true">
+        <source src="/art/loading-press.webm" type="video/webm" />
+        <source src="/art/loading-press.mp4" type="video/mp4" />
+      </video>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className="print press-end" src="/art/loading-press-end.webp" width={96} height={96} alt="" aria-hidden="true" />
+      <p className="t-small">Asking Jupiter</p>
+    </div>
+  );
+}
+
 /** Up or down against Friday, in words. Never a colour. */
 function deltaLine(diff: number): string {
   const cents = Math.round(diff * 100) / 100;
@@ -246,6 +261,14 @@ export function AnswerView({ initial, site, fridayDate }: { initial: Answer; sit
   const [reachError, setReachError] = useState(false);
   const [editing, setEditing] = useState(false);
   const [now, setNow] = useState<number | null>(null);
+  const [slow, setSlow] = useState(false);
+
+  // M11: past 600 ms of waiting, the figure's place shows the press loop.
+  useEffect(() => {
+    if (!pending) { setSlow(false); return; }
+    const t = setTimeout(() => setSlow(true), 600);
+    return () => clearTimeout(t);
+  }, [pending]);
 
   useEffect(() => {
     setNow(Date.now());
@@ -311,12 +334,6 @@ export function AnswerView({ initial, site, fridayDate }: { initial: Answer; sit
 
       <h1 className="t-head head">Wall Street is closed.</h1>
 
-      <figure className="scene" aria-hidden="true">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="scene-art" src="/art/hero-exchange@2x.webp" width={1280} height={720} alt="" fetchPriority="high" />
-        <p className="sign t-slip">Back Mon<br />6:30 AM</p>
-      </figure>
-
       <div className={`deal-wrap${pending ? " is-pending" : ""}`}>
         {stale && quoted && <Stale time={dayTime(quote.quotedAt)} onRefresh={reload} pending={pending} />}
         <Flip
@@ -334,7 +351,7 @@ export function AnswerView({ initial, site, fridayDate }: { initial: Answer; sit
                     {TICKERS.map((t) => <option key={t} value={t}>{t}</option>)}
                   </select>
                 </label>
-                {reachError ? <NoQuote onRetry={reload} pending={pending} /> : <Result answer={answer} reload={reload} pending={pending} />}
+                {reachError ? <NoQuote onRetry={reload} pending={pending} /> : slow ? <Press /> : <Result answer={answer} reload={reload} pending={pending} />}
               </div>
               <hr className="perf cut" />
               <form className="stub" onSubmit={onSubmit} noValidate>
@@ -400,11 +417,7 @@ export function AnswerView({ initial, site, fridayDate }: { initial: Answer; sit
         />
       </div>
 
-      <p className="next-links">
-        <a className="link" href="/replay">Replay last weekend</a>
-      </p>
-
-      <details className="fine-print slip t-slip" id="fine">
+      <details className="fine-print t-slip" id="fine">
         <summary><h2 id="fine-title">How we got this number</h2></summary>
         {friday.ok && quote.kind === "ok" && <p>{deltaLine(quote.outUsdc - amount)}.</p>}
         <Fine answer={answer} offline={reachError} />

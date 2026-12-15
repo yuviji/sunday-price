@@ -2,6 +2,7 @@
 // Static: read from the replay archive at build time. Prices only, never what a sale would have paid.
 import type { Metadata } from "next";
 import { Credit } from "../credit.tsx";
+import { Flip } from "../flip.tsx";
 import { allRecords, signedPct, signedUsd, type RecordWeekend, type TickerRecord } from "@/lib/record.ts";
 import { MONDAY_LABEL, REPLAY_DEFAULT_AMOUNT, replayHref, SOURCE_LINE, STOCK_NAMES, SUNDAY_LABEL, weekendLong } from "@/lib/replay.ts";
 
@@ -33,58 +34,77 @@ function Strip({ r }: { r: TickerRecord }) {
   );
 }
 
-function Row({ r }: { r: TickerRecord }) {
+/** One tally card: the count on the front; the strip and the best weekends on its back, one tap away. */
+function Card({ r }: { r: TickerRecord }) {
   return (
-    <li className="rec-row">
-      <h2 className="rec-name">
-        {STOCK_NAMES[r.ticker]} <span>{r.ticker}</span>
-      </h2>
-      <p className="rec-line">
-        <b className="rec-count">
-          {r.sundayWon} of {r.counted}
-        </b>{" "}
-        weekends, Sunday beat Monday.
-      </p>
-      <Strip r={r} />
-      <dl className="rec-facts">
-        {r.averageKeepOn1000 !== null && (
-          <div>
-            <dt>$1,000 kept, average</dt>
-            <dd>{signedUsd(r.averageKeepOn1000)}</dd>
-          </div>
-        )}
-        {r.best && r.best.keepPct !== null && (
-          <div>
-            <dt>Best to keep</dt>
-            <dd>
-              <a href={replayHref(r.ticker, r.best.friday, REPLAY_DEFAULT_AMOUNT)}>{weekendLong(r.best)}</a> {signedPct(r.best.keepPct)}
-            </dd>
-          </div>
-        )}
-        {r.worst && r.worst.keepPct !== null && (
-          <div>
-            <dt>Best to sell</dt>
-            <dd>
-              <a href={replayHref(r.ticker, r.worst.friday, REPLAY_DEFAULT_AMOUNT)}>{weekendLong(r.worst)}</a> {signedPct(r.worst.keepPct)}
-            </dd>
-          </div>
-        )}
-      </dl>
-    </li>
+    <Flip
+      className="rec-flip is-natural"
+      faceClassName="ticket rec-card"
+      frontLabel={`Flip for ${r.ticker}'s weekends`}
+      backLabel="Flip back to the count"
+      front={
+        <>
+          <h2 className="rec-name">
+            {STOCK_NAMES[r.ticker]} <span>{r.ticker}</span>
+          </h2>
+          <p className="rec-count t-fig">
+            {r.sundayWon} of {r.counted}
+          </p>
+          <p className="t-stub">weekends, Sunday beat Monday.</p>
+        </>
+      }
+      back={
+        <>
+          <Strip r={r} />
+          <dl className="rec-facts">
+            {r.averageKeepOn1000 !== null && (
+              <div>
+                <dt>$1,000 kept, average</dt>
+                <dd>{signedUsd(r.averageKeepOn1000)}</dd>
+              </div>
+            )}
+            {r.best && r.best.keepPct !== null && (
+              <div>
+                <dt>Best to keep</dt>
+                <dd>
+                  <a href={replayHref(r.ticker, r.best.friday, REPLAY_DEFAULT_AMOUNT)}>{weekendLong(r.best)}</a> {signedPct(r.best.keepPct)}
+                </dd>
+              </div>
+            )}
+            {r.worst && r.worst.keepPct !== null && (
+              <div>
+                <dt>Best to sell</dt>
+                <dd>
+                  <a href={replayHref(r.ticker, r.worst.friday, REPLAY_DEFAULT_AMOUNT)}>{weekendLong(r.worst)}</a> {signedPct(r.worst.keepPct)}
+                </dd>
+              </div>
+            )}
+          </dl>
+        </>
+      }
+    />
   );
 }
 
-export default function RecordPage() {
+type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+export default async function RecordPage({ searchParams }: Props) {
   const records = allRecords();
+  const q = await searchParams;
+  const t = Array.isArray(q.t) ? q.t[0] : q.t;
+  const i = Math.max(0, records.findIndex((r) => r.ticker === t));
+  const r = records[i];
+  const next = records[(i + 1) % records.length];
   return (
     <main className="page record">
       <h1 className="t-head head">Sell Sunday, or wait for Monday?</h1>
-      <ul className="rec-list">
-        {records.map((r) => (
-          <Row key={r.ticker} r={r} />
-        ))}
-      </ul>
-      <details className="fine-print slip">
+      <Card key={r.ticker} r={r} />
+      <p className="next-links">
+        <a className="link" href={`/record?t=${next.ticker}`}>
+          Next: {STOCK_NAMES[next.ticker]}
+        </a>
+      </p>
+      <details className="fine-print">
         <summary>
           <h2>How we count</h2>
         </summary>

@@ -7,23 +7,24 @@ import { signedPct } from "@/lib/record.ts";
 import { cachedDepth, cachedPools, dexName, findXStock, plainName, type Depth, type Pools, type SaleStep, type XToken } from "@/lib/xstocks.ts";
 import { Icon } from "../../glyph.tsx";
 import { Credit } from "../../credit.tsx";
+import { Flip } from "../../flip.tsx";
 
 export const dynamic = "force-dynamic";
 
-type Props = { params: Promise<{ symbol: string }> };
+type Props = { params: Promise<{ symbol: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const t = findXStock(decodeURIComponent((await params).symbol));
   return t ? { title: `${t.symbol}: what a sale pays`, description: `What selling ${t.symbol} pays, from $100 to $100,000.` } : {};
 }
 
-/** The biggest size Jupiter could quote: the page's one number. */
-function lead(steps: SaleStep[]): SaleStep | null {
-  const ok = (s: SaleStep) => s.quote.kind === "ok" && s.vsSmallPct !== null;
-  return steps.find((s) => s.size === 1_000 && ok(s)) ?? [...steps].reverse().find(ok) ?? null;
+/** The size the ticket shows: the one asked for, else $1,000, else the biggest Jupiter could quote. */
+function lead(steps: SaleStep[], size: number): SaleStep | null {
+  const ok = (s: SaleStep) => s.quote.kind === "ok";
+  return steps.find((s) => s.size === size && ok(s)) ?? steps.find((s) => s.size === 1_000 && ok(s)) ?? [...steps].reverse().find(ok) ?? null;
 }
 
-function Curve({ t, depth }: { t: XToken; depth: Depth }) {
+function Curve({ t, depth, size }: { t: XToken; depth: Depth; size: number }) {
   if (!depth.ok) {
     if ("thin" in depth && depth.thin) {
       return (
@@ -51,48 +52,39 @@ function Curve({ t, depth }: { t: XToken; depth: Depth }) {
       </div>
     );
   }
-  const top = lead(depth.steps);
-  const worst = Math.max(1, ...depth.steps.map((s) => Math.abs(Math.min(0, s.vsSmallPct ?? 0))));
+  const top = lead(depth.steps, size);
+  if (!top || top.quote.kind !== "ok") return null;
+  const href = (n: number) => `/stocks/${encodeURIComponent(t.symbol)}${n === 1_000 ? "" : `?size=${n}`}`;
   return (
     <>
-      {top && top.size > 100 && top.quote.kind === "ok" && (
-        <div className="s-lead">
-          <p className="t-small">Sell {usdAmount(top.size)} of {t.symbol}, get</p>
-          <p className="s-lead-fig t-fig">{usd(top.quote.outUsdc)}</p>
-          {Math.abs(top.vsSmallPct as number) >= 0.05 && <p className="t-small">{signedPct(top.vsSmallPct as number).replace("+", "")} per token against a $100 sale.</p>}
-        </div>
-      )}
-      <table className="s-curve">
-        <caption className="sr-only">What each sale size pays</caption>
-        <thead>
-          <tr>
-            <th scope="col">Sell</th>
-            <th scope="col">Jupiter pays</th>
-            <th scope="col">Per token vs $100</th>
-          </tr>
-        </thead>
-        <tbody>
-          {depth.steps.map((s) => (
-            <tr key={s.size}>
-              <th scope="row">{usdAmount(s.size)}</th>
-              <td>{s.quote.kind === "ok" ? usd(s.quote.outUsdc) : s.quote.kind === "cant_sell" ? "Can't sell" : "No quote"}</td>
-              <td className="s-pct">
-                {s.vsSmallPct === null ? (
-                  "–"
-                ) : (
-                  <>
-                    <span className="s-bar" style={{ "--w": `${(Math.abs(Math.min(0, s.vsSmallPct)) / worst) * 100}%` } as React.CSSProperties} aria-hidden="true" />
-                    {s.size === 100 ? "–" : signedPct(s.vsSmallPct)}
-                  </>
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p className="s-note">
-        Live Jupiter quotes, {dayTime(depth.quotedAt)}. Each row sells the tokens its dollars buy at the $100 rate, so the drop is your sale moving the price.
-      </p>
+      <Flip
+        className="s-flip is-natural"
+        faceClassName="ticket s-ticket"
+        frontLabel="Flip for how this was quoted"
+        backLabel="Flip back to the figure"
+        front={
+          <div className="s-lead">
+            <p className="t-small">Sell {usdAmount(top.size)} of {t.symbol}, get</p>
+            <p className="s-lead-fig t-fig">{usd(top.quote.outUsdc)}</p>
+          </div>
+        }
+        back={
+          <div className="t-slip s-back">
+            <p className="row"><span>Sell</span><span>{usdAmount(top.size)} of {t.symbol}</span></p>
+            <p className="row"><span>Jupiter pays</span><span>{usd(top.quote.outUsdc)}</span></p>
+            {top.size !== 100 && top.vsSmallPct !== null && <p className="row"><span>Per token vs $100</span><span>{signedPct(top.vsSmallPct)}</span></p>}
+            <p className="row"><span>Quoted</span><span>{dayTime(depth.quotedAt)}</span></p>
+            <p className="s-note">Each size sells the tokens its dollars buy at the $100 rate, so a drop is your sale moving the price.</p>
+          </div>
+        }
+      />
+      <nav className="s-sizes" aria-label="Sale size">
+        {depth.steps.map((s) => (
+          <a key={s.size} className={`s-size${s.size === top.size ? " is-on" : ""}`} href={href(s.size)} aria-current={s.size === top.size ? "page" : undefined}>
+            {usdAmount(s.size)}
+          </a>
+        ))}
+      </nav>
     </>
   );
 }
@@ -138,11 +130,13 @@ function PoolList({ pools }: { pools: Pools }) {
   );
 }
 
-export default async function StockPage({ params }: Props) {
+export default async function StockPage({ params, searchParams }: Props) {
+  const asked = Number((await searchParams).size);
+  const size = Number.isFinite(asked) && asked > 0 ? asked : 1_000;
   const raw = decodeURIComponent((await params).symbol);
   const t = findXStock(raw);
   if (!t) notFound();
-  if (t.symbol !== raw) redirect(`/stocks/${encodeURIComponent(t.symbol)}`);
+  if (t.symbol !== raw) redirect(`/stocks/${encodeURIComponent(t.symbol)}${size === 1_000 ? "" : `?size=${size}`}`);
   const [depth, pools] = await Promise.all([cachedDepth(t), cachedPools(t.mint)]);
   const covered = isTicker(t.symbol);
   return (
@@ -152,7 +146,7 @@ export default async function StockPage({ params }: Props) {
       </header>
       <section className="s-sec" aria-labelledby="sizes">
         <h2 id="sizes" className="sr-only">What a sale pays</h2>
-        <Curve t={t} depth={depth} />
+        <Curve t={t} depth={depth} size={size} />
       </section>
       <details className="fine-print s-sec">
         <summary>
