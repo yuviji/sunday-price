@@ -167,15 +167,16 @@ export function DecideView({ site, fridayDate, ticker, source, signer, image, ho
                     The price moved. Now at least {moneyFloor(dollars(live.minRaw))}.
                   </p>
                 )}
-                <button
-                  type="button"
-                  className="btn sell"
+                <Button
+                  variant="primary"
+                  className="d-sell-btn"
+                  data-sell=""
                   onClick={onSell}
-                  aria-disabled={build.state === "building" || undefined}
+                  disabled={build.state === "building"}
                   aria-label={build.state === "building" ? undefined : `${buttonLabel(dollars(live.minRaw))} (or not at all)`}
                 >
                   {build.state === "building" ? "Building the sale" : buttonLabel(dollars(live.minRaw))}
-                </button>
+                </Button>
                 <ButtonLink className="d-keep" href={ticketsFit && tickets ? tickets.keep : back}>
                   Keep till Monday
                 </ButtonLink>

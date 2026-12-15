@@ -80,7 +80,7 @@ const STATES: State[] = [
   { name: "wallet with stocks", path: `/holdings?wallet=${WALLET}`, steps: [openFolds] },
   { name: "decide", path: `/holdings/NVDAx?wallet=${WALLET}`, steps: [openFolds] },
   { name: "decide none", path: `/holdings/SPYx?wallet=${WALLET}` },
-  { name: "decide sell pressed", path: `/holdings/NVDAx?wallet=${WALLET}`, steps: [press(".btn.sell, [data-sell]"), waitFor(".not-sent", 45_000), openFolds] },
+  { name: "decide sell pressed", path: `/holdings/NVDAx?wallet=${WALLET}`, steps: [press("[data-sell]"), waitFor(".not-sent", 45_000), openFolds] },
   { name: "receipt empty", path: "/receipt" },
   { name: "404", path: "/no-such-page" },
 ];

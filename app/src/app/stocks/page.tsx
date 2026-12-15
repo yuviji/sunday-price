@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { dayTime, usdCompact } from "@/lib/format.ts";
 import { count, price } from "../../ui/fmt.ts";
 import { ButtonLink } from "../../ui/Button.tsx";
+import { Row } from "../../ui/Row.tsx";
 import { cachedBoard, plainName, type BoardRow } from "@/lib/xstocks.ts";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -17,20 +18,24 @@ function money(v: number | null) {
   if (v === null) return "–";
   if (v < 1) return <span className="b-none">No market</span>;
   if (v < 1_000) return "Under $1K";
-  return usdCompact(v);
+  return `${usdCompact(v)} ready`;
 }
 
-function Row({ r }: { r: BoardRow }) {
+/** One stock as a native row: its letter mark, symbol and name, then the price over the money ready to buy it. */
+function StockRow({ r }: { r: BoardRow }) {
   return (
-    <tr>
-      <th scope="row">
-        <a href={`/stocks/${encodeURIComponent(r.symbol)}`}>
-          <b>{r.symbol}</b> <span>{plainName(r.name)}</span>
-        </a>
-      </th>
-      <td>{r.priceUsd === null ? "–" : price(r.priceUsd)}</td>
-      <td className="b-liq">{money(r.liquidityUsd)}</td>
-    </tr>
+    <Row
+      href={`/stocks/${encodeURIComponent(r.symbol)}`}
+      icon={<span className="ui-ticker-mark">{r.symbol.slice(0, 1)}</span>}
+      title={r.symbol}
+      sub={plainName(r.name)}
+      detail={
+        <span className="b-detail">
+          <span className="b-price">{r.priceUsd === null ? "–" : price(r.priceUsd)}</span>
+          <span className="b-liq">{money(r.liquidityUsd)}</span>
+        </span>
+      }
+    />
   );
 }
 
@@ -48,23 +53,14 @@ function Split({ rows }: { rows: BoardRow[] }) {
 
 const TOP = 10;
 
-/** The wall: one sheet, one row per stock, deepest pools first. */
-function Table({ rows }: { rows: BoardRow[] }) {
+/** Every stock, deepest pools first, as full-bleed rows. */
+function List({ rows }: { rows: BoardRow[] }) {
   return (
-    <table className="b-table">
-      <thead>
-        <tr>
-          <th scope="col">Stock</th>
-          <th scope="col">Price</th>
-          <th scope="col">Ready to buy</th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((r) => (
-          <Row key={r.mint} r={r} />
-        ))}
-      </tbody>
-    </table>
+    <div className="ui-list b-list" aria-label="Price, then money ready to buy it">
+      {rows.map((r) => (
+        <StockRow key={r.mint} r={r} />
+      ))}
+    </div>
   );
 }
 
@@ -88,7 +84,7 @@ export default async function StocksPage({ searchParams }: Props) {
         </div>
       ) : (
         <>
-          <Table rows={all ? board.rows : board.rows.slice(0, TOP)} />
+          <List rows={all ? board.rows : board.rows.slice(0, TOP)} />
           {!all && board.rows.length > TOP && (
             <p className="next-links">
               <ButtonLink href="/stocks?all=1">

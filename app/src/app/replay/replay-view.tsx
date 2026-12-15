@@ -6,6 +6,7 @@ import { pct } from "../../ui/fmt.ts";
 import { ButtonLink } from "../../ui/Button.tsx";
 import { usePushed } from "../../ui/Pushed.tsx";
 import { PickerScreen } from "../picker.tsx";
+import { Chart } from "../../ui/Chart.tsx";
 import { figureEm } from "@/lib/figure.ts";
 import { usdAmount } from "@/lib/format.ts";
 import { Flip } from "../flip.tsx";
@@ -50,90 +51,6 @@ function Chevron({ dir }: { dir: "left" | "right" | "down" }) {
     <svg className="chev" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d={d} />
     </svg>
-  );
-}
-
-/** The strip: one bar per weekend, Friday to Monday 6:30 AM PT. A slider: drag, tap, or arrow keys; a mouse previews on hover. */
-function Strip({ bars, index, onPick, label }: { bars: StripBar[]; index: number; onPick: (i: number) => void; label: string }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [hover, setHover] = useState<number | null>(null);
-  const scale = useMemo(() => stripScale(bars), [bars]);
-  const top = scale.up / (scale.up + scale.down);
-  const at = (clientX: number) => {
-    const r = ref.current?.getBoundingClientRect();
-    if (!r) return null;
-    return Math.min(bars.length - 1, Math.max(0, Math.floor(((clientX - r.left) / r.width) * bars.length)));
-  };
-  const down = (e: PointerEvent<HTMLDivElement>) => {
-    e.currentTarget.setPointerCapture(e.pointerId);
-    setHover(null);
-    const i = at(e.clientX);
-    if (i !== null) onPick(i);
-  };
-  const move = (e: PointerEvent<HTMLDivElement>) => {
-    const i = at(e.clientX);
-    if (i === null) return;
-    if (e.currentTarget.hasPointerCapture(e.pointerId)) onPick(i);
-    else if (e.pointerType === "mouse") setHover(i);
-  };
-  const key = (e: KeyboardEvent<HTMLDivElement>) => {
-    const last = bars.length - 1;
-    const to = { ArrowLeft: index - 1, ArrowDown: index - 1, ArrowRight: index + 1, ArrowUp: index + 1, PageDown: index - 4, PageUp: index + 4, Home: 0, End: last }[e.key];
-    if (to === undefined) return;
-    e.preventDefault();
-    onPick(Math.min(last, Math.max(0, to)));
-  };
-  const height = (b: StripBar) => (b.pct === null ? 0 : b.pct >= 0 ? b.pct / scale.up : -b.pct / scale.down);
-  // The readout sits in its own band above the plot; the chosen one is flush with its bar, the hover preview slides.
-  const tip = (i: number, text: string, quiet: boolean) => (
-    <span className={`readout${quiet ? " is-preview" : i > (bars.length - 1) / 2 ? " is-end" : ""}`} style={{ "--i": i } as CSSProperties}>
-      {text}
-    </span>
-  );
-  const sel = bars[index];
-  const preview = hover !== null && hover !== index ? hover : null;
-
-  return (
-    <div className="strip-wrap">
-      <div
-        ref={ref}
-        className="strip"
-        role="slider"
-        tabIndex={0}
-        aria-label={label}
-        aria-valuemin={1}
-        aria-valuemax={bars.length}
-        aria-valuenow={index + 1}
-        aria-valuetext={stripValueText(sel)}
-        onPointerDown={down}
-        onPointerMove={move}
-        onPointerLeave={() => setHover(null)}
-        onKeyDown={key}
-        style={{ "--n": bars.length, "--i": index, "--top": top } as CSSProperties}
-      >
-        <span className="axis" aria-hidden="true" />
-        <span className="cols" aria-hidden="true">
-          {bars.map((b, i) => (
-            <span key={b.friday} className={`col${i === index ? " is-sel" : ""}${i === preview ? " is-hover" : ""}`}>
-              {b.kind === "move" ? (
-                <span className={`bar ${(b.pct ?? 0) >= 0 ? "up" : "down"}`} style={{ "--h": height(b), "--b": i } as CSSProperties} />
-              ) : (
-                <span className="ring" />
-              )}
-            </span>
-          ))}
-          <span className={`knob${sel.kind !== "move" ? " is-gap" : Math.round((sel.pct ?? 0) * 10) < 0 ? " is-down" : ""}`} />
-          {preview === null ? tip(index, stripReadout(sel), false) : tip(preview, `${bars[preview].name}: ${stripReadout(bars[preview])}`, true)}
-        </span>
-      </div>
-      <div className="months" aria-hidden="true" style={{ "--n": bars.length } as CSSProperties}>
-        {stripMonths(bars).map(({ i, month }) => (
-          <span key={month} style={{ "--i": i } as CSSProperties}>
-            {month}
-          </span>
-        ))}
-      </div>
-    </div>
   );
 }
 
@@ -240,6 +157,9 @@ export function ReplayView(props: Props) {
   const index = weekends.indexOf(weekend);
   const view = replay(weekend, ticker, amount ?? 1);
   const bars = useMemo(() => stripBars(ticker), [ticker]);
+  const months = useMemo(() => stripMonths(bars), [bars]);
+  // The chart: what your amount was worth at each weekend's Monday open, against what you put in.
+  const chartValues = useMemo(() => weekends.map((w) => replay(w, ticker, amount ?? REPLAY_DEFAULT_AMOUNT).points[2].dollars), [weekends, ticker, amount]);
   const story = weekendStory(ticker, weekend.friday);
   const mark = markLine(weekend);
   const staleNote = weekend.fridayPoint ? staleSundayLine(weekend) : null;
@@ -360,7 +280,17 @@ export function ReplayView(props: Props) {
           </div>
 
           <div className="picker">
-            <Strip bars={bars} index={index} onPick={pick} label={`Weekend, ${name}`} />
+            <Chart
+              values={chartValues}
+              index={index}
+              onScrub={pick}
+              reference={amount === null ? undefined : { value: amount, label: usdAmount(amount) }}
+              label={`Weekend, ${name}`}
+              valueText={(i) => stripValueText(bars[i])}
+              start={months[0]?.month}
+              end={months[months.length - 1]?.month}
+              height={180}
+            />
 
           </div>
         </div>

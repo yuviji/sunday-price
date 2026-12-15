@@ -2,37 +2,14 @@
 // Static: read from the replay archive at build time. Prices only, never what a sale would have paid.
 import type { Metadata } from "next";
 import { Flip } from "../flip.tsx";
+import { RecordChart } from "./record-chart.tsx";
+import { usdAmount } from "@/lib/format.ts";
 import { ButtonLink } from "../../ui/Button.tsx";
 import { allRecords, signedPct, signedUsd, type RecordWeekend, type TickerRecord } from "@/lib/record.ts";
-import { MONDAY_LABEL, SOURCE_LINE, STOCK_NAMES, SUNDAY_LABEL, weekendLong } from "@/lib/replay.ts";
+import { MONDAY_LABEL, SOURCE_LINE, STOCK_NAMES, SUNDAY_LABEL, weekendLong, weekendName } from "@/lib/replay.ts";
 
 export const metadata: Metadata = { title: "Sunday or Monday: every recorded weekend", description: "How often selling on Sunday beat waiting for Monday's open, stock by stock." };
 
-const SKIP_TEXT = { no_monday: "no trade at 6:30 AM PT", stale_sunday: "Sunday's last trade over an hour early", stale_monday: "Monday's last trade over an hour early" } as const;
-
-/** One bar per weekend, oldest first. Up: Monday 6:30 AM PT was higher than Sunday. A ring where the weekend isn't counted. */
-function Strip({ r }: { r: TickerRecord }) {
-  const n = r.weekends.length;
-  const max = Math.max(2, ...r.weekends.map((w) => Math.abs(w.keepPct ?? 0)));
-  const W = 100 / n;
-  const label = (w: RecordWeekend) => `${weekendLong(w)}: ${w.keepPct === null ? `not counted, ${SKIP_TEXT[w.skip ?? "no_monday"]}` : `Monday ${signedPct(w.keepPct)} from Sunday`}`;
-  return (
-    <svg className="rec-strip" viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label={`${r.ticker}, ${n} weekends, oldest first`}>
-      <line x1="0" x2="100" y1="20" y2="20" className="rec-axis" />
-      {r.weekends.map((w, i) => {
-        const x = i * W + W / 2;
-        if (w.keepPct === null) return <circle key={w.friday} cx={x} cy="20" r="0.9" className="rec-ring"><title>{label(w)}</title></circle>;
-        const h = Math.max(0.6, (Math.abs(w.keepPct) / max) * 19);
-        const up = w.keepPct > 0;
-        return (
-          <rect key={w.friday} x={x - W * 0.28} width={W * 0.56} y={up ? 20 - h : 20} height={h} className={up ? "rec-up" : "rec-down"}>
-            <title>{label(w)}</title>
-          </rect>
-        );
-      })}
-    </svg>
-  );
-}
 
 /** One tally card: the count on the front; the strip and the best weekends on its back, one tap away. */
 function Card({ r }: { r: TickerRecord }) {
@@ -60,7 +37,14 @@ function Card({ r }: { r: TickerRecord }) {
       }
       back={
         <>
-          <Strip r={r} />
+          <RecordChart
+            ticker={r.ticker}
+            points={r.weekends.map((w) => ({
+              name: weekendName(w),
+              kept: w.keepPct === null ? null : w.keepPct * 10,
+              line: w.keepPct === null ? `${weekendName(w)}: not counted` : `${weekendName(w)}: keeping $1,000 ${w.keepPct >= 0 ? "made" : "lost"} ${usdAmount(Math.abs(w.keepPct * 10))}`,
+            }))}
+          />
           <dl className="rec-facts">
             {r.averageKeepOn1000 !== null && (
               <div>
@@ -72,7 +56,7 @@ function Card({ r }: { r: TickerRecord }) {
               <div>
                 <dt>Best to keep</dt>
                 <dd>
-                  {weekendLong(r.best)} {signedPct(r.best.keepPct)}
+                  {weekendName(r.best)}, {signedPct(r.best.keepPct)}
                 </dd>
               </div>
             )}
@@ -80,7 +64,7 @@ function Card({ r }: { r: TickerRecord }) {
               <div>
                 <dt>Best to sell</dt>
                 <dd>
-                  {weekendLong(r.worst)} {signedPct(r.worst.keepPct)}
+                  {weekendName(r.worst)}, {signedPct(r.worst.keepPct)}
                 </dd>
               </div>
             )}
