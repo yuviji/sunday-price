@@ -29,6 +29,23 @@ function Row({ r, rank }: { r: BoardRow; rank: number }) {
   );
 }
 
+/** The long tail in two counts, from the same GeckoTerminal figures as the table. */
+function Split({ rows }: { rows: BoardRow[] }) {
+  const known = rows.filter((r) => r.liquidityUsd !== null);
+  const deep = known.filter((r) => (r.liquidityUsd as number) >= 100_000).length;
+  const thin = known.filter((r) => (r.liquidityUsd as number) < 1_000).length;
+  return (
+    <div className="b-split">
+      <p>
+        <b>{deep}</b> of {rows.length} hold more than $100,000 in their pools.
+      </p>
+      <p>
+        <b>{thin}</b> hold less than $1,000.
+      </p>
+    </div>
+  );
+}
+
 export default async function StocksPage() {
   const board = await cachedBoard();
   return (
@@ -36,9 +53,11 @@ export default async function StocksPage() {
       <header className="h-head">
         <h1 className="h-title">Every stock token on Solana</h1>
         <p className="h-sub">
-          {board.ok ? `${board.rows.length} xStocks, ` : ""}most money in their pools first. The less money a pool holds, the more your own sale moves its price.
+          {board.ok ? `${board.rows.length} xStocks, ` : ""}most money in their pools first. The less a pool holds, the more your own sale moves its price.
         </p>
       </header>
+
+      {board.ok && <Split rows={board.rows} />}
 
       {!board.ok ? (
         <div className="verdict verdict-error">
