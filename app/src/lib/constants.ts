@@ -10,9 +10,14 @@ export const PRICES_CREDIT = "Prices: CoinGecko";
 export const TRADES_CREDIT = "Trades: GeckoTerminal";
 export const COINGECKO_URL = "https://www.coingecko.com/en/api";
 export const NOT_FOR_US = "Not for US persons.";
+/** CREDIT as the pages print it: a plain sentence, no separators. */
+export const CREDIT_TEXT = "Data by CoinGecko API, Jupiter and xStocks.";
 export const CREDIT_LINES = [CREDIT, GT_CREDIT, JUPITER_CREDIT] as const;
 
+/** The data files' Friday label, kept character for character with capture.py. Never rendered: pages print FRIDAY_LINE. */
 export const FRIDAY_LABEL = "Friday · 1:00 PM PT · on-chain price";
+/** What the pages print for the Friday reference: a plain phrase, no separators. */
+export const FRIDAY_LINE = "Friday's on-chain price at 1:00 PM PT";
 export const UNAVAILABLE = "Last close unavailable";
 export const PRICE_MOVED = "Price moved since Friday";
 export const CHIP_CLOSED = "Regular hours closed";

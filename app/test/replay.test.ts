@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { buildReplay, serialize, SOURCE, TARGET } from "../scripts/build-replay-data.ts";
-import { CREDIT, FRIDAY_LABEL, GT_CREDIT, TICKERS, UNAVAILABLE } from "../src/lib/constants.ts";
+import { CREDIT, FRIDAY_LABEL, FRIDAY_LINE, GT_CREDIT, TICKERS, UNAVAILABLE } from "../src/lib/constants.ts";
 import {
   checkLines,
   checkReplayAmount,
@@ -63,21 +63,24 @@ test("the replay file carries prices and pass/fail flags only, no raw bodies and
 
 test("labels and credits are exact", () => {
   assert.equal(REPLAY_FILE.labels.friday, FRIDAY_LABEL);
-  assert.equal(REPLAY_FILE.labels.sunday, SUNDAY_LABEL);
-  assert.equal(REPLAY_FILE.labels.monday, MONDAY_LABEL);
-  assert.equal(REPLAY_FILE.labels.replay, REPLAY_LABEL);
+  // The data file keeps capture.py's labels; the pages print the plain phrases below.
+  assert.equal(REPLAY_FILE.labels.sunday, "Sunday · 1:00 PM PT · on-chain price");
+  assert.equal(REPLAY_FILE.labels.monday, "Monday · 6:30 AM PT · on-chain price");
+  assert.equal(REPLAY_FILE.labels.replay, "Replay · on-chain prices, not a sale");
   // The data file keeps its provenance line; the page's slip line is the spec 4c rewrite.
   assert.equal(REPLAY_FILE.labels.sourceLine, "Prices: GeckoTerminal by CoinGecko, one-minute candles.");
   assert.equal(REPLAY_FILE.unavailable, UNAVAILABLE);
   assert.equal(REPLAY_FILE.noMondayTrade, NO_MONDAY_TRADE);
   assert.equal(REPLAY_FILE.credit, CREDIT);
   assert.equal(REPLAY_FILE.onchainCredit, GT_CREDIT);
-  assert.equal(REPLAY_LABEL, "Replay · on-chain prices, not a sale");
-  assert.equal(SUNDAY_LABEL, "Sunday · 1:00 PM PT · on-chain price");
-  assert.equal(MONDAY_LABEL, "Monday · 6:30 AM PT · on-chain price");
+  assert.equal(REPLAY_LABEL, "These are on-chain prices, not sales.");
+  assert.equal(SUNDAY_LABEL, "Sunday's on-chain price at 1:00 PM PT");
+  assert.equal(MONDAY_LABEL, "Monday's on-chain price at 6:30 AM PT");
+  assert.equal(FRIDAY_LINE, "Friday's on-chain price at 1:00 PM PT");
   assert.equal(SOURCE_LINE, "GeckoTerminal one-minute trades.");
-  for (const label of [REPLAY_LABEL, SUNDAY_LABEL, MONDAY_LABEL, SOURCE_LINE]) {
+  for (const label of [REPLAY_LABEL, SUNDAY_LABEL, MONDAY_LABEL, FRIDAY_LINE, SOURCE_LINE]) {
     assert.doesNotMatch(label, /\b(close|closed|official|fee|cost)\b/i);
+    assert.doesNotMatch(label, /[·→⇒]|->/);
   }
 });
 
@@ -88,7 +91,7 @@ test("NVDAx Huang weekend at $1,000: $1,000 / $1,064 / $1,300", () => {
   assert.equal(v.weekendName, "Nov 20 to 23");
   assert.deepEqual(v.points.map((p) => p.dollars), [1000, 1064, 1300]);
   assert.deepEqual(v.points.map((p) => p.dollarsText), ["$1,000", "$1,064", "$1,300"]);
-  assert.deepEqual(v.points.map((p) => p.label), [FRIDAY_LABEL, SUNDAY_LABEL, MONDAY_LABEL]);
+  assert.deepEqual(v.points.map((p) => p.label), [FRIDAY_LINE, SUNDAY_LABEL, MONDAY_LABEL]);
   assert.deepEqual(v.points.map((p) => p.tradedLine), ["Traded 12:59 PM PT", "Traded 12:59 PM PT", "Traded 6:30 AM PT"]);
   // The unrounded figures from research/scope-v2.md: $1,063.55 and $1,299.91.
   const w = v.weekend;

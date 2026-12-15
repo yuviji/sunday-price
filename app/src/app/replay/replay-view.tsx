@@ -14,7 +14,6 @@ import {
   pctText,
   REPLAY_DEFAULT_AMOUNT,
   REPLAY_FILE,
-  REPLAY_LABEL,
   replay,
   replayHref,
   replayWeekends,
@@ -118,7 +117,7 @@ function Strip({ bars, index, onPick, label }: { bars: StripBar[]; index: number
             </span>
           ))}
           <span className={`knob${sel.kind !== "move" ? " is-gap" : Math.round((sel.pct ?? 0) * 10) < 0 ? " is-down" : ""}`} />
-          {preview === null ? tip(index, stripReadout(sel), false) : tip(preview, `${bars[preview].name} · ${stripReadout(bars[preview])}`, true)}
+          {preview === null ? tip(index, stripReadout(sel), false) : tip(preview, `${bars[preview].name}: ${stripReadout(bars[preview])}`, true)}
         </span>
       </div>
       <div className="months" aria-hidden="true" style={{ "--n": bars.length } as CSSProperties}>
@@ -204,11 +203,11 @@ function PointDetail({ p, point }: { p: ReplayPointView; point: ReplayPoint | nu
       <p className="d-label">{p.label}</p>
       <p className="d-value">
         {p.dollarsText ?? p.note}
-        {p.pctVsFridayText && <span className="d-pct"> · {p.pctVsFridayText} from Friday</span>}
+        {p.pctVsFridayText && <span className="d-pct">, {p.pctVsFridayText} from Friday</span>}
       </p>
       {point && (
         <p>
-          {p.tradedLine} · GeckoTerminal
+          {p.tradedLine}, from GeckoTerminal
           {point.stale && `. The last trade before 1:00 PM PT, ${point.minutesBeforeAnchor} minutes early.`}
         </p>
       )}
@@ -364,7 +363,6 @@ export function ReplayView(props: Props) {
       <details className="fine-print replay-fine" id="where">
         <summary><h2 id="where-title">Where these numbers come from</h2></summary>
         <div className="fine">
-          <p>{REPLAY_LABEL}</p>
           {story && <p>{story}</p>}
           {weekend.market && <p>{weekend.market.note}</p>}
           {staleNote && <p>{staleNote}</p>}

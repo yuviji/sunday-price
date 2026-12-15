@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { ActionPost, Moved } from "@/lib/actions.ts";
 import { AVERAGE_LINE, buttonLabel } from "@/lib/copy.ts";
-import { FRIDAY_LABEL, type Ticker, UNAVAILABLE, USDC_DECIMALS } from "@/lib/constants.ts";
+import { FRIDAY_LINE, type Ticker, UNAVAILABLE, USDC_DECIMALS } from "@/lib/constants.ts";
 import { figureEm } from "@/lib/figure.ts";
 import { dayTime, ptTime, quotedLine, routeVenues, shortAddress, tokenCount, usd, usdFloor } from "@/lib/format.ts";
 import type { Holding } from "@/lib/holdings.ts";
@@ -247,15 +247,15 @@ export function DecideView({ site, fridayDate, ticker, source, signer, image, ho
               <p>
                 {count} on Friday: {usd(holding.friday.usd)}
                 <br />
-                {FRIDAY_LABEL}
+                {FRIDAY_LINE}
                 <br />
-                <a href={`https://www.geckoterminal.com/solana/pools/${holding.friday.poolAddress}`}>Traded {ptTime(holding.friday.candleStartPt)} · GeckoTerminal</a>
+                <a href={`https://www.geckoterminal.com/solana/pools/${holding.friday.poolAddress}`}>Last trade at {ptTime(holding.friday.candleStartPt)}, from GeckoTerminal</a>
               </p>
             ) : (
               <p>{UNAVAILABLE}</p>
             )}
-            {quote.kind === "ok" && live && <p>{quotedLine(live.quotedAt)} · Jupiter</p>}
-            {quote.kind === "cant_sell" && <p>Checked {dayTime(quote.quotedAt)} · Jupiter</p>}
+            {quote.kind === "ok" && live && <p>{quotedLine(live.quotedAt)} by Jupiter.</p>}
+            {quote.kind === "cant_sell" && <p>Jupiter checked at {dayTime(quote.quotedAt)}.</p>}
           </div>
           <div className="how">
             <p>

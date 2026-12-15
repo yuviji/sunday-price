@@ -3,7 +3,7 @@
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import type { Answer, Fixture } from "@/lib/answer.ts";
 import { deepestPoolLine, nextStep, noFridayLine, sellLabel } from "@/lib/copy.ts";
-import { CHIP_CLOSED, CTA, FRIDAY_LABEL, JUPITER_CREDIT, TICKERS, TRADES_CREDIT } from "@/lib/constants.ts";
+import { CHIP_CLOSED, CTA, FRIDAY_LINE, JUPITER_CREDIT, TICKERS, TRADES_CREDIT } from "@/lib/constants.ts";
 import { figureEm } from "@/lib/figure.ts";
 import { checkedLine, dayTime, ptTime, quotedLine, routeVenues, shares, shortDayTime, usd, usdAmount, usdCompact } from "@/lib/format.ts";
 import { gapLines } from "@/lib/gap.ts";
@@ -114,7 +114,7 @@ function deltaLine(diff: number): string {
 
 /** When Jupiter was asked, for the fine print. Null when it gave no quote and no no-route reply. */
 function askedLine(quote: Answer["quote"]): string | null {
-  if (quote.kind === "ok") return `${quotedLine(quote.quotedAt)} · Jupiter`;
+  if (quote.kind === "ok") return `${quotedLine(quote.quotedAt)} by Jupiter.`;
   if (quote.kind === "cant_sell") return checkedLine(quote.quotedAt);
   return null;
 }
@@ -136,9 +136,9 @@ function Fine({ answer, offline }: { answer: Answer; offline: boolean }) {
       )}
       {friday.ok ? (
         <p>
-          {FRIDAY_LABEL}
+          {FRIDAY_LINE}
           <br />
-          <a href={poolUrl(friday.pool.address)}>Traded {keepTogether(ptTime(friday.candleStartPt))} · GeckoTerminal</a>
+          <a href={poolUrl(friday.pool.address)}>Last trade at {keepTogether(ptTime(friday.candleStartPt))}, from GeckoTerminal</a>
         </p>
       ) : (
         <p>{usdAmount(amount)} of {ticker} at CoinGecko's price now</p>

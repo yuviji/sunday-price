@@ -2,10 +2,10 @@
 // graded from GeckoTerminal's 6:30 AM PT Monday candle and, for a sale that was signed, the transaction on-chain.
 // It is hindsight at the ticket's size, never a verdict on which choice was better, and never a proof: the HMAC
 // shows only that the link is ours. Server only (it verifies signatures).
-import { CREDIT, GT_CREDIT, JUPITER_CREDIT, NOT_FOR_US, type Ticker } from "./constants.ts";
+import { CREDIT_TEXT, GT_CREDIT, JUPITER_CREDIT, NOT_FOR_US, type Ticker } from "./constants.ts";
 import { stamp, usd, usdAmount } from "./format.ts";
 import { gradingPoint, mondayOutcome, mondayPool, type MondayOutcome, valueUsd } from "./monday.ts";
-import { NO_MONDAY_TRADE, SOURCE_LINE } from "./replay.ts";
+import { NO_MONDAY_TRADE } from "./replay.ts";
 import { SAMPLE } from "./holdings.ts";
 import { readSaleTx, type SaleRead, usdcDollars } from "./sale-tx.ts";
 import { type Ticket, verifyTicket } from "./ticket.ts";
@@ -71,7 +71,7 @@ function sellingRow(t: Ticket, sale: SaleRead | null): Row {
     }
   }
   const label = glue(`${shortStamp(t.at * 1000)} quote`);
-  return { label, figure: cents(t.quoteCents), note: t.choice === "not-sent" ? NOT_SENT_LINE : `Quoted ${quoteStamp(t)} · Jupiter quote, not a sale` };
+  return { label, figure: cents(t.quoteCents), note: t.choice === "not-sent" ? NOT_SENT_LINE : `Jupiter quoted this at ${quoteStamp(t)}. It is not a sale.` };
 }
 
 export function titleFor(t: Ticket, sample: boolean): string {
@@ -143,7 +143,7 @@ export function pageModel(r: Receipt): PageModel {
       word: changed ? CHANGED : "No receipt here.",
       reason: changed ? "No receipt for this link. Open the ticket from the page that gave it to you." : "A receipt opens from a ticket link on a stock's page.",
       onward: changed ? { text: "Check a price", href: "/NVDAx" } : { text: "Last Monday's receipt", href: "/receipt/latest" },
-      credits: [CREDIT, GT_CREDIT, NOT_FOR_US],
+      credits: [CREDIT_TEXT, GT_CREDIT, NOT_FOR_US],
     };
   }
   const { ticket } = r;
@@ -153,7 +153,7 @@ export function pageModel(r: Receipt): PageModel {
   if (sold && ticket.txSig) {
     fine.push({ before: "The sale paid is your USDC balance change in ", link: { text: "this transaction", href: `https://explorer.solana.com/tx/${ticket.txSig}` }, after: ", read from Solana when you open this page." });
   }
-  if (pool) fine.push({ link: { text: `The ${ticket.ticker} pool`, href: `https://www.geckoterminal.com/solana/pools/${pool}` }, after: ` · ${SOURCE_LINE}` });
+  if (pool) fine.push({ link: { text: `The ${ticket.ticker} pool`, href: `https://www.geckoterminal.com/solana/pools/${pool}` }, after: `. Prices come from its one-minute trades on GeckoTerminal.` });
   fine.push({ before: HINDSIGHT });
   return {
     kind: "ticket",
@@ -166,7 +166,7 @@ export function pageModel(r: Receipt): PageModel {
     onward: r.state === "graded" ? { text: "Check another stock", href: "/stocks" } : null,
     fineTitle: `How this ${r.state === "graded" ? "receipt" : "ticket"} works`,
     fine,
-    credits: [CREDIT, GT_CREDIT, ...(sold ? [] : [JUPITER_CREDIT]), NOT_FOR_US],
+    credits: [CREDIT_TEXT, GT_CREDIT, ...(sold ? [] : [JUPITER_CREDIT]), NOT_FOR_US],
   };
 }
 

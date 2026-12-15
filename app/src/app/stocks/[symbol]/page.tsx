@@ -34,7 +34,7 @@ function Curve({ t, depth, size }: { t: XToken; depth: Depth; size: number }) {
             No real market
           </p>
           <p className="verdict-reason">
-            Jupiter prices {t.symbol} at {usd(depth.priceUsd)}. Selling $100 of it pays {usd(depth.paysFor100)}. Quoted {dayTime(depth.quotedAt)}.
+            Jupiter prices {t.symbol} at {usd(depth.priceUsd)}. Selling $100 of it pays {usd(depth.paysFor100)}. <span className="nowrap">Quoted {dayTime(depth.quotedAt)}.</span>
           </p>
         </div>
       );

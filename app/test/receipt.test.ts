@@ -119,7 +119,7 @@ test("a pending ticket shows the selling row and when keeping opens, and no keep
     assert.equal(r.state, "pending");
     if (r.state !== "pending") return;
     assert.equal(r.selling.figure, "$1,005.75");
-    assert.match(plain(r.selling.note), /^Quoted Sun Dec 6, 1:24 PM PT/);
+    assert.match(plain(r.selling.note), /^Jupiter quoted this at Sun Dec 6, 1:24 PM PT\. It is not a sale\.$/);
     assert.equal(r.keeping.figure, null);
     assert.equal(plain(`${r.keeping.label} ${r.keeping.note}`), "Keeping: Opens Mon 6:30 AM PT");
     const t = text(html(r));
@@ -144,7 +144,7 @@ test("a graded keep ticket: the signed quote next to raw tokens times Monday's p
     assert.match(t, /Friday \$1,000 of NVDAx, quoted Sun Dec 6, 1:24 PM PT/);
     assert.doesNotMatch(t, NEVER);
     assert.doesNotMatch(t, /\bsold\b|success|received/i, "no sale words on a keep ticket");
-    assert.match(t, /Data by CoinGecko API · Jupiter · xStocks/);
+    assert.match(t, /Data by CoinGecko API, Jupiter and xStocks\./);
     assert.match(t, /On-chain data by GeckoTerminal/);
     assert.match(t, /Quotes: Jupiter/);
     assert.doesNotMatch(t, /Powered by/);
