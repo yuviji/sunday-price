@@ -320,7 +320,7 @@ export function ReplayView(props: Props) {
                 ))}
               </select>
             </span>
-            , Friday.
+            , on Friday, {new Date(`${weekend.friday}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}.
           </h1>
         </div>
 

@@ -2,7 +2,9 @@
 // Jupiter's quote, the price move from CoinGecko, the sale's impact from Jupiter. The page never splits the
 // total into dollar parts: that split has to back a "price move" out of Jupiter's own price for the token,
 // which wanders away from CoinGecko's and then contradicts the CoinGecko price printed on the same page.
-import { PRICE_MOVED } from "./constants.ts";
+import { fridayDateLabel } from "./friday.ts";
+
+const REF = fridayDateLabel() ?? "the reference day";
 import { usd, usdAmount } from "./format.ts";
 
 /** film.py REAL_IMPACT_PCT: Jupiter priceImpactPct × 100 at or above this is the sale moving the price. */
@@ -50,9 +52,9 @@ const isZero = (value: number) => Math.abs(value) < 0.005;
 export function gapLines(gap: Gap, fridayAmount: number): string[] {
   const { total, movePct, impactPct } = gap;
   const friday = usdAmount(fridayAmount);
-  const lines = [isZero(total) ? `The same as Friday's ${friday}.` : `${usd(Math.abs(total))} ${total < 0 ? "less" : "more"} than Friday's ${friday}.`];
+  const lines = [isZero(total) ? `The same as the ${REF} ${friday}.` : `${usd(Math.abs(total))} ${total < 0 ? "less" : "more"} than the ${REF} ${friday}.`];
   if (movePct !== null && !isZero(total) && Math.abs(movePct) >= MOVE_FLOOR_PCT && Math.sign(movePct) === Math.sign(total)) {
-    lines.push(`${PRICE_MOVED}: CoinGecko has it ${movePct < 0 ? "down" : "up"} ${percent(movePct)}.`);
+    lines.push(`Price moved since ${REF}: CoinGecko has it ${movePct < 0 ? "down" : "up"} ${percent(movePct)}.`);
   }
   if (impactPct !== null && impactPct >= REAL_IMPACT_PCT && impactPct < 100) {
     lines.push(`Selling this much at once pushes the price down as it fills: on average ${percent(impactPct)} below Jupiter's price today.`);

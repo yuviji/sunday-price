@@ -13,7 +13,7 @@ export function shareAmount(amount: number): number | null {
  * true after the next Friday. The signed figure on the card is the server's quote at that time, so this line dates it. "would sell", never "sold" or "now".
  */
 export function postText(ticker: string, amount: number, quotedAt: string, fridayDate: string | null): string {
-  const friday = fridayDate ? `Friday ${fridayDate}'s` : "Friday's";
+  const friday = fridayDate ? `Friday ${fridayDate}'s` : "the reference day's";
   return `What ${friday} ${usdAmount(amount)} of ${ticker} would sell for at ${ptTime(quotedAt)} ${ptDay(quotedAt)} ${ptDate(quotedAt)}.`;
 }
 

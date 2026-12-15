@@ -2,8 +2,8 @@
 
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import type { Answer } from "@/lib/answer.ts";
-import { deepestPoolLine, nextStep, noFridayLine, sellLabel } from "@/lib/copy.ts";
-import { CHIP_CLOSED, CTA, FRIDAY_LINE, JUPITER_CREDIT, TICKERS, TRADES_CREDIT } from "@/lib/constants.ts";
+import { deepestPoolLine, nextStep, noFridayLine } from "@/lib/copy.ts";
+import { CHIP_CLOSED, CTA, JUPITER_CREDIT, TICKERS, TRADES_CREDIT } from "@/lib/constants.ts";
 import { figureEm } from "@/lib/figure.ts";
 import { checkedLine, dayTime, ptTime, quotedLine, routeVenues, shares, shortDayTime, usd, usdAmount, usdCompact } from "@/lib/format.ts";
 import { gapLines } from "@/lib/gap.ts";
@@ -13,6 +13,7 @@ import { shareAmount } from "@/lib/share.ts";
 import { ShareLink } from "../share-link.tsx";
 import { Credit } from "../credit.tsx";
 import { Flip } from "../flip.tsx";
+import { MarketHead } from "../market-head.tsx";
 
 const DEX_NAMES: Record<string, string> = { "raydium-clmm": "Raydium", raydium: "Raydium", orca: "Orca", meteora: "Meteora" };
 /** GeckoTerminal's dex id as a name: "hadron" → "Hadron", "some-dex" → "Some Dex". */
@@ -53,16 +54,19 @@ function NoQuote({ onRetry, pending }: { onRetry: () => void; pending: boolean }
 
 /** The ticket's main side: the figure, no buyer, or the wire being down. */
 function Result({ answer, reload, pending }: { answer: Answer; reload: () => void; pending: boolean }) {
-  const { quote, friday, amount } = answer;
+  const { quote, amount } = answer;
   switch (quote.kind) {
     case "ok": {
       const figure = usd(quote.outUsdc);
       return (
         <>
-          <p className="t-small lbl">{sellLabel(friday.ok, amount)}</p>
-          <div className="figure-box" style={{ "--em": figureEm(figure) } as React.CSSProperties}>
-            <p className="figure t-fig" key={figure}>{figure}</p>
-          </div>
+          <p className="sells">
+            <span className="sells-w">sells for</span>
+            <span className="figure-box" style={{ "--em": figureEm(figure) } as React.CSSProperties}>
+              <span className="figure t-fig" key={figure}>{figure}</span>
+            </span>
+            <span className="sells-w">right now</span>
+          </p>
         </>
       );
     }
@@ -98,12 +102,22 @@ function Press() {
   );
 }
 
-/** Up or down against Friday, in words. Never a colour. */
-function deltaLine(diff: number): string {
+/** Up or down against the reference day, in words. Never a colour. */
+function deltaLine(diff: number, day: string): string {
   const cents = Math.round(diff * 100) / 100;
-  if (cents === 0) return "Same as Friday";
+  if (cents === 0) return `Same as ${day}`;
   return `You're ${cents < 0 ? "down" : "up"} ${usd(Math.abs(cents))}`;
 }
+
+/** The stub's gap in plain words: "$13.14 less", "$2.10 more". */
+function gapWords(diff: number): string {
+  const cents = Math.round(diff * 100) / 100;
+  if (cents === 0) return "No change";
+  return `${usd(Math.abs(cents))} ${cents < 0 ? "less" : "more"}`;
+}
+
+/** The reference is the committed on-chain price at 1:00 PM PT on one dated Friday, so it is named by its date. */
+const refDay = (fridayDate: string | null) => fridayDate ?? "reference";
 
 /** When Jupiter was asked, for the fine print. Null when it gave no quote and no no-route reply. */
 function askedLine(quote: Answer["quote"]): string | null {
@@ -116,7 +130,7 @@ function askedLine(quote: Answer["quote"]): string | null {
  * The fine print under the hero, one source per line: the gap lines (Jupiter total, CoinGecko move, Jupiter
  * impact), Friday's label with the trade it comes from, and when Jupiter was asked.
  */
-function Fine({ answer, offline }: { answer: Answer; offline: boolean }) {
+function Fine({ answer, offline, day }: { answer: Answer; offline: boolean; day: string }) {
   const { ticker, amount, friday, quote, gap, session } = answer;
   const stamp = offline ? null : askedLine(quote);
   const closed = !session.regularHoursOpen;
@@ -129,7 +143,7 @@ function Fine({ answer, offline }: { answer: Answer; offline: boolean }) {
       )}
       {friday.ok ? (
         <p>
-          {FRIDAY_LINE}
+          On-chain price at 1:00 PM PT on {day}
           <br />
           <a href={poolUrl(friday.pool.address)}>Last trade at {keepTogether(ptTime(friday.candleStartPt))}, from GeckoTerminal</a>
         </p>
@@ -147,25 +161,25 @@ function Fine({ answer, offline }: { answer: Answer; offline: boolean }) {
 }
 
 /** The steps behind the figure, in short plain sentences. */
-function How({ answer }: { answer: Answer }) {
+function How({ answer, day }: { answer: Answer; day: string }) {
   const { friday, quote, ticker, amount, pool, coin } = answer;
   const bag = friday.ok ? `${shares(friday.shares)} ${ticker}` : answer.sharesNow !== null ? `${shares(answer.sharesNow)} ${ticker}` : ticker;
   const items: { lead: string; body: ReactNode }[] = [];
 
   if (friday.ok) {
     items.push({
-      lead: `Friday's price: ${usd(friday.priceUiShare)} a share.`,
+      lead: `${day} price: ${usd(friday.priceUiShare)} a share.`,
       body: (
         <>
-          The last {ticker} trade on Solana before 1:00 PM PT Friday came at {ptTime(friday.candleStartPt)}. The price is from GeckoTerminal's one-minute data for the <Pool address={friday.pool.address} name={friday.pool.name} />, adjusted for the xStock multiplier.
+          The last {ticker} trade on Solana before 1:00 PM PT on Friday, {day}, came at {ptTime(friday.candleStartPt)}. The price is from GeckoTerminal's one-minute data for the <Pool address={friday.pool.address} name={friday.pool.name} />, adjusted for the xStock multiplier.
         </>
       ),
     });
     items.push({ lead: `${usdAmount(amount)} bought ${bag}`, body: "at that price." });
   } else {
-    const why = noFridayLine(ticker, friday.noTrade);
+    const why = noFridayLine(ticker, friday.noTrade, day);
     items.push({
-      lead: "No Friday price.",
+      lead: `No ${day} price.`,
       body: answer.sharesNow !== null ? `${why} So we ask Jupiter about ${usdAmount(amount)} worth at CoinGecko's price now: ${bag}.` : why,
     });
   }
@@ -216,14 +230,14 @@ function How({ answer }: { answer: Answer }) {
 }
 
 /** The ticket's back (spec 3.1 "Behind"): how the number was made, on a slip, one row per fact. */
-function BackRows({ answer }: { answer: Answer }) {
+function BackRows({ answer, day }: { answer: Answer; day: string }) {
   const { ticker, amount, friday, quote, pool } = answer;
   const rows: [string, string][] = [];
   if (friday.ok) {
-    rows.push(["Fri 1:00 PM PT", `${usd(friday.priceUiShare)} a share`]);
+    rows.push([`${day}, 1:00 PM PT`, `${usd(friday.priceUiShare)} a share`]);
     rows.push(["You had", `${shares(friday.shares)} ${ticker}`]);
   } else if (answer.sharesNow !== null) {
-    rows.push(["Fri 1:00 PM PT", "No trade"]);
+    rows.push([`${day}, 1:00 PM PT`, "No trade"]);
     rows.push(["Asked about", `${shares(answer.sharesNow)} ${ticker}`]);
   }
   if (quote.kind === "ok" || quote.kind === "cant_sell") rows.push(["Jupiter quote", shortDayTime(quote.quotedAt)]);
@@ -232,7 +246,7 @@ function BackRows({ answer }: { answer: Answer }) {
   if (pool.which !== "missing" && pool.info.reserveUsd !== null) rows.push([pool.which === "route" ? "Pool on route" : "Deepest pool", usdCompact(pool.info.reserveUsd)]);
   return (
     <>
-      <p className="t-slip-b">{ticker}, {usdAmount(amount)} on Friday</p>
+      <p className="t-slip-b">{ticker}, {usdAmount(amount)} on {day}</p>
       <div className="rows">
         {rows.map(([k, v]) => (
           <p className="row" key={k}><span>{k}</span><span>{v}</span></p>
@@ -245,7 +259,8 @@ function BackRows({ answer }: { answer: Answer }) {
 /** What the box shows for an amount: "1,000,000", "12.50". */
 const amountText = (amount: number) => usdAmount(amount).slice(1);
 
-export function AnswerView({ initial, site, fridayDate }: { initial: Answer; site: string; fridayDate: string | null }) {
+export function AnswerView({ initial, site, fridayDate, headline }: { initial: Answer; site: string; fridayDate: string | null; headline: string }) {
+  const day = refDay(fridayDate);
   const [answer, setAnswer] = useState(initial);
   const [text, setText] = useState(amountText(initial.amount));
   const [pending, setPending] = useState(false);
@@ -323,7 +338,8 @@ export function AnswerView({ initial, site, fridayDate }: { initial: Answer; sit
   return (
     <main className="page answer-page">
 
-      <h1 className="t-head head">Wall Street is closed.</h1>
+      <div className="answer-block">
+      <MarketHead className="t-head head" initial={headline} />
 
       <div className={`deal-wrap${pending ? " is-pending" : ""}`}>
         {stale && quoted && <Stale time={dayTime(quote.quotedAt)} onRefresh={reload} pending={pending} />}
@@ -335,6 +351,8 @@ export function AnswerView({ initial, site, fridayDate }: { initial: Answer; sit
           front={
             <div className="deal-face">
               <div className="main answer" aria-live="polite" aria-busy={pending}>
+                <p className="stake">
+                <span className="stake-amt">{usdAmount(amount)} of</span>
                 <label className="chip-pick" aria-label={`Stock: ${ticker}. Change`}>
                   <span aria-hidden="true">{ticker}</span>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
@@ -342,18 +360,19 @@ export function AnswerView({ initial, site, fridayDate }: { initial: Answer; sit
                     {TICKERS.map((t) => <option key={t} value={t}>{t}</option>)}
                   </select>
                 </label>
+                </p>
                 {reachError ? <NoQuote onRetry={reload} pending={pending} /> : slow ? <Press /> : <Result answer={answer} reload={reload} pending={pending} />}
               </div>
               <hr className="perf cut" />
               <form className="stub" onSubmit={onSubmit} noValidate>
-                <p className="t-small">{friday.ok ? "Friday" : "Friday, no trade"}</p>
+                <p className="t-small stub-lbl">{friday.ok ? `Worth at the ${day} price` : `${day}, no trade`}</p>
                 {editing ? (
                   <div className={`stub-field${inputError ? " field-error" : ""}`}>
                     <span aria-hidden="true">$</span>
                     <input
                       id="amount"
                       name="amount"
-                      aria-label="Friday amount"
+                      aria-label={`Amount worth at the ${day} price`}
                       inputMode="numeric"
                       enterKeyHint="go"
                       autoComplete="off"
@@ -367,10 +386,11 @@ export function AnswerView({ initial, site, fridayDate }: { initial: Answer; sit
                     <button type="submit" className="btn small" aria-disabled={pending || undefined}>{CTA}</button>
                   </div>
                 ) : (
-                  <button type="button" className="t-mid stub-amount" aria-label={`Friday amount: ${usdAmount(amount)}. Change`} onClick={() => setEditing(true)}>
+                  <button type="button" className="t-mid stub-amount" aria-label={`Amount worth at the ${day} price: ${usdAmount(amount)}. Change`} onClick={() => setEditing(true)}>
                     {usdAmount(amount)}
                   </button>
                 )}
+                {!editing && friday.ok && quote.kind === "ok" && <p className="t-small stub-gap">{gapWords(quote.outUsdc - amount)}</p>}
                 {inputError && <p id="amount-error" className="t-small risk" role="alert">{inputError}</p>}
               </form>
             </div>
@@ -378,7 +398,7 @@ export function AnswerView({ initial, site, fridayDate }: { initial: Answer; sit
           back={
             <div className="deal-face deal-back">
               <div className="main slip-side t-slip">
-                <BackRows answer={answer} />
+                <BackRows answer={answer} day={day} />
                 {(canShare || canKeep) && (
                   <p className="actions">
                     {friday.ok && quote.kind === "ok" && !stale && !pending && !reachError && shareAmount(amount) === amount && (
@@ -393,12 +413,12 @@ export function AnswerView({ initial, site, fridayDate }: { initial: Answer; sit
               <div className="stub">
                 {friday.ok && quote.kind === "ok" ? (
                   <>
-                    <p className="t-small">{deltaLine(quote.outUsdc - amount)}</p>
+                    <p className="t-small">{deltaLine(quote.outUsdc - amount, day)}</p>
                     <p className="t-mid">{usd(quote.outUsdc)}</p>
                   </>
                 ) : (
                   <>
-                    <p className="t-small">Friday</p>
+                    <p className="t-small">{day}</p>
                     <p className="t-mid">{usdAmount(amount)}</p>
                   </>
                 )}
@@ -407,12 +427,13 @@ export function AnswerView({ initial, site, fridayDate }: { initial: Answer; sit
           }
         />
       </div>
+      </div>
 
       <details className="fine-print t-slip" id="fine">
         <summary><h2 id="fine-title">How we got this number</h2></summary>
-        {friday.ok && quote.kind === "ok" && <p>{deltaLine(quote.outUsdc - amount)}.</p>}
-        <Fine answer={answer} offline={reachError} />
-        <How answer={answer} />
+        {friday.ok && quote.kind === "ok" && <p>{deltaLine(quote.outUsdc - amount, day)}.</p>}
+        <Fine answer={answer} offline={reachError} day={day} />
+        <How answer={answer} day={day} />
       </details>
 
       <Credit also={["Jupiter"]} />

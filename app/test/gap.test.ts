@@ -47,20 +47,20 @@ test("film.py's 0.1% impact threshold and a 0.5% move floor, wider than the 0.34
 
 test("AAPLx $1,000: a 0.0477% impact and CoinGecko up 0.35% against a total that is down: the total only", () => {
   const lines = gapLines(gapFor(999.04, 1000, FRIDAY.AAPLx, cg(FRIDAY.AAPLx, 0.35), 0.0477), 1000);
-  assert.deepEqual(lines, ["$0.96 less than Friday's $1,000."]);
+  assert.deepEqual(lines, ["$0.96 less than the Dec 4 $1,000."]);
 });
 
 test("NVDAx $100: CoinGecko down 3.5%, no impact: the total and the move", () => {
   const lines = gapLines(gapFor(96.3, 100, FRIDAY.NVDAx, cg(FRIDAY.NVDAx, -3.5), 0), 100);
-  assert.deepEqual(lines, ["$3.70 less than Friday's $100.", "Price moved since Friday: CoinGecko has it down 3.5%."]);
+  assert.deepEqual(lines, ["$3.70 less than the Dec 4 $100.", "Price moved since Dec 4: CoinGecko has it down 3.5%."]);
   check(lines);
 });
 
 test("CRCLx $1,000,000: CoinGecko down 2.9% and a 7.6% impact: all three lines", () => {
   const lines = gapLines(gapFor(898229, 1_000_000, FRIDAY.CRCLx, cg(FRIDAY.CRCLx, -2.9), 7.6), 1_000_000);
   assert.deepEqual(lines, [
-    "$101,771.00 less than Friday's $1,000,000.",
-    "Price moved since Friday: CoinGecko has it down 2.9%.",
+    "$101,771.00 less than the Dec 4 $1,000,000.",
+    "Price moved since Dec 4: CoinGecko has it down 2.9%.",
     impactLine("7.6%"),
   ]);
   check(lines);
@@ -68,7 +68,7 @@ test("CRCLx $1,000,000: CoinGecko down 2.9% and a 7.6% impact: all three lines",
 
 test("AAPLx $1,000,000: CoinGecko up 0.3% (under the floor, and the wrong way) and a 73.9% impact: total and impact", () => {
   const lines = gapLines(gapFor(261175, 1_000_000, FRIDAY.AAPLx, cg(FRIDAY.AAPLx, 0.3), 73.9), 1_000_000);
-  assert.deepEqual(lines, ["$738,825.00 less than Friday's $1,000,000.", impactLine("73.9%")]);
+  assert.deepEqual(lines, ["$738,825.00 less than the Dec 4 $1,000,000.", impactLine("73.9%")]);
   check(lines);
 });
 
@@ -78,7 +78,7 @@ test("Jupiter's real AAPLx $1,000,000 reply reads the same", () => {
   if (q?.kind !== "ok") return;
   assert.equal(q.outUsdc, 261201.836879);
   assert.deepEqual(gapLines(gapFor(q.outUsdc, 1_000_000, FRIDAY.AAPLx, cg(FRIDAY.AAPLx, 0.29), q.priceImpactPct), 1_000_000), [
-    "$738,798.16 less than Friday's $1,000,000.",
+    "$738,798.16 less than the Dec 4 $1,000,000.",
     impactLine("73.9%"),
   ]);
   assert.equal(routeVenues(q.route), "Raydium CLMM and Manifest");
@@ -88,29 +88,29 @@ test("no CoinGecko price: no move line", () => {
   for (const missing of [null, undefined, Number.NaN, 0]) {
     const gap = gapFor(96.3, 100, FRIDAY.NVDAx, missing, 0);
     assert.equal(gap.movePct, null);
-    assert.deepEqual(gapLines(gap, 100), ["$3.70 less than Friday's $100."]);
+    assert.deepEqual(gapLines(gap, 100), ["$3.70 less than the Dec 4 $100."]);
   }
 });
 
 test("a rise: more than Friday, CoinGecko up, and a real impact still below Jupiter's price", () => {
   const lines = gapLines(gapFor(103.2, 100, 100, 103.4, 0.35), 100);
-  assert.deepEqual(lines, ["$3.20 more than Friday's $100.", "Price moved since Friday: CoinGecko has it up 3.4%.", impactLine("0.35%")]);
+  assert.deepEqual(lines, ["$3.20 more than the Dec 4 $100.", "Price moved since Dec 4: CoinGecko has it up 3.4%.", impactLine("0.35%")]);
   check(lines);
 });
 
 test("the move line needs 0.5% and the total's direction", () => {
   const lines = (pct: number, proceeds = 99) => gapLines(gapFor(proceeds, 100, 100, 100 + pct, 0), 100);
-  assert.deepEqual(lines(-0.49), ["$1.00 less than Friday's $100."]);
-  assert.deepEqual(lines(-0.5), ["$1.00 less than Friday's $100.", "Price moved since Friday: CoinGecko has it down 0.50%."]);
-  assert.deepEqual(lines(0.8), ["$1.00 less than Friday's $100."]);
-  assert.deepEqual(lines(0.8, 101), ["$1.00 more than Friday's $100.", "Price moved since Friday: CoinGecko has it up 0.80%."]);
-  assert.deepEqual(lines(-2, 100), ["The same as Friday's $100."]);
+  assert.deepEqual(lines(-0.49), ["$1.00 less than the Dec 4 $100."]);
+  assert.deepEqual(lines(-0.5), ["$1.00 less than the Dec 4 $100.", "Price moved since Dec 4: CoinGecko has it down 0.50%."]);
+  assert.deepEqual(lines(0.8), ["$1.00 less than the Dec 4 $100."]);
+  assert.deepEqual(lines(0.8, 101), ["$1.00 more than the Dec 4 $100.", "Price moved since Dec 4: CoinGecko has it up 0.80%."]);
+  assert.deepEqual(lines(-2, 100), ["The same as the Dec 4 $100."]);
 });
 
 test("the impact line starts at exactly 0.1%; a missing, negative or impossible impact shows none", () => {
   const lines = (impact: number | null) => gapLines(gapFor(99, 100, 100, 100, impact), 100);
-  assert.deepEqual(lines(0.1), ["$1.00 less than Friday's $100.", impactLine("0.10%")]);
-  for (const impact of [0.0999, null, -0.3, 100, Number.NaN]) assert.deepEqual(lines(impact), ["$1.00 less than Friday's $100."], String(impact));
+  assert.deepEqual(lines(0.1), ["$1.00 less than the Dec 4 $100.", impactLine("0.10%")]);
+  for (const impact of [0.0999, null, -0.3, 100, Number.NaN]) assert.deepEqual(lines(impact), ["$1.00 less than the Dec 4 $100."], String(impact));
 });
 
 test("percentages: one decimal from 1%, two below, no sign", () => {

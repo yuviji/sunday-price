@@ -6,7 +6,7 @@ import { PAGE_TITLE, type Ticker } from "./constants.ts";
 import { cardPath, freshAt, genericCardPath, pagePath } from "./share.ts";
 import { verifyShare } from "./share-sign.ts";
 
-const DESCRIPTION = "Wall Street is closed. See what a tokenized stock on Solana sells for right now, next to Friday’s price.";
+const DESCRIPTION = "See what a tokenized stock on Solana sells for right now, next to its Dec 4 on-chain price.";
 
 const withCard = (image: string, alt: string, url: string | undefined, canonical?: string, title = PAGE_TITLE, description = DESCRIPTION): Metadata => ({
   title,
@@ -24,7 +24,7 @@ export function genericMetadata(ticker: Ticker | null = null): Metadata {
 /** The card's alt text: the signed figure, dated at both ends, "would sell" like the post text. */
 export function shareAlt(ticker: Ticker, amount: number, cents: number, at: number, fridayDate: string | null = fridayDateLabel()): string {
   const iso = new Date(at * 1000).toISOString();
-  const friday = fridayDate ? `Friday ${fridayDate}'s` : "Friday's";
+  const friday = fridayDate ? `Friday ${fridayDate}'s` : "The reference day's";
   return `${friday} ${usdAmount(amount)} of ${ticker} would sell for ${usd(cents / 100)} at ${ptTime(iso)} ${ptDay(iso)} ${ptDate(iso)}.`;
 }
 
@@ -51,6 +51,6 @@ export function shareMetadata(
     pagePath(ticker, amount, at, sig),
     pagePath(ticker, amount),
     `${ticker} sells for ${figure} right now`,
-    `${usdAmount(amount)} of ${ticker} on Friday sells for ${figure} right now, quoted by Jupiter.`,
+    `${usdAmount(amount)} of ${ticker} at the ${fridayDateLabel() ?? "reference"} price sells for ${figure} right now, quoted by Jupiter.`,
   );
 }

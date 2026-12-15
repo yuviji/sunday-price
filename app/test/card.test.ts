@@ -46,10 +46,10 @@ const BG: [number, number, number] = [0xf3, 0xb2, 0x99];
 
 test("the card's words are the page's: ticker, Friday: $amount, sells for, and the sale figure", () => {
   const spec = cardSpec(input());
-  assert.deepEqual([spec.ticker, spec.head, spec.label, spec.big], ["NVDAx", "Friday: $1,000", "sells for", "$1,011.88"]);
+  assert.deepEqual([spec.ticker, spec.head, spec.label, spec.big], ["NVDAx", "Dec 4: $1,000", "sells for", "$1,011.88"]);
   assert.equal(spec.big, usd(1011.88), "whole dollars only when the page prints whole dollars: the figure always has cents");
-  assert.equal(cardSpec(input({ amount: 12.5 })).head, "Friday: $12.50");
-  assert.equal(cardSpec(input({ amount: 1_000_000 })).head, "Friday: $1,000,000");
+  assert.equal(cardSpec(input({ amount: 12.5 })).head, "Dec 4: $12.50");
+  assert.equal(cardSpec(input({ amount: 1_000_000 })).head, "Dec 4: $1,000,000");
 });
 
 test("no Friday price: Last close unavailable, $amount sells for, and never a Friday number", () => {
@@ -66,7 +66,7 @@ test("Jupiter no route is Can't sell with no figure; an outage or unsized sale i
     const spec = cardSpec(input({ quote }));
     assert.equal(spec.big, NO_QUOTE_WORD);
     assert.equal(spec.state, "no-quote");
-    assert.equal(spec.head, "Friday: $1,000", "the Friday amount stays; no number from another minute is added");
+    assert.equal(spec.head, "Dec 4: $1,000", "the Friday amount stays; no number from another minute is added");
     assert.doesNotMatch(spec.big, /\d/);
   }
 });

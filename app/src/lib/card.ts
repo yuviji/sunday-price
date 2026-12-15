@@ -8,6 +8,7 @@ import { ASCENT, CUTS, DESCENT } from "./card-metrics.ts";
 import { type Ticker, UNAVAILABLE } from "./constants.ts";
 import { sellLabel } from "./copy.ts";
 import { usd, usdAmount } from "./format.ts";
+import { fridayDateLabel } from "./friday.ts";
 import type { QuoteView } from "./answer.ts";
 
 export const CARD_W = 1200;
@@ -41,7 +42,7 @@ export type CardState = "figure" | "cant-sell" | "no-quote";
 
 export type CardSpec = {
   ticker: Ticker;
-  /** Line one after the ticker: "Friday: $1,000" or "Last close unavailable". */
+  /** Line one after the ticker: "Dec 4: $1,000" (the dated on-chain reference) or "Last close unavailable". */
   head: string;
   /** Line two: "Sell it now:" or "Sell $100 now:". */
   label: string;
@@ -53,6 +54,9 @@ export type CardSpec = {
   cacheControl: string;
 };
 
+/** The reference is one dated Friday's on-chain price, so the card names its date, never a bare weekday. */
+const refHead = (amount: number) => `${fridayDateLabel() ?? "Reference"}: ${usdAmount(amount)}`;
+
 export const CACHE_OK = "public, s-maxage=60, stale-while-revalidate=60";
 export const CACHE_NONE = "no-store";
 /** A signed figure is cached only until its 10-minute window closes, so no cache can serve it as fresh after that. */
@@ -63,7 +67,7 @@ export const signedCache = (secondsLeft: number): string => {
 
 /** The card for a figure our server signed: the same three elements as a live figure, drawn from the signed cents. */
 export function signedSpec(ticker: Ticker, amount: number, cents: number, secondsLeft: number): CardSpec {
-  return { ticker, head: `Friday: ${usdAmount(amount)}`, label: sellLabel(true, amount), big: usd(cents / 100), state: "figure", stamp: null, cacheControl: signedCache(secondsLeft) };
+  return { ticker, head: refHead(amount), label: sellLabel(true, amount), big: usd(cents / 100), state: "figure", stamp: null, cacheControl: signedCache(secondsLeft) };
 }
 
 export function cardSpec(input: CardInput): CardSpec {
@@ -71,7 +75,7 @@ export function cardSpec(input: CardInput): CardSpec {
   const state: CardState = quote.kind === "ok" ? "figure" : quote.kind === "cant_sell" ? "cant-sell" : "no-quote";
   return {
     ticker,
-    head: fridayOk ? `Friday: ${usdAmount(amount)}` : UNAVAILABLE,
+    head: fridayOk ? refHead(amount) : UNAVAILABLE,
     label: sellLabel(fridayOk, amount),
     big: quote.kind === "ok" ? usd(quote.outUsdc) : quote.kind === "cant_sell" ? CANT_SELL_WORD : NO_QUOTE_WORD,
     state,

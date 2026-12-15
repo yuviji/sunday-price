@@ -27,8 +27,8 @@ test("no trade in the window says so; a reference we couldn't verify says that i
     assert.ok(!ref.ok && !noTradeInWindow(ref.reason), !ref.ok ? ref.reason : "");
   }
 
-  assert.equal(noFridayLine("NVDAx", true), "We found no NVDAx trade on Solana between 12:55 and 1:00 PM PT Friday.");
-  assert.equal(noFridayLine("NVDAx", false), "We couldn't verify Friday's price.");
+  assert.equal(noFridayLine("NVDAx", true, "Dec 4"), "We found no NVDAx trade on Solana between 12:55 and 1:00 PM PT on Dec 4.");
+  assert.equal(noFridayLine("NVDAx", false, "Dec 4"), "We couldn't verify the Dec 4 price.");
 });
 
 test("Can't sell gives a next step that fits the reason", () => {

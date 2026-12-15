@@ -19,7 +19,6 @@ export const FRIDAY_LABEL = "Friday · 1:00 PM PT · on-chain price";
 /** What the pages print for the Friday reference: a plain phrase, no separators. */
 export const FRIDAY_LINE = "Friday's on-chain price at 1:00 PM PT";
 export const UNAVAILABLE = "Last close unavailable";
-export const PRICE_MOVED = "Price moved since Friday";
 export const CHIP_CLOSED = "Regular hours closed";
 export const PAGE_TITLE = "What your stock sells for this weekend";
 export const CTA = "Apply";

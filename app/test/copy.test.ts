@@ -29,9 +29,9 @@ test("no product name, banned word or forecast in anything the page can show", (
   // The weekend replay is a record of past Mondays (scope B flow 1), and /record counts them, so only their files may say Monday.
   const replayBanned = new RegExp(banned.source.replace("|monday", "").replace("|\\breceipts?\\b", ""), "i"); // its one quiet link to the sample receipt
   const isReplay = (file: string) => /[\\/](replay|record)(\.ts|[\\/])/.test(file);
-  // The Monday receipt (flow 5) and the two quiet links to it may say Monday and receipt; nothing else may.
+  // The Monday receipt (flow 5) and the two quiet links to it may say Monday and receipt; the market-hours headline names the next open day.
   const receiptBanned = new RegExp(banned.source.replace("|\\breceipts?\\b", "").replace("|monday", ""), "i");
-  const isReceipt = (file: string) => /[\\/]receipt[\\/]|lib[\\/](receipt|receipt-sample|monday|ticket|sale-tx)\.ts|answer-view\.tsx|decide-view\.tsx|dock\.tsx/.test(file);
+  const isReceipt = (file: string) => /[\\/]receipt[\\/]|lib[\\/](receipt|receipt-sample|monday|ticket|sale-tx|market)\.ts|answer-view\.tsx|decide-view\.tsx|dock\.tsx/.test(file);
   for (const file of files(SRC)) {
     const rule = isReplay(file) ? replayBanned : isReceipt(file) ? receiptBanned : banned;
     const hit = shownText(readFileSync(file, "utf8")).split("\n").find((line) => rule.test(line));

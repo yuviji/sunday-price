@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { getAnswer } from "@/lib/answer.ts";
 import { DEFAULT_AMOUNT, TICKERS, isTicker } from "@/lib/constants.ts";
 import { fridayDateLabel } from "@/lib/friday.ts";
+import { marketHeadline } from "@/lib/market.ts";
 import { checkAmount, queryString } from "@/lib/request.ts";
 import { shareMetadata } from "@/lib/share-meta.ts";
 import { siteUrl } from "@/lib/site.ts";
@@ -33,5 +34,5 @@ export default async function TickerPage({ params, searchParams }: Props) {
   const checked = checkAmount(one(q.amount));
   const amount = checked.ok ? checked.amount : DEFAULT_AMOUNT;
   const answer = await getAnswer(raw, amount);
-  return <AnswerView initial={answer} site={siteUrl()} fridayDate={fridayDateLabel()} />;
+  return <AnswerView initial={answer} site={siteUrl()} fridayDate={fridayDateLabel()} headline={marketHeadline(Date.now())} />;
 }

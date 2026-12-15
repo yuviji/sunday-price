@@ -20,7 +20,7 @@ test("post text: both ends dated, would sell, never sold or now", () => {
   assert.equal(postText("NVDAx", 1000, SUNDAY, DEC4), "What Friday Dec 4's $1,000 of NVDAx would sell for at 1:19 PM PT Sunday Dec 6.");
   assert.equal(postText("CRCLx", 100, "2026-12-06T23:33:11.000Z", DEC4), "What Friday Dec 4's $100 of CRCLx would sell for at 3:33 PM PT Sunday Dec 6.");
   assert.equal(postText("AAPLx", 694.91, "2026-12-07T16:05:00.000Z", DEC4), "What Friday Dec 4's $694.91 of AAPLx would sell for at 8:05 AM PT Monday Dec 7.");
-  assert.equal(postText("NVDAx", 1000, SUNDAY, null), "What Friday's $1,000 of NVDAx would sell for at 1:19 PM PT Sunday Dec 6.", "no Friday date in the file, no invented one");
+  assert.equal(postText("NVDAx", 1000, SUNDAY, null), "What the reference day's $1,000 of NVDAx would sell for at 1:19 PM PT Sunday Dec 6.", "no Friday date in the file, no invented one");
   for (const iso of [SUNDAY, "2026-12-08T01:00:00.000Z", "2026-12-12T08:30:00.000Z"]) {
     const text = postText("TSLAx", 12.5, iso, DEC4);
     assert.match(text, /\d{1,2}:\d{2} [AP]M PT (Sunday|Monday|Tuesday|Saturday|Friday) [A-Z][a-z]{2} \d{1,2}\.$/);
@@ -102,7 +102,7 @@ test("og metadata: a signed link gets the card for that name, amount and figure;
   assert.match(alt, /^Friday Dec 4's \$1,000 of NVDAx would sell for \$1,011\.88 at \d{1,2}:\d{2} [AP]M PT \w+day [A-Z][a-z]{2} \d{1,2}\.$/);
   assert.doesNotMatch(alt, /\bsold\b|\bnow\b|sells/);
   assert.equal(shareAlt("NVDAx", 1000, 98618, 1796591940), "Friday Dec 4's $1,000 of NVDAx would sell for $986.18 at 1:19 PM PT Sunday Dec 6.");
-  assert.equal(shareAlt("NVDAx", 1000, 98618, 1796591940, null), "Friday's $1,000 of NVDAx would sell for $986.18 at 1:19 PM PT Sunday Dec 6.");
+  assert.equal(shareAlt("NVDAx", 1000, 98618, 1796591940, null), "The reference day's $1,000 of NVDAx would sell for $986.18 at 1:19 PM PT Sunday Dec 6.");
   const generic = (genericMetadata("NVDAx").openGraph?.images as { alt: string }[])[0].alt;
   assert.equal(generic, "What NVDAx sells for this weekend", "the figure-free card's alt is unchanged and carries no figure");
   // No figure for a bare paste, an unsigned or forged link, an old share or a bad `at`: the figure-free card, with no amount in its URL.
