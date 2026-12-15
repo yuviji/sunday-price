@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-export const metadata: Metadata = { title: "We don't print that one." };
+export const metadata: Metadata = { title: "Not found" };
 
 export default function NotFound() {
   return (
