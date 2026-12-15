@@ -7,6 +7,14 @@ import "./globals.css";
 import { Dock } from "./dock.tsx";
 
 const franklin = localFont({ src: "./fonts/LibreFranklin.ttf", weight: "100 900", variable: "--font-franklin", display: "swap" });
+const slip = localFont({
+  src: [
+    { path: "./fonts/CourierPrime-Regular.ttf", weight: "400", style: "normal" },
+    { path: "./fonts/CourierPrime-Bold.ttf", weight: "700", style: "normal" },
+  ],
+  variable: "--font-slip",
+  display: "swap",
+});
 
 const DESCRIPTION = "What a tokenized stock on Solana sells for right now, next to its Friday on-chain price.";
 
@@ -24,7 +32,7 @@ export const viewport: Viewport = { themeColor: "#f3b299", width: "device-width"
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={franklin.variable}>
+    <html lang="en" className={`${franklin.variable} ${slip.variable}`}>
       <body>
         {children}
         <Dock />
