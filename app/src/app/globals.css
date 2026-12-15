@@ -619,3 +619,34 @@ details.fine-print[open]::details-content { block-size: auto; opacity: 1; }
 .top .coin { width: 40px; height: 40px; box-shadow: 0 0 0 3px var(--pink-pages), 0 0 0 4.5px var(--ink); }
 .cg-mark { margin-top: 8px; font-size: 13px; font-weight: 650; color: var(--press-brown); }
 .cg-mark a { text-decoration-color: rgb(85 48 31 / 0.4); }
+
+/* ================= Sunday or Monday (/record) ================= */
+.rec-list { margin-top: 20px; border-top: 1px solid var(--rule); }
+.rec-row { padding: 24px 0 20px; border-bottom: 1px solid var(--rule); }
+.rec-name { font-size: var(--t-body); font-weight: 800; }
+.rec-name span { color: var(--press-brown); font-weight: 600; }
+.rec-line { margin-top: 6px; font-size: var(--t-then); line-height: 1.25; font-weight: 600; text-wrap: balance; }
+.rec-line b { font-weight: 800; }
+.rec-strip { display: block; width: 100%; height: 64px; margin-top: 16px; }
+.rec-axis { stroke: var(--rule); stroke-width: 0.3; vector-effect: non-scaling-stroke; }
+.rec-up { fill: var(--ink); }
+.rec-down { fill: var(--risk-ink); }
+.rec-ring { fill: none; stroke: var(--press-brown); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+.rec-facts { display: grid; gap: 6px; margin-top: 14px; font-size: var(--t-small); }
+.rec-facts div { display: flex; justify-content: space-between; gap: 16px; }
+.rec-facts dt { color: var(--press-brown); font-weight: 600; white-space: nowrap; }
+.rec-facts dd { font-weight: 700; text-align: right; white-space: nowrap; }
+.rec-facts a { font-weight: 600; }
+.rec-skip { margin-top: 10px; color: var(--press-brown); font-size: var(--t-small); }
+.rec-fine { margin-top: 28px; }
+.rec-fine p { max-width: 62ch; color: var(--press-brown); font-size: var(--t-small); line-height: 1.55; }
+.rec-fine p + p { margin-top: 8px; }
+@media (min-width: 900px) {
+  .page.record { max-width: 980px; }
+  .rec-row { display: grid; grid-template-columns: 14em minmax(0, 1fr) 23em; column-gap: 48px; align-items: center; }
+  .rec-name { grid-column: 1; grid-row: 1; }
+  .rec-line { grid-column: 1; grid-row: 2; font-size: var(--t-body); }
+  .rec-strip { grid-column: 2; grid-row: 1 / 4; margin: 0; height: 88px; }
+  .rec-facts { grid-column: 3; grid-row: 1 / 3; margin: 0; }
+  .rec-skip { grid-column: 3; grid-row: 3; margin-top: 4px; }
+}
