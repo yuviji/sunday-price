@@ -736,7 +736,7 @@ details.fine-print[open]::details-content { block-size: auto; opacity: 1; }
 .chip-pick { position: relative; display: inline-flex; align-self: flex-start; align-items: center; gap: var(--s-2); min-height: 36px; padding: var(--s-2) var(--s-3); border: 1.5px solid var(--ink); border-radius: var(--r-pill); font: 800 17px/1 var(--f-num); white-space: nowrap; }
 .chip-pick svg { width: 16px; height: 16px; }
 .chip-pick select { position: absolute; inset: 0; width: 100%; opacity: 0; font-size: 16px; cursor: pointer; }
-.chip-pick:focus-within { outline: 3px solid var(--ink); outline-offset: 3px; }
+.chip-pick:focus-within { outline: 3px solid var(--ink); outline-offset: 2px; }
 
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2); height: 52px; padding: 0 var(--s-6); border: 0; border-radius: var(--r-paper); background: var(--ink); color: var(--stock); box-shadow: var(--offset); font: 700 17px/1 var(--f-num); text-decoration: none; white-space: nowrap; cursor: pointer; transition: transform var(--d-press) var(--ease-out), box-shadow var(--d-press) var(--ease-out); }
 .btn:active { transform: translateY(1px); box-shadow: 1px 1px 0 var(--brown); }
@@ -778,7 +778,7 @@ details.fine-print[open]::details-content { block-size: auto; opacity: 1; }
 .deal.is-pending .figure-box { opacity: 0.45; }
 .deal .main { display: flex; flex-direction: column; padding-bottom: var(--s-4); container-type: inline-size; }
 .deal .lbl { margin: var(--s-4) 0 0; }
-.stake { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin: 0; font: 800 22px/1.1 var(--f-num); color: var(--ink); }
+.stake { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); margin: 0; font: 800 22px/1.1 var(--f-num); color: var(--ink); }
 .sells { display: flex; flex-direction: column; margin: var(--s-4) 0 0; }
 .sells-w, .stub-lbl, .stub-gap { font: 600 13px/1.35 var(--f-num); color: var(--brown); }
 .deal .stub .stub-lbl { font-size: 13px; text-wrap: balance; }
@@ -832,8 +832,6 @@ details.fine-print[open]::details-content { block-size: auto; opacity: 1; }
 .h-amount { border: 0; background: none; font: inherit; color: inherit; letter-spacing: inherit; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; text-decoration-color: var(--rule); cursor: pointer; }
 .replay-h .amount-field { display: inline-flex; width: 6.5ch; max-width: none; height: auto; font: inherit; vertical-align: baseline; }
 .replay-h .amount-field input { font: inherit; }
-.h-chip { vertical-align: 0.15em; }
-.h-chip .chev { width: 16px; height: 16px; margin: 0; }
 .replay .result { margin-top: 0; }
 .replay .amount-problem { margin-bottom: var(--s-6); }
 .replay .weekend-row { margin-bottom: var(--s-4); }
@@ -850,8 +848,13 @@ details.fine-print[open]::details-content { block-size: auto; opacity: 1; }
   .control { grid-row: 2; align-self: center; }
 }
 .replay .live-step { order: 2; }
-.h-chip { border: 0; padding: 0; min-height: 0; font: inherit; vertical-align: baseline; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; text-decoration-color: var(--rule); }
+/* The headline picker is underlined text, not a pill. Its box is the word plus even side padding (the rule spans the whole box), and the focus ring is drawn
+   inside that box (rounded rect, not the chip's ellipse) so it never reaches the comma or "of". The comma rides with it. */
+.h-pick { white-space: nowrap; }
+.h-chip { border: 0; border-radius: 0; padding: 0 max(6px, 0.12em); min-height: 0; font: inherit; vertical-align: baseline; background: linear-gradient(var(--rule), var(--rule)) 0 100% / 100% 2px no-repeat; }
 .h-chip .chev { display: none; }
+.h-chip:focus-within { outline: 0; }
+.h-chip:focus-within::after { content: ""; position: absolute; inset: -0.06em 0; border: 3px solid var(--ink); border-radius: 0.22em; pointer-events: none; }
 @media (min-width: 900px) {
   .replay .live-step { grid-column: 1; grid-row: 3; margin-top: var(--s-10); }
   .replay .fine-print, .answer-page .fine-print { position: absolute; top: calc(100% + var(--s-24)); left: var(--s-24); width: min(640px, calc(100% - var(--s-24) * 2)); }

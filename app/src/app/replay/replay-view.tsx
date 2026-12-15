@@ -305,25 +305,27 @@ export function ReplayView(props: Props) {
               </button>
             )}{" "}
             of{" "}
-            <span className="chip-pick h-chip">
-              <span aria-hidden="true">{ticker}</span>
-              <Chevron dir="down" />
-              <select
-                aria-label={`Stock: ${ticker}. Change`}
-                value={ticker}
-                onChange={(e) => {
-                  setNotice(null);
-                  setTicker(e.target.value as Ticker);
-                }}
-              >
-                {TICKERS.map((t) => (
-                  <option key={t} value={t}>
-                    {STOCK_NAMES[t]} ({t})
-                  </option>
-                ))}
-              </select>
-            </span>
-            , on Friday, {dayName(weekend.friday)}.
+            <span className="h-pick">
+              <span className="chip-pick h-chip">
+                <span aria-hidden="true">{ticker}</span>
+                <Chevron dir="down" />
+                <select
+                  aria-label={`Stock: ${ticker}. Change`}
+                  value={ticker}
+                  onChange={(e) => {
+                    setNotice(null);
+                    setTicker(e.target.value as Ticker);
+                  }}
+                >
+                  {TICKERS.map((t) => (
+                    <option key={t} value={t}>
+                      {STOCK_NAMES[t]} ({t})
+                    </option>
+                  ))}
+                </select>
+              </span>,
+            </span>{" "}
+            on Friday, {dayName(weekend.friday)}.
           </h1>
         </div>
 
