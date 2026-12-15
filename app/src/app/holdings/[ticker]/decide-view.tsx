@@ -103,7 +103,7 @@ export function DecideView({ site, fridayDate, ticker, source, signer, image, ho
         // The price moved below what the button promised: nothing was built. Show the new minimum; a second press builds.
         const moved = body as unknown as Moved;
         setLive({ outUsdc: dollars(moved.outUsdcRaw), minRaw: moved.minOutUsdcRaw, quotedAt: moved.quotedAt, moved: true });
-        notice.show({ text: `The price moved. Now at least ${moneyFloor(dollars(moved.minOutUsdcRaw))}.`, tone: "error" });
+        notice.show({ text: `The price moved. Now at least ${moneyFloor(dollars(moved.minOutUsdcRaw))}.` });
         setBuild({ state: "idle" });
         return;
       }

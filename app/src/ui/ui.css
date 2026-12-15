@@ -70,10 +70,10 @@ html::view-transition-group(root) { background: var(--paper); }
 .ui-tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 72px; height: 64px; color: var(--ink); text-decoration: none; opacity: 0.6; }
 .ui-tab-icon { display: grid; place-items: center; width: 32px; height: 32px; padding: 4px; transition: translate 240ms var(--ease-quart), scale 240ms var(--ease-quart); }
 .ui-tab-icon img { display: block; width: 28px; height: 28px; }
-.ui-tab-label { height: 0; overflow: hidden; font: 600 11px/1 var(--f-num); opacity: 0; transition: opacity 160ms var(--ease-quart); }
+.ui-tab-label { height: 0; overflow: hidden; font: 600 11px/14px var(--f-num); opacity: 0; transition: opacity 160ms var(--ease-quart); }
 .ui-tab.is-on { opacity: 1; }
 .ui-tab.is-on .ui-tab-icon { translate: 0 -4px; scale: 1.1; }
-.ui-tab.is-on .ui-tab-label { height: auto; opacity: 1; }
+.ui-tab.is-on .ui-tab-label { height: auto; overflow: visible; opacity: 1; }
 .ui-tab:focus { outline: none; }
 .ui-tab:focus-visible .ui-tab-icon { outline: 3px solid var(--ink); outline-offset: 2px; border-radius: 4px; }
 
@@ -137,3 +137,26 @@ html::view-transition-group(root) { background: var(--paper); }
   .art-picker { width: 280px; }
 }
 .picker-main .picker-art { display: grid; place-items: center; padding: var(--s-2) 0 var(--s-6); }
+
+/* Carousel: every chip or pill set. 120x140 cards, 24px gap, side padding (20px on phones) out to the screen edge, x snap, no scrollbar, the next card peeking about 40px (Carousel.tsx tunes --card-w). */
+.ui-carousel-wrap { position: relative; margin-inline: calc(var(--pad) * -1); }
+.ui-carousel { display: flex; gap: 24px; padding: var(--s-1) var(--pad) var(--s-3); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: var(--pad); scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.ui-carousel::-webkit-scrollbar { display: none; }
+.ui-card-slot { flex: none; scroll-snap-align: start; }
+.ui-card { display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: var(--s-1); width: var(--card-w, 120px); height: 140px; padding: var(--s-3); border: 0; border-radius: var(--r-paper); background: var(--stock); box-shadow: var(--lift-1); color: var(--ink); text-align: left; text-decoration: none; cursor: pointer; transition: scale 100ms var(--ease-quart), background-color 160ms var(--ease-quart), color 160ms var(--ease-quart); }
+.ui-card:active { scale: 0.97; }
+.ui-card:focus { outline: none; }
+.ui-card:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.ui-card-logo { width: 40px; height: 40px; margin-bottom: auto; border-radius: 50%; }
+.ui-card-symbol { font: 800 17px/1.1 var(--f-num); white-space: nowrap; }
+.ui-card-value { color: var(--brown); font: 600 15px/1.1 var(--f-num); font-feature-settings: "tnum", "lnum"; white-space: nowrap; }
+.ui-card.is-current { background: var(--ink); color: var(--stock); }
+.ui-card.is-current .ui-card-value { color: var(--stock); }
+.ui-carousel-arrow { display: none; }
+@media (hover: hover) and (pointer: fine) and (min-width: 900px) {
+  .ui-carousel-arrow { position: absolute; top: calc(50% - 20px); display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--stock); box-shadow: var(--lift-1); color: var(--ink); opacity: 0; cursor: pointer; transition: opacity 160ms var(--ease-quart); }
+  .ui-carousel-arrow.is-prev { left: 0; }
+  .ui-carousel-arrow.is-next { right: 0; }
+  .ui-carousel-wrap:hover .ui-carousel-arrow { opacity: 1; }
+}
+.picker-main .picker-line { margin: 0 0 var(--s-3); color: var(--brown); }

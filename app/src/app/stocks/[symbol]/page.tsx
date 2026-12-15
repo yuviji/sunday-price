@@ -5,6 +5,7 @@ import { isTicker } from "@/lib/constants.ts";
 import { dayTime, usdAmount, usdCompact } from "@/lib/format.ts";
 import { money, price } from "../../../ui/fmt.ts";
 import { ButtonLink, ExternalButton } from "../../../ui/Button.tsx";
+import { Card, Carousel } from "../../../ui/Carousel.tsx";
 import { Header } from "../../../ui/Header.tsx";
 import { signedPct } from "@/lib/record.ts";
 import { cachedDepth, cachedPools, dexName, findXStock, plainName, type Depth, type Pools, type SaleStep, type XToken } from "@/lib/xstocks.ts";
@@ -80,13 +81,23 @@ function Curve({ t, depth, size }: { t: XToken; depth: Depth; size: number }) {
           </div>
         }
       />
-      <nav className="s-sizes" aria-label="Sale size">
-        {depth.steps.map((s) => (
-          <a key={s.size} className={`s-size${s.size === top.size ? " is-on" : ""}`} href={href(s.size)} aria-current={s.size === top.size ? "page" : undefined}>
-            {usdAmount(s.size)}
-          </a>
-        ))}
-      </nav>
+      <p className="s-sizes-line t-small">What you get, by sale size</p>
+      <Carousel label="What you get, by sale size" className="s-sizes">
+        {depth.steps.map((s) => {
+          const pays = s.quote.kind === "ok" ? money(s.quote.outUsdc) : "No quote";
+          return (
+            <Card
+              key={s.size}
+              logo={t.symbol}
+              symbol={usdAmount(s.size)}
+              value={pays}
+              label={`Sell ${usdAmount(s.size)} of ${t.symbol}: ${s.quote.kind === "ok" ? `you get ${pays}` : "no quote"}`}
+              current={s.size === top.size}
+              href={href(s.size)}
+            />
+          );
+        })}
+      </Carousel>
     </>
   );
 }
