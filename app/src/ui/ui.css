@@ -11,7 +11,7 @@ button, summary, .ui-btn, .ui-tab, .ui-row { user-select: none; -webkit-user-sel
 }
 :is(.ui-btn, .ui-row, .ui-tab, .ui-back, .chip-pick, .h-chip, .h-amount, .stub-amount, .cert, .s-size, .steps button, summary):active { scale: 0.97; }
 
-.ui-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2); border: 0; background: none; color: var(--ink); font: 600 17px/1 var(--f-num); text-decoration: none; white-space: nowrap; cursor: pointer; }
+.ui-btn { -webkit-appearance: none; appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2); border: 0; background: none; color: var(--ink); font: 600 17px/1 var(--f-num); text-decoration: none; white-space: nowrap; cursor: pointer; }
 .ui-btn:focus { outline: none; }
 .ui-btn:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .ui-primary { height: 56px; padding: 0 var(--s-8); border-radius: var(--r-pill); background: var(--ink); color: var(--stock); font-weight: 700; }
@@ -66,7 +66,7 @@ html[data-pushed] body { padding-bottom: 0; }
 html::view-transition-group(root) { background: var(--paper); }
 
 /* TabBar: 64px plus the home indicator. Selected icon lifts 4px, scales 1.1 and shows its label; the rest are icons at 60%. */
-.ui-tabbar { position: fixed; z-index: var(--z-dock); left: 0; right: 0; bottom: 0; display: flex; justify-content: center; gap: var(--s-2); height: calc(64px + env(safe-area-inset-bottom)); padding: 0 var(--s-2) env(safe-area-inset-bottom); background: var(--paper); box-shadow: 0 -1px 0 var(--hair); }
+.ui-tabbar { position: fixed; z-index: var(--z-chrome); isolation: isolate; pointer-events: auto; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; gap: var(--s-2); height: calc(var(--dock-h) + env(safe-area-inset-bottom)); padding: 0 var(--s-2) env(safe-area-inset-bottom); background: var(--paper); box-shadow: 0 -1px 0 var(--hair); }
 .ui-tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 72px; height: 64px; color: var(--ink); text-decoration: none; opacity: 0.6; }
 .ui-tab-icon { display: grid; place-items: center; width: 32px; height: 32px; padding: 4px; transition: translate 240ms var(--ease-quart), scale 240ms var(--ease-quart); }
 .ui-tab-icon img { display: block; width: 28px; height: 28px; }

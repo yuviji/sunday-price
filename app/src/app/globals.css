@@ -59,7 +59,7 @@
   --d-press: 100ms; --d-ui: 160ms; --d-move: 240ms; --d-tear: 320ms; --d-flip: 480ms;
 
   /* z */
-  --z-paper: 1; --z-lifted: 10; --z-stamp: 20; --z-dock: 50;
+  --z-paper: 1; --z-lifted: 10; --z-stamp: 20; --z-dock: 50; --z-chrome: 100;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -741,7 +741,7 @@ details.fine-print[open]::details-content { block-size: auto; opacity: 1; }
 .chip-pick:focus { outline: none; }
 .chip-pick:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2); height: 52px; padding: 0 var(--s-6); border: 0; border-radius: var(--r-paper); background: var(--ink); color: var(--stock); box-shadow: var(--offset); font: 700 17px/1 var(--f-num); text-decoration: none; white-space: nowrap; cursor: pointer; transition: transform var(--d-press) var(--ease-out), box-shadow var(--d-press) var(--ease-out); }
+.btn { -webkit-appearance: none; appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2); height: 52px; padding: 0 var(--s-6); border: 0; border-radius: var(--r-paper); background: var(--ink); color: var(--stock); box-shadow: var(--offset); font: 700 17px/1 var(--f-num); text-decoration: none; white-space: nowrap; cursor: pointer; transition: transform var(--d-press) var(--ease-out), box-shadow var(--d-press) var(--ease-out); }
 .btn:active { transform: translateY(1px); box-shadow: 1px 1px 0 var(--brown); }
 .btn.ghost { background: var(--stock); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink), var(--offset); }
 .btn.ghost:active { box-shadow: inset 0 0 0 1.5px var(--ink), 1px 1px 0 var(--brown); }
@@ -996,24 +996,30 @@ details.fine-print[open]::details-content { block-size: auto; opacity: 1; }
 .answer-page .deal .figure-box { margin-top: var(--s-2); }
 
 /* Flip (spec M2): a paper object with two faces. Shared by the answer ticket, the replay Monday ticket, the record cards and the stock deck. */
-.flip { position: relative; perspective: 1200px; }
-.flip-card { display: grid; transform-style: preserve-3d; transition: transform var(--d-flip) var(--ease-io); }
-.flip-card > .face { position: relative; grid-area: 1 / 1; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.flip { position: relative; -webkit-perspective: 1200px; perspective: 1200px; }
+.flip-card { display: grid; -webkit-transform-style: preserve-3d; transform-style: preserve-3d; transition: transform var(--d-flip) var(--ease-io); }
+/* WebKit ignores backface-visibility for composited children (the z-indexed .flip-content), so the back face showed
+   through mirrored on iPhone. Root fix: only the showing face is painted. The hidden face is visibility:hidden; the
+   swap waits half the flip, when the card is edge-on, so the turn still animates. Nothing may sit between .flip-card
+   and a face, and neither may carry overflow, filter, opacity, isolation or will-change (each flattens the 3D). */
+.flip-card > .face { position: relative; grid-area: 1 / 1; -webkit-backface-visibility: hidden; backface-visibility: hidden; transform: rotateY(0deg); visibility: visible; transition: visibility 0s linear calc(var(--d-flip) / 2); }
 .flip-card > .face-back { transform: rotateY(180deg); }
+.flip:not(.is-back) > .flip-card > .face-back, .flip.is-back > .flip-card > .face-front { visibility: hidden; }
 .flip.is-back > .flip-card { transform: rotateY(180deg); }
 .flip.is-moved.is-back > .flip-card { animation: flip-lift-a var(--d-flip) var(--ease-io); }
 .flip.is-moved:not(.is-back) > .flip-card { animation: flip-lift-b var(--d-flip) var(--ease-io); }
 @keyframes flip-lift-a { 50% { scale: 1.02; } }
 @keyframes flip-lift-b { 50% { scale: 1.02; } }
-.flip-hit { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; padding: 0; border: 0; border-radius: inherit; background: none; cursor: pointer; }
+.flip-hit { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; padding: 0; border: 0; border-radius: inherit; background: none; cursor: pointer; -webkit-appearance: none; appearance: none; }
 .flip-hit:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 .flip-content { position: relative; z-index: 1; height: 100%; pointer-events: none; }
 .flip-content :is(a, button, select, input, label, summary, details) { pointer-events: auto; }
+/* Reduced motion: no 3D at all; the faces just swap. */
 @media (prefers-reduced-motion: reduce) {
-  .flip-card, .flip.is-back > .flip-card, .flip-card > .face-back { transform: none; transition: none; animation: none; }
+  .flip { -webkit-perspective: none; perspective: none; }
+  .flip-card { -webkit-transform-style: flat; transform-style: flat; }
+  .flip-card, .flip.is-back > .flip-card, .flip-card > .face, .flip-card > .face-back { transform: none; transition: none; animation: none; }
   .flip.is-moved > .flip-card { animation: none; }
-  .flip-card > .face { transition: opacity 120ms linear; }
-  .flip:not(.is-back) .face-back, .flip.is-back .face-front { opacity: 0; }
 }
 /* Natural-height flip: the shown face sets the height; the hidden one floats over it (the answer ticket's back is taller). */
 .flip.is-natural > .flip-card { display: block; }

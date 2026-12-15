@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 
 // A paper object with a front and a back (spec M2). The whole face is a real button
 // (`.flip-hit`) under the content; links, buttons and fields on a face stay clickable.
-// Escape flips back. The hidden face is inert. Reduced motion crossfades (CSS).
+// Escape flips back. The hidden face is inert, aria-hidden and unpainted (CSS). Reduced motion swaps faces, no 3D.
 export function Flip({
   front,
   back,
@@ -39,13 +39,13 @@ export function Flip({
     return () => document.removeEventListener("keydown", onKey);
   });
   return (
-    <div className={`flip ${isBack ? "is-back" : ""} ${moved ? "is-moved" : ""} ${className}`}>
+    <div data-face-state={isBack ? "back" : "front"} className={`flip ${isBack ? "is-back" : ""} ${moved ? "is-moved" : ""} ${className}`}>
       <div className="flip-card">
-        <div className={`face face-front ${faceClassName}`} inert={isBack} aria-hidden={isBack || undefined}>
+        <div data-face="front" className={`face face-front ${faceClassName}`} inert={isBack} aria-hidden={isBack || undefined}>
           <button type="button" className="flip-hit" aria-label={frontLabel} onClick={() => set(true)} />
           <div className="flip-content">{front}</div>
         </div>
-        <div className={`face face-back ${faceClassName}`} inert={!isBack} aria-hidden={!isBack || undefined}>
+        <div data-face="back" className={`face face-back ${faceClassName}`} inert={!isBack} aria-hidden={!isBack || undefined}>
           <button type="button" className="flip-hit" aria-label={backLabel} onClick={() => set(false)} />
           <div className="flip-content">{back}</div>
         </div>
