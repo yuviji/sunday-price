@@ -175,8 +175,7 @@ button:focus-visible, a:focus-visible, .stale button:focus-visible { outline: 3p
 .fine .gap { display: flex; flex-direction: column; gap: 4px; color: var(--ink); }
 .fine .gap span { text-wrap: pretty; }
 /* The time inside this link is a nowrap span; a text underline would step where it starts, a border does not. */
-.fine a { text-decoration: none; border-bottom: 1px solid; }
-.fine a:hover { border-bottom-width: 2px; }
+.fine a { text-decoration-line: underline; }
 .when { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .chip { flex: none; padding: 0 8px; background: var(--pink-tint); white-space: nowrap; }
 
@@ -415,7 +414,7 @@ button:focus-visible, a:focus-visible, .stale button:focus-visible { outline: 3p
 
 .h-head { padding-bottom: 8px; }
 .h-title { font-size: var(--t-now); line-height: 1.1; font-weight: 800; letter-spacing: -0.015em; text-wrap: balance; }
-.h-sub { margin-top: 6px; color: var(--press-brown); font-size: var(--t-small); font-weight: 600; }
+.h-sub { margin-top: 6px; color: var(--press-brown); font-size: var(--t-small); font-weight: 600; text-wrap: pretty; }
 
 .h-list { margin-top: 12px; border-top: 1px solid var(--rule); }
 .h-list li { border-bottom: 1px solid var(--rule); }
@@ -493,8 +492,9 @@ button:focus-visible, a:focus-visible, .stale button:focus-visible { outline: 3p
 
 /* ---- the Monday receipt: title, the selling row, the keeping row ---- */
 .rc { padding-bottom: 56px; }
-.rc-title { display: flex; flex-direction: column; gap: 6px; font-size: var(--t-small); font-weight: 600; color: var(--press-brown); line-height: 1.35; text-wrap: balance; }
-.rc-name { color: var(--ink); font-size: var(--t-then); font-weight: 800; line-height: 1.1; }
+.rc-title { display: flex; flex-direction: column; gap: 6px; font-size: var(--t-now); font-weight: 600; color: var(--press-brown); line-height: 1.35; text-wrap: balance; }
+.rc-name { color: var(--ink); font-size: var(--t-now); font-weight: 800; line-height: 1.1; letter-spacing: -0.015em; }
+.rc-what { font-size: var(--t-small); }
 .rc-row { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--rule); }
 .rc-title + .rc-row { margin-top: 24px; }
 .rc-label { font-size: var(--t-then); line-height: 1.15; font-weight: 700; letter-spacing: -0.01em; }
@@ -627,7 +627,7 @@ details.fine-print[open]::details-content { block-size: auto; opacity: 1; }
 .rec-facts dt { color: var(--press-brown); font-weight: 600; white-space: nowrap; }
 .rec-facts dd { font-weight: 700; text-align: right; white-space: nowrap; }
 .rec-facts a { font-weight: 600; }
-.rec-skip { margin-top: 10px; color: var(--press-brown); font-size: var(--t-small); }
+.rec-skip { text-wrap: pretty; margin-top: 10px; color: var(--press-brown); font-size: var(--t-small); }
 .rec-fine { margin-top: 28px; }
 .rec-fine p { max-width: 62ch; color: var(--press-brown); font-size: var(--t-small); line-height: 1.55; }
 .rec-fine p + p { margin-top: 8px; }
