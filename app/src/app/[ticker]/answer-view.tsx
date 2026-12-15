@@ -19,6 +19,7 @@ import { ShareLink } from "../share-link.tsx";
 import { Credit } from "../credit.tsx";
 import { Flip } from "../flip.tsx";
 import { MarketHead } from "../market-head.tsx";
+import type { MarketArt } from "@/lib/market.ts";
 
 const poolUrl = (address: string) => `https://www.geckoterminal.com/solana/pools/${address}`;
 
@@ -197,7 +198,7 @@ function BackRows({ answer, day }: { answer: Answer; day: string }) {
 /** What the box shows for an amount: "1,000,000". */
 const amountText = (amount: number) => Math.round(amount).toLocaleString("en-US");
 
-export function AnswerView({ initial, site, fridayDate, headline, notice = null }: { initial: Answer; site: string; fridayDate: string | null; headline: string; notice?: string | null }) {
+export function AnswerView({ initial, site, fridayDate, headline, art, notice = null }: { initial: Answer; site: string; fridayDate: string | null; headline: string; art: MarketArt; notice?: string | null }) {
   const day = refDay(fridayDate);
   const [answer, setAnswer] = useState(initial);
   const [text, setText] = useState(amountText(initial.amount));
@@ -288,7 +289,7 @@ export function AnswerView({ initial, site, fridayDate, headline, notice = null 
     <main className="page answer-page">
 
       <div className="answer-block">
-      <MarketHead className="t-head head" initial={headline} />
+      <MarketHead className="t-head head" initial={headline} initialArt={art} />
       {notice && <p className="t-small amount-note" role="status">{notice}</p>}
 
       <div className={`deal-wrap${pending ? " is-pending" : ""}`}>

@@ -68,18 +68,19 @@ html::view-transition-group(root) { background: var(--paper); }
 /* TabBar: 64px plus the home indicator. Selected icon lifts 4px, scales 1.1 and shows its label; the rest are icons at 60%. */
 .ui-tabbar { position: fixed; z-index: var(--z-dock); left: 0; right: 0; bottom: 0; display: flex; justify-content: center; gap: var(--s-2); height: calc(64px + env(safe-area-inset-bottom)); padding: 0 var(--s-2) env(safe-area-inset-bottom); background: var(--paper); box-shadow: 0 -1px 0 var(--hair); }
 .ui-tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 72px; height: 64px; color: var(--ink); text-decoration: none; opacity: 0.6; }
-.ui-tab-icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--stock); box-shadow: var(--lift-1); transition: translate 240ms var(--ease-quart), scale 240ms var(--ease-quart); }
-.ui-tab-icon svg { width: 20px; height: 20px; }
+.ui-tab-icon { display: grid; place-items: center; width: 32px; height: 32px; padding: 4px; transition: translate 240ms var(--ease-quart), scale 240ms var(--ease-quart); }
+.ui-tab-icon img { display: block; width: 28px; height: 28px; }
 .ui-tab-label { height: 0; overflow: hidden; font: 600 11px/1 var(--f-num); opacity: 0; transition: opacity 160ms var(--ease-quart); }
 .ui-tab.is-on { opacity: 1; }
-.ui-tab.is-on .ui-tab-icon { translate: 0 -4px; scale: 1.1; background: var(--ink); color: var(--stock); }
+.ui-tab.is-on .ui-tab-icon { translate: 0 -4px; scale: 1.1; }
 .ui-tab.is-on .ui-tab-label { height: auto; opacity: 1; }
 .ui-tab:focus { outline: none; }
-.ui-tab:focus-visible .ui-tab-icon { outline: 3px solid var(--ink); outline-offset: 2px; }
+.ui-tab:focus-visible .ui-tab-icon { outline: 3px solid var(--ink); outline-offset: 2px; border-radius: 4px; }
 
 @media (prefers-reduced-motion: reduce) {
   .ui-screen.is-pushed { animation: ui-fade-in 150ms linear both; }
   .ui-tab-icon, .ui-tab-label { transition: none; }
+  .ui-tab.is-on .ui-tab-icon { translate: none; }
   ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 150ms; }
 }
 
@@ -124,3 +125,15 @@ html::view-transition-group(root) { background: var(--paper); }
 @media (min-width: 1200px) {
   .page.stocks, .page.stock-page, .page.holdings, .page.decide, .page.rc, .page.lone, .page.record { max-width: 880px; }
 }
+
+/* Art (PLACEMENT.md): letterpress stills straight on the paper, no frame, filter or blend. Phone size, then desktop. */
+.ui-art { display: block; height: auto; max-width: 100%; }
+.art-state { width: 96px; }
+.art-spot { width: 200px; }
+.art-picker { width: 240px; }
+@media (min-width: 900px) {
+  .art-state { width: 120px; }
+  .art-spot { width: 240px; }
+  .art-picker { width: 280px; }
+}
+.picker-main .picker-art { display: grid; place-items: center; padding: var(--s-2) 0 var(--s-6); }

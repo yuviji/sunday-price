@@ -796,6 +796,7 @@ details.fine-print[open]::details-content { block-size: auto; opacity: 1; }
 .next-links .link { display: inline-flex; align-items: center; min-height: 44px; }
 .slip { background: var(--stock); box-shadow: var(--lift-1); border-radius: var(--r-paper); padding: var(--s-4) var(--s-5); }
 .answer-page .fine-print { margin-top: var(--s-24); max-width: 640px; border-top: 0; color: var(--ink); }
+.answer-page .market-art { margin: 0 0 var(--s-3); }
 .answer-page .fine-print h2 { font: 700 17px/1.3 var(--f-slip); }
 .answer-page .how b { font-weight: 700; }
 @media (min-width: 900px) {
@@ -812,6 +813,7 @@ details.fine-print[open]::details-content { block-size: auto; opacity: 1; }
   .answer-block { width: min(720px, 100%); margin: 0 auto; }
   .answer-block .deal { width: 100%; }
   .answer-block .head { text-align: center; margin-left: 0; margin-right: 0; }
+  .answer-block .market-art { margin: 0 auto var(--s-4); }
   .deal .figure-box { --cap: 132px; }
   .deal .cut { border-top: 0; border-left: 2px dotted var(--brown); margin: calc(var(--s-6) * -1) 0 calc(var(--s-8) * -1); }
   .deal .stub { display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: var(--s-1); padding: 0 var(--s-6) var(--s-2); }
@@ -1094,6 +1096,7 @@ details.fine-print[open]::details-content { block-size: auto; opacity: 1; }
 .rec-flip { max-width: 560px; transform: rotate(-1deg); }
 .rec-card { padding: var(--s-6) var(--s-6) var(--s-8); }
 .rec-card::before, .rec-card::after { display: none; }
+.rec-card .rec-empty-art { margin: var(--s-3) 0 var(--s-2); }
 .rec-card .rec-count { margin: var(--s-3) 0 var(--s-2); font-size: clamp(64px, 20vw, 132px); line-height: 0.9; }
 .rec-card .rec-strip { margin-top: 0; }
 .record .next-links .link { display: inline-flex; align-items: center; min-height: 44px; }

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { marketHeadline, marketState } from "../src/lib/market.ts";
+import { marketArt, marketHeadline, marketState } from "../src/lib/market.ts";
 
 const et = (iso: string) => Date.parse(iso); // ISO with an explicit ET offset
 
@@ -32,4 +32,13 @@ test("holidays move the next open", () => {
   assert.equal(marketHeadline(et("2027-01-16T12:00:00-05:00")), "Wall Street is closed till Tuesday.");
   // Summer time: 9:30 AM EDT.
   assert.equal(marketHeadline(et("2027-07-06T09:45:00-04:00")), "Wall Street is open till 4 PM.");
+});
+
+test("the exchange art follows the headline's state", () => {
+  assert.equal(marketArt(et("2026-12-15T09:30:00-05:00")), "open");
+  assert.equal(marketArt(et("2026-12-15T20:00:00-05:00")), "closed");
+  assert.equal(marketArt(et("2026-12-16T09:29:00-05:00")), "closed");
+  assert.equal(marketArt(et("2026-12-12T11:00:00-05:00")), "weekend");
+  assert.equal(marketArt(et("2026-12-11T16:00:00-05:00")), "weekend");
+  assert.equal(marketArt(et("2027-01-16T12:00:00-05:00")), "weekend");
 });

@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { Flip } from "../flip.tsx";
 import { RecordChart } from "./record-chart.tsx";
 import { usdAmount } from "@/lib/format.ts";
+import { Art } from "../../ui/Art.tsx";
 import { ButtonLink } from "../../ui/Button.tsx";
 import { allRecords, signedPct, signedUsd, type TickerRecord } from "@/lib/record.ts";
 import { MONDAY_LABEL, SOURCE_LINE, STOCK_NAMES, SUNDAY_LABEL, weekendName } from "@/lib/replay.ts";
@@ -24,10 +25,19 @@ function Card({ r }: { r: TickerRecord }) {
           <h2 className="rec-name">
             {STOCK_NAMES[r.ticker]} <span>{r.ticker}</span>
           </h2>
-          <p className="rec-count t-fig">
-            {r.sundayWon} of {r.counted}
-          </p>
-          <p className="t-stub">weekends with both prices, Sunday beat Monday.</p>
+          {r.counted === 0 ? (
+            <>
+              <Art name="empty-ledger" slot="spot" alt="A closed ledger with a pen resting on it" className="rec-empty-art" />
+              <p className="t-stub">No weekend has both prices yet.</p>
+            </>
+          ) : (
+            <>
+              <p className="rec-count t-fig">
+                {r.sundayWon} of {r.counted}
+              </p>
+              <p className="t-stub">weekends with both prices, Sunday beat Monday.</p>
+            </>
+          )}
           {r.weekends.length > r.counted && (
             <p className="t-small rec-missing">
               {r.weekends.length - r.counted} of {r.weekends.length} recorded weekends lack a clean price and are left out.

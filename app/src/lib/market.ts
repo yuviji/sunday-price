@@ -59,3 +59,11 @@ export function marketHeadline(ms: number): string {
   const s = marketState(ms);
   return s.kind === "open" ? `Wall Street is open till ${s.closes}.` : `Wall Street is closed till ${s.until}.`;
 }
+
+export type MarketArt = "open" | "closed" | "weekend";
+
+/** Which exchange still sits by the headline: doors open, chained for the night, or shut till the next trading day. */
+export function marketArt(ms: number): MarketArt {
+  const s = marketState(ms);
+  return s.kind === "open" ? "open" : s.reason === "night" ? "closed" : "weekend";
+}
