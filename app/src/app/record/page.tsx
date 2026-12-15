@@ -34,14 +34,16 @@ function Strip({ r }: { r: TickerRecord }) {
 }
 
 function Row({ r }: { r: TickerRecord }) {
-  const skipped = r.weekends.length - r.counted;
   return (
     <li className="rec-row">
       <h2 className="rec-name">
         {STOCK_NAMES[r.ticker]} <span>{r.ticker}</span>
       </h2>
       <p className="rec-line">
-        Sunday beat Monday <b>{r.sundayWon} of {r.counted}</b> weekends.
+        <b className="rec-count">
+          {r.sundayWon} of {r.counted}
+        </b>{" "}
+        weekends, Sunday beat Monday.
       </p>
       <Strip r={r} />
       <dl className="rec-facts">
@@ -68,7 +70,6 @@ function Row({ r }: { r: TickerRecord }) {
           </div>
         )}
       </dl>
-      {skipped > 0 && <p className="rec-skip">{skipped === 1 ? "1 weekend" : `${skipped} weekends`} not counted (rings): a missing or stale price.</p>}
     </li>
   );
 }
@@ -93,7 +94,7 @@ export default function RecordPage() {
         <div className="fine rec-fine">
           <p>
             {SUNDAY_LABEL}, against {MONDAY_LABEL}. Prices, not sales: the pools keep no record of their depth. A weekend counts when both prices traded
-            within an hour of their time. Dollars are $1,000 held at Sunday&apos;s price, including any change in the token&apos;s share multiplier.
+            within an hour of their time; the others are rings on the strip. Dollars are $1,000 held at Sunday&apos;s price, including any change in the token&apos;s share multiplier.
           </p>
           <p>{SOURCE_LINE}</p>
         </div>

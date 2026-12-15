@@ -51,7 +51,7 @@ function Row({ h, source, first }: { h: Holding; source: Source; first: boolean 
           {market} · <span className="nowrap">{friday}</span>
         </p>
         <p className="h-go">
-          Sell or keep <span aria-hidden="true">→</span>
+          Sell or keep
         </p>
       </a>
     </li>
