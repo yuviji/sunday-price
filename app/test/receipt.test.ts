@@ -119,9 +119,9 @@ test("a pending ticket shows the selling row and when keeping opens, and no keep
     assert.equal(r.selling.figure, "$1,005.75");
     assert.match(plain(r.selling.note), /^Jupiter quoted this at Sun Dec 6, 1:24 PM PT\. It is not a sale\.$/);
     assert.equal(r.keeping.figure, null);
-    assert.equal(plain(`${r.keeping.label} ${r.keeping.note}`), "Keeping: Opens Mon 6:30 AM PT");
+    assert.equal(plain(`${r.keeping.label} ${r.keeping.note}`), "Keeping: Waits for Mon Dec 7, 6:30 AM PT");
     const t = text(html(r));
-    assert.match(plain(t), /Keeping: Opens Mon 6:30 AM PT/);
+    assert.match(plain(t), /Keeping: Waits for Mon Dec 7, 6:30 AM PT/);
     assert.doesNotMatch(t, /\$1,076/);
     assert.doesNotMatch(t, NEVER);
     assert.doesNotMatch(t, /\bsold\b|success/i);
@@ -262,15 +262,15 @@ test("a ticket still waiting says the link is the receipt, dated from its gradin
     const r = await openReceipt(m.ticket, m.sig, POINT - 60, deps(MON_OK));
     const model = pageModel(r);
     if (model.kind !== "ticket") throw new Error(model.kind);
-    assert.equal(model.keepLink?.line, "Save this link. It becomes your receipt.");
+    assert.equal(model.keepLink?.line, "Copy this link. Open it after Monday's open to see who won.");
     assert.deepEqual(model.keepLink?.back, { text: "Back to NVDAx", href: "/NVDAx" });
-    assert.match(text(html(r)), /Save this link\./);
+    assert.match(text(html(r)), /Copy this link\./);
     const graded = pageModel(await openReceipt(m.ticket, m.sig, POINT + 3600, deps(MON_OK)));
     assert.equal(graded.kind === "ticket" && graded.keepLink, null, "a graded receipt has no save line");
     assert.doesNotMatch(text(html(r)), NEVER);
     const nextWeek = await openReceipt({ ...m.ticket, at: AT + 86400 * 2 }, signTicket({ ...m.ticket, at: AT + 86400 * 2 }), POINT + 86400 * 5, deps(MON_OK));
     const nm = pageModel(nextWeek);
-    assert.equal(nm.kind === "ticket" && nm.keepLink?.line, "Save this link. It becomes your receipt.");
+    assert.equal(nm.kind === "ticket" && nm.keepLink?.line, "Copy this link. Open it after Monday's open to see who won.");
   }));
 
 test("the fine print names the 6:30 candle, not the last one, and says keeping is a price, not what a sale would pay", () =>

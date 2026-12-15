@@ -2,6 +2,10 @@ import { figureEm } from "@/lib/figure.ts";
 import { type Para, pageModel, type Receipt, type Row } from "@/lib/receipt.ts";
 import { CopyLink } from "./copy-link.tsx";
 import { Flip } from "../flip.tsx";
+import { fridayDateLabel } from "@/lib/friday.ts";
+
+/** The committed reference, dated: "Fri Dec 4, 1:00 PM PT". */
+const FRI_LABEL = `Fri ${fridayDateLabel() ?? "Dec 4"}, 1:00 PM PT`;
 
 /** One slip row: label left in brown, value right. A missing figure is said, never filled. */
 function SlipRow({ row }: { row: Row }) {
@@ -60,7 +64,7 @@ export function ReceiptView({ receipt }: { receipt: Receipt }) {
   const torn = m.keeping.figure !== null || !m.keepLink;
   return (
     <main className="page rc">
-      <h1 className="t-head head">Your weekend, settled.</h1>
+      <h1 className="t-head head">{m.keeping.figure !== null ? "Your weekend, settled." : "Waiting on Monday."}</h1>
       {torn ? (
         <Flip
           className="rc-flip is-natural"
@@ -82,7 +86,7 @@ export function ReceiptView({ receipt }: { receipt: Receipt }) {
               <p className="t-slip-b">{m.name}</p>
               {m.friday && (
                 <p className="row">
-                  <span>Fri 1:00 PM PT</span>
+                  <span>{FRI_LABEL}</span>
                   <span>{m.friday}</span>
                 </p>
               )}
@@ -97,7 +101,7 @@ export function ReceiptView({ receipt }: { receipt: Receipt }) {
             <p className="t-slip-b">{m.name}</p>
             {m.friday && (
               <p className="row">
-                <span>Fri 1:00 PM PT</span>
+                <span>{FRI_LABEL}</span>
                 <span>{m.friday}</span>
               </p>
             )}
@@ -107,7 +111,7 @@ export function ReceiptView({ receipt }: { receipt: Receipt }) {
             <span className="t-small">{m.keeping.note}</span>
           </div>
           <div className="slip-stub t-slip">
-            <p className="row"><span>Monday</span><span>$???.??</span></p>
+            <p className="row"><span>Monday</span><span aria-label="Not yet">—</span></p>
             {m.keeping.retry && (
               <a className="link" href="">
                 Try again

@@ -146,7 +146,7 @@ test("Not sent panel when Jupiter's simulation fails: said plainly, never a pass
   assert.match(check?.note ?? "", /no SOL/);
   assert.doesNotMatch(text, /no error/);
   assert.equal(p.rows.find((r) => r.label === "For at least")?.value, "$135.252782 in USDC");
-  assert.equal(p.rows.find((r) => r.label === "Signer")?.value, "D91D…neJy");
+  assert.equal(p.rows.find((r) => r.label === "Your wallet")?.value, "D91D…neJy");
   assert.doesNotMatch(text, new RegExp(SAMPLE_WALLET));
   assert.doesNotMatch(text, FINISHED);
 });

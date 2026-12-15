@@ -82,8 +82,8 @@ export function titleFor(t: Ticket): string {
 export async function openReceipt(ticket: Ticket | null, sig: string | null | undefined, nowS: number, deps: Deps = LIVE): Promise<Receipt> {
   if (!ticket || !verifyTicket(ticket, sig)) return { state: "changed" };
   const point = gradingPoint(ticket.at);
-  const opens = glue(shortStamp(point * 1000));
-  const pendingKeeping: Row = { label: "Keeping:", figure: null, note: `Opens ${opens}`, inline: true, icon: "clock" };
+  const opens = glue(stamp(point * 1000));
+  const pendingKeeping: Row = { label: "Keeping:", figure: null, note: `Waits for ${opens}`, inline: true, icon: "clock" };
   const pending = (keeping: Row = pendingKeeping): Receipt => ({ state: "pending", ticket, title: titleFor(ticket), selling: sellingRow(ticket, null), keeping, opens });
   if (nowS < point) return pending();
 
@@ -126,7 +126,7 @@ export type Onward = { text: string; href: string };
 /** On a ticket still waiting for Monday: the line that says the link is the receipt, and the way back to the stock's page. */
 export type KeepLink = { line: string; back: { text: string; href: string } };
 
-export const keepLine = () => `Save this link. It becomes your receipt.`;
+export const keepLine = () => `Copy this link. Open it after Monday's open to see who won.`;
 
 export function pageModel(r: Receipt): PageModel {
   if (r.state === "none" || r.state === "changed") {

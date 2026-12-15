@@ -45,7 +45,7 @@ function PanelView({ panel }: { panel: Panel }) {
           {panel.rows.slice(0, 4).map((r) => (
             <p key={r.label} className="row">
               <span>{r.label}</span>
-              <span>{r.value}</span>
+              <span>{r.brief ?? r.value}</span>
             </p>
           ))}
           <p className="stamp ns-stamp">Not sent</p>
@@ -193,6 +193,9 @@ export function DecideView({ site, fridayDate, ticker, source, signer, image, ho
                 >
                   {build.state === "building" ? "Building the sale" : buttonLabel(dollars(live.minRaw))}
                 </button>
+                <a className="btn ghost d-keep" href={ticketsFit && tickets ? tickets.keep : back}>
+                  Keep till Monday
+                </a>
                 <p className="t-small d-us">Not for US persons.</p>
               </>
             ) : quote.kind === "cant_sell" ? (
@@ -214,9 +217,6 @@ export function DecideView({ site, fridayDate, ticker, source, signer, image, ho
             )}
           </section>
           <p className="next-links">
-            <a className="link" href={ticketsFit && tickets ? tickets.keep : back}>
-              Keep it till Mon 6:30 AM PT
-            </a>
             {quote.kind === "ok" && live && !stale && holding.friday.ok && shareAmount(holding.friday.usd) !== null && (
               // Share sits beside Keep as a plain link, never a second ticket.
               <ShareLink site={site} ticker={ticker} amount={shareAmount(holding.friday.usd) as number} quotedAt={live.quotedAt} fridayDate={fridayDate} />
@@ -228,11 +228,6 @@ export function DecideView({ site, fridayDate, ticker, source, signer, image, ho
       {build.state === "shown" && (
         <section ref={panelRef} className={`not-sent${build.error ? " ns-error" : ""}`} aria-live="polite">
           <PanelView panel={build.panel} />
-          {!build.error && build.panel.transaction && ticketsFit && tickets && (
-            <p className="ns-who">
-              <a className="btn ghost" href={tickets.notSent}>Keep till Monday</a>
-            </p>
-          )}
         </section>
       )}
 

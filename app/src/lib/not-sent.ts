@@ -8,7 +8,8 @@ import type { Described } from "./tx.ts";
 export const NOT_SENT = "Not sent";
 export const NOTHING_SENT = "Nothing left your wallet.";
 
-export type Row = { label: string; value: string; note?: string; mono?: boolean };
+/** brief: the value as the sale table shows it (cents, plain words); value keeps every digit for "Every field". */
+export type Row = { label: string; value: string; brief?: string; note?: string; mono?: boolean };
 export type Panel = { word: string; lead: string; who: string; rows: Row[]; notes: string[]; transaction: string | null };
 
 /** "$680.517730": USDC to the base unit, for the decoded panel. */
@@ -49,15 +50,16 @@ export function notSentPanel(post: ActionPost, tx: Described, ticker: Ticker, sh
       ? {
           label: "For at least",
           value: `${usdcExact(min)} in USDC`,
+          brief: `${usdFloor(Number(min) / 10 ** USDC_DECIMALS)} in digital dollars`,
           note: `Jupiter's quote of ${usdcExact(swap.quotedOutRaw)} less ${(swap.slippageBps / 100).toFixed(2)}% slippage. Jupiter's program stops the swap if less would come out.`,
         }
       : { label: "For at least", value: "We couldn't verify the minimum in this transaction" },
   );
   if (swap) {
     const into = swap.destination;
-    rows.push({ label: "Into", value: into?.exists ? `USDC account ${shortAddress(into.address)}` : "A USDC account this transaction opens" });
+    rows.push({ label: "Paid into", value: into?.exists ? `USDC account ${shortAddress(into.address)}` : "A USDC account this transaction opens", brief: into?.exists ? "Your USDC (digital dollars)" : "A new USDC account for you" });
   }
-  rows.push({ label: "Signer", value: shortAddress(tx.signer), mono: true, note: `${tx.signaturesRequired} signature needed, ${tx.unsigned ? "none" : "some"} present` });
+  rows.push({ label: "Your wallet", value: shortAddress(tx.signer), mono: true, note: `${tx.signaturesRequired} signature needed, ${tx.unsigned ? "none" : "some"} present` });
   rows.push({ label: "Programs", value: tx.programs.map((p) => p.name ?? shortAddress(p.id)).join(", ") });
 
   const sim = post.details.simulationError;
